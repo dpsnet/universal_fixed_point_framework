@@ -3413,3 +3413,77 @@ scalar_diag_factorization : det (t•1₄ − blk A_GR (diag2 p p) (diag2 q q) A
 5. **笔记内部一致性复扫**未做（§0–§56 交叉引用、§ 编号连续性）；§46/§52 措辞未就地改写。
 6. **`bc` 的形状来源**未攻：本批只证明「哪块是转动」在谱上不可见，没有碰「为什么耦合块是这一对标量 / 转动」。
 
+
+## §57 载体无关性：三角分块谱并（第 108 批）
+
+**模块** `src/MUFPFormalization/CarrierIndependenceAudit.lean`（198 行 / 10 theorem / 零 sorry）｜**全库** 3957 jobs / 0 error / 10 warning（与基线同）。
+
+### §57.1 问题与做法
+
+§53 判决「谱完整性由三角性决定，不由耦合方向数决定」，但只在 `Fin 2 ⊕ Fin 2` 四槽载体上机检，§53.7-3 因此登记为「未主张：换槽型是否仍成立」。
+
+本批把该判决提到载体无关层面：对任意有限指标型 `m`、`n`，任意 `A : Matrix m m ℝ`、任意耦合块 `B : Matrix m n ℝ`、任意 `D : Matrix n n ℝ`，
+
+\[ \det\bigl(t\cdot 1 - \mathrm{fromBlocks}\,A\,B\,0\,D\bigr) = \det(t\cdot 1 - A)\cdot \det(t\cdot 1 - D). \]
+
+做法：先把 `t•1 − fromBlocks A B 0 D` 手工改写成三块结构（`Mathlib` 无 `fromBlocks_sub`，须自建逐块相减与 `t•1` 分块两条引理），再用 `Matrix.det_fromBlocks_zero₂₁`，最后用 `mul_eq_zero` 把零集拆成并。这一路完全不碰 `Fin 2`、不碰槽数、不碰 `A`/`D` 的具体值。
+
+### §57.2 结果表
+
+| # | 定理 | 内容 |
+|---|------|------|
+| 1 | `sub_fromBlocks` | 两块相减逐块相减（下左块保持 `0`） |
+| 2 | `smul_one_fromBlocks` | `t•1` 在 `m ⊕ n` 上即两块 `t•1` 的三角分块 |
+| 3 | `shift_fromBlocks` | `t•1 − fromBlocks A B 0 D = fromBlocks (t•1−A) (−B) 0 (t•1−D)` |
+| 4 | `det_shift_fromBlocks` | **载体无关 det 因子化**：`det = det(t•1−A) · det(t•1−D)`，`B` 不出现 |
+| 5 | `spectrum_union_fromBlocks` | 零集并：`det = 0 ⟺` 两因子任一为 `0` |
+| 6 | `framework_triangular_char` | 框架单向载体（`C = 0`、`B` 任意）整块特征式 `= t(t−2)(t−1)(t−(1+h))` |
+| 7 | `framework_triangular_spectrum` | 零集 `= {0, 2, 1, 1+h}`（与 §53 同结论，走通用路线） |
+| 8 | `det_shift_diagonal` | 任意指标型上 `det(t•1 − diagonal v) = ∏ i, (t − v i)` |
+| 9 | `fin3_fin2_char` | **非 2+2 载体**：`Fin 3 ⊕ Fin 2`、`A = diag(0,1,2)`、`D = diag(3,4)`、`B` 全 1 ⟹ `= t(t−1)(t−2)(t−3)(t−4)` |
+| 10 | `carrier_independence_verdict` | 判决合取：4 ∧ 7 ∧ 9 |
+
+### §57.3 判决
+
+1. **「谱为层并」是三角分块的通用后果，不是四槽载体的巧合。** 机制只有一条：下左块为零 ⟹ `det_fromBlocks_zero₂₁` 可直接用；槽数、槽型、`A`/`D` 的取值都不进入前提。
+2. 因此 §53 的判决应改写为：**谱的完整性由「块三角性」这一结构决定**。原文的「不由耦合方向数决定」保留，但支撑从「四槽穷举」升级为「任意载体恒等式 + 5 槽实例」。
+3. `B` 在 `det_shift_fromBlocks` 中**完全消失**：这不是「`B` 恰好很小」，而是 `B` 对整块谱的贡献结构性为零。§56 的「谱对朝向盲」在此获得载体无关的解释：盲的根源是三块结构，不是混型的具体形状。
+4. 反向：只要下左块非零（双向耦合），因子化不适用，右式必含 Schur 补（§46 的 `bc` 项即此）。所以「谱能不能分因子」与「耦合是否单向」是同一件事的两面。
+
+### §57.4 诚实边界
+
+1. 只覆盖**三角情形**（`C = 0`）。双向情形（`C ≠ 0`）在本库仍只有 `Fin 2 ⊕ Fin 2` 上的结论（§46/§47），无载体无关版本。
+2. 结论在 `ℝ` 上陈述：`mul_eq_zero` 依赖 `ℝ` 无零因子；换到有零因子的环，零集不一定等于并。
+3. `fin3_fin2_char` 取对角 `A`、`D`（为了把谱写成显式根）；任意 `A`、`D` 的版本是定理 4、5，不显式求根。
+4. 不主张「§53 的四根在别的载体上也成立」——只主张「三角 ⟹ 谱并」这条机制与载体无关。§53 的「四」是 `2+2` 的产物，换 5 槽就是五根（定理 9）。
+5. `B` 任意但只在**下左块为零**时自由；本批没有给出「`C = 0` 是否构造性必然」的任何论证（那仍是 §53.7-1 的槽标号问题）。
+
+### §57.5 数值复核
+
+脚本 `$env:TEMP\s57_num.py`（pyenv 3.11.8 / numpy 2.4.4）：
+
+| 检查 | 样本 | 结果 |
+|------|------|------|
+| 三角分块 `det` 分解 | 25 组随机，尺寸 `2+2 / 3+2 / 4+3 / 1+5 / 5+1` | 最大残差 `8.527e-14` |
+| 零集一致性 `2⊕2`、`3⊕2` | 61 个 `t` 采样 | 0 失配 |
+| `Fin 3 ⊕ Fin 2` 对角实例 | `A = diag[0,1,2]`、`D = diag[3,4]`、`B = 1` | 特征值 `[0,1,2,3,4]`；`(t)(t−1)(t−2)(t−3)(t−4)` 残差 `1.364e-12` |
+
+三组均在 `1e-8` 容差内，且零集与解析并集逐点一致 ⟹ 定理陈述与数值事实对齐，不存在「只在 2+2 成立」的隐藏依赖。
+
+### §57.6 机检锚
+
+- 单模块：`lake build MUFPFormalization.CarrierIndependenceAudit` ⟹ 0 error / 0 warning（日志 `build_s57_mod4.log`）。
+- 全库：`lake build MUFPFormalization` ⟹ `Build completed successfully (3957 jobs)`，0 error / **10 warning**（与原基线逐条一致，未新增）；日志 `build_s57_full.log`。
+- 库根 `src/MUFPFormalization.lean` 末行新增 `import MUFPFormalization.CarrierIndependenceAudit` ⟹ 265 行 / 241 imports。
+- 复用 `MUFPF.ScalarReadoutAudit`（`shift_diag2`、`det_shift_diag2`）、`MUFPF.SchurCarrierAudit`（`blk_eq_fromBlocks_gen`）、`Mathlib`（`det_fromBlocks_zero₂₁`、`smul_one_eq_diagonal`、`det_diagonal`、`Fin.prod_univ_three/two`）。
+
+### §57.7 遗留开口
+
+1. **§53.7-3 闭合（限于三角）**：本题已答「换载体仍成立吗」= 成立（三角情形）。**双向情形的载体无关版本未做**（需要 `Fintype` 级 Schur 补或 `det_fromBlocks₁₁` 的通用化）。
+2. **入谱点的层归属**（§52.7-1 / §53.7-1）仍未做：本批只证「谱 = 两层谱之并」，没说「哪两根归物理层」——归属仍由分块位置（槽标号）给出，落回 §34/§44 判为「定义」。
+3. **混型四次无闭式**（§54.7-2 / §55.7-1 / §56.7-1）仍是本子线最大未攻项；本批只说明「`C = 0` 时根本不需要闭式」。
+4. **`B_耦合` 内生判据**（§26–§27）未攻。本批新增负面信息：三角情形下 `B` 对整块谱的贡献结构性为零 ⟹ 谱路线比 §56 时更确定地不能当判据来源。
+5. **「`C = 0` 是否构造性必然」**未攻（§53.7-1 的原问）；本批把「单向」当成前提使用，没有论证它必须成立。
+6. **笔记内部一致性复扫**未做（§0–§57 交叉引用、§ 编号连续性）；§46/§52 的「`C ≠ 0`」措辞仍只在 §53 就地订正过。
+7. **全库 sorry/olean 审计口径**自 D41 起未刷新（新增模块均零 sorry，但未做全库重跑）。
+
