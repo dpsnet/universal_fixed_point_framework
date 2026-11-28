@@ -264,3 +264,4 @@ import MUFPFormalization.ReverseMixedAudit
 import MUFPFormalization.CarrierIndependenceAudit
 import MUFPFormalization.TwoWayCarrierIndependenceAudit
 import MUFPFormalization.TwoWaySchurDualAudit
+import MUFPFormalization.LayerSwapAudit

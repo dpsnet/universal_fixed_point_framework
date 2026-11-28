@@ -3630,3 +3630,71 @@ scalar_diag_factorization : det (t•1₄ − blk A_GR (diag2 p p) (diag2 q q) A
 6. **「`C = 0` 是否构造性必然」**（§53.7-1 原问）未攻。
 7. **笔记内部一致性复扫**（§0–§59）与**全库 sorry/olean 审计口径**（自 D41 未刷新）均未做。
 
+
+## §60 层交换审计：单向性是标号依赖的（第 111 批）
+
+**模块** `src/MUFPFormalization/LayerSwapAudit.lean`（130 行 / 8 theorem / 零 sorry）｜**全库** 3960 jobs / 0 error / 10 warning（与基线同）。
+
+### §60.1 问题与做法
+
+§53.7-1 登记「`C = 0` 是否构造性必然」未攻。本批把它化成可判定命题：同一个矩阵在交换层标号（`m ⊕ n ↦ n ⊕ m`，`Equiv.sumComm`）后，分块描述变成 `fromBlocks D C B A`。若「谱为层并」的条件依赖 `C = 0`，而 `C = 0` 在交换后变成 `B = 0`，则该条件不是标号无关的结构条件。
+
+做法：先证 `fromBlocks A B C D` 是 `fromBlocks D C B A` 的 `sumComm` 子矩阵重排，再借 `Matrix.det_submatrix_equiv_self` 得 det 不变；位移版只需把 `t•1 − M` 也写成子矩阵（`Matrix.one_apply` + `Equiv.sumComm_apply` 逐项化简完成）。
+
+### §60.2 结果表
+
+| # | 定理 | 内容 |
+|---|------|------|
+| 1 | `fromBlocks_swap_submatrix` | `fromBlocks A B C D = (fromBlocks D C B A).submatrix e e`（`e = Equiv.sumComm`） |
+| 2 | `det_fromBlocks_swap` | 两描述 det 相同 |
+| 3 | `shift_submatrix_swap` | `t•1 − fromBlocks A B C D` 是交换后 `t•1 − fromBlocks D C B A` 的子矩阵重排 |
+| 4 | `det_shift_fromBlocks_swap` | **谱（零集）对层交换不变** |
+| 5 | `det_shift_C_zero` | `C = 0` ⟹ `det = det(t•1−A)·det(t•1−D)` |
+| 6 | `det_shift_B_zero` | `B = 0` ⟹ `det = det(t•1−A)·det(t•1−D)` |
+| 7 | `swap_triangular_iff_B_zero` | 交换后「下左块为零」⟺ `B = 0` |
+| 8 | `layer_swap_verdict` | 4 ∧ 7 ∧ 6 的合取 |
+
+### §60.3 判决
+
+1. **谱对层交换不变。** 交换标号不改变 `det (t•1 − M)` 在任何 `t` 上的取值，故零集、特征多项式都相同；层交换是纯粹的“看的角度”改变。
+2. **零方向随标号翻转。** 原标号下“下左块为零”（`C = 0`）在交换标号下变成“上右块为零”，而交换后的下左块正是 `B`，故「交换后仍是三角」⟺ `B = 0`。
+3. **因此「`C = 0` 必然」不是结构定理**：结构只能给出「至少一侧耦合为零」才能在层并意义下成立，而“哪一侧”由标号约定决定。这与 §34（朝向由定义给出）、§44（标量读数不足）、§59（因子展开侧规范依赖）构成同一条链：**方向/归属类信息一律落在标号侧，不在结构侧**。
+4. §53.7-1 由此收口为负面结论：`C = 0` 不能被构造性必然地推出；可被必然推出的是「若谱为层并，则 `B = 0 ∨ C = 0`」，后者在层交换下不变。
+
+### §60.4 诚实边界
+
+1. 两条“单侧为零 ⟹ 层积 det”的定理都需 `[Invertible (t•1 − A)]`（走 §58 的 A 侧 Schur 公式）；D 谱点须换 §59 的 D 侧公式。
+2. 只断言“交换层标号”这一种重排，不涉及任意基变换；det/子矩阵不变性只用 `sumComm`。
+3. 不主张「哪一支为零」可在框架内被构造性选出；本批结论正是反方向（该选择是标号约定）。
+4. 在 `ℝ` 上陈述。
+
+### §60.5 数值复核
+
+脚本 `$env:TEMP\s60_num.py`（pyenv 3.11.8 / numpy 2.4.4；种子 `20261130`；块型 `2+2 / 3+2 / 4+3 / 1+4 / 5+2`，各 8 样本）：
+
+| 检查 | 结果 |
+|------|------|
+| `|det(t•1−M) − det(t•1−M_swap)|` | 最大 `6.548e-11` |
+| 排序特征值差 | 最大 `9.326e-15` |
+
+三角实例（`A = diag(1,2)`、`D = diag(3,4)`、`B = 1`、`C = 0`）：原矩阵下左块为零；交换后下左块是 `B`（非零），故不再是三角；两者谱完全相同 `[1, 2, 3, 4]`。
+
+结论：谱不变与零方向翻转在数值上同时成立；层交换是“观察角度”的变换，不是结构变换。
+
+### §60.6 机检锚
+
+- 单模块：`lake build MUFPFormalization.LayerSwapAudit` ⟹ 0 error / 0 warning（日志 `build_s60_mod.log`）。
+- 全库：`lake build MUFPFormalization` ⟹ `Build completed successfully (3960 jobs)`，0 error / **10 warning**（基线不变）；日志 `build_s60_full.log`。
+- 库根末行新增 `import MUFPFormalization.LayerSwapAudit`。
+- 复用 §58 的 `det_shift_fromBlocks_two_way`、`Mathlib.Matrix.det_submatrix_equiv_self`、`Mathlib.Matrix.fromBlocks_inj`（`Data/Matrix/Block.lean` L124）。
+
+### §60.7 遗留开口
+
+1. **D 侧的「单侧为零」版本**依赖 §59 的 D 侧公式，本批只做 A 侧；补齐需在 D 谱点情形重写。
+2. **任意基变换下**的同类问题是开放项（本批只做层标号交换）。
+3. **入谱点的层归属**（§52.7-1 / §53.7-1）仍未做；本批给出的是“归属不可能结构化”的又一条证据。
+4. **`B_耦合` 内生判据**（§26–§27）未攻。
+5. **混型四次无闭式**（§54.7-2 / §55.7-1 / §56.7-1）仍是本子线最大未攻项。
+6. **两侧同时奇异的公共谱点**（§59.7-1）未做。
+7. **笔记内部一致性复扫**（§0–§60）与**全库 sorry/olean 审计口径**（自 D41 未刷新）均未做。
+
