@@ -3487,3 +3487,73 @@ scalar_diag_factorization : det (t•1₄ − blk A_GR (diag2 p p) (diag2 q q) A
 6. **笔记内部一致性复扫**未做（§0–§57 交叉引用、§ 编号连续性）；§46/§52 的「`C ≠ 0`」措辞仍只在 §53 就地订正过。
 7. **全库 sorry/olean 审计口径**自 D41 起未刷新（新增模块均零 sorry，但未做全库重跑）。
 
+
+## §58 双向载体无关性：Schur 补与谱的归属（第 109 批）
+
+**模块** `src/MUFPFormalization/TwoWayCarrierIndependenceAudit.lean`（136 行 / 6 theorem / 零 sorry）｜**全库** 3958 jobs / 0 error / 10 warning（与基线同）。
+
+### §58.1 问题与做法
+
+§57 把「谱为层并」提到载体无关层面，但只覆盖三角情形（下左块 `C = 0`），§57.7-1 因此留下「双向情形无载体无关版本」。本批补这一半：对任意有限指标型 `m`、`n` 与任意 `A`、`B`、`C`、`D`，只要 `t•1 − A` 可逆，
+
+\[ \det\bigl(t\cdot 1 - \mathrm{fromBlocks}\,A\,B\,C\,D\bigr) = \det(t\cdot1 - A)\cdot \det\Bigl((t\cdot1 - D) - C\cdot \tfrac{1}{t\cdot1 - A}\cdot B\Bigr). \]
+
+做法：先自建四块相减（`Mathlib` 无 `fromBlocks_sub`），把 `t•1 − fromBlocks A B C D` 化成四块结构 `fromBlocks (t•1−A) (−B) (−C) (t•1−D)`，再用 `Matrix.det_fromBlocks₁₁`（Schur 补形式）。唯一的证明摩擦是符号整理：`(−C)·⅟(·)·(−B)` 与 `C·⅟(·)·B` 相等，`neg_mul`/`mul_neg` 在矩阵层不直接匹配（`−C * W` 的左端不是裸负号），须逐项展开（`ext i j; simp [Matrix.mul_apply, Matrix.neg_apply, Matrix.neg_mul, neg_neg]`）。
+
+### §58.2 结果表
+
+| # | 定理 | 内容 |
+|---|------|------|
+| 1 | `sub_fromBlocks_gen` | 四块相减逐块相减（含 `C` 块） |
+| 2 | `shift_fromBlocks_two_way` | `t•1 − fromBlocks A B C D = fromBlocks (t•1−A) (−B) (−C) (t•1−D)` |
+| 3 | `det_shift_fromBlocks_two_way` | **载体无关双向 det 因子化**：`det = det(t•1−A) · det(Schur 补)`（需 `[Invertible (t•1−A)]`） |
+| 4 | `spectrum_two_way_iff` | `det(t•1−A) ≠ 0` 时：整块奇异 ⟺ Schur 补奇异 |
+| 5 | `zero_C_schur_reduces` | `X − (0 : Matrix n m ℝ) * W * B = X` ⟹ `C = 0` 时第二因子退化为 `t•1−D` |
+| 6 | `two_way_carrier_verdict` | 判决合取：3 ∧ 5 |
+
+### §58.3 判决
+
+1. **三角与双向不是两条定理，而是同一条公式的两个端点。** `C = 0` 时 `0·W·B = 0`，Schur 补退化为 `t•1 − D`，第二因子里的 `B` 消失——这正是 §57 的因子化；`C ≠ 0` 时 `B`、`C` 只能以乘积 `C·⅟(t•1−A)·B` 出现。所以 §57 的「`B` 对谱结构性为零」不是耦合块的特殊性质，而是**下左块为零**的直接后果。
+2. **双向谱的归属完全落在 Schur 补上。** 谱点由 `det(t•1−A)`（层 A 的谱）与 `det(Schur)` 共同决定，且后者是 `t` 的有理函数——这就是 §46 里出现 `bc` 项、§56 里「谱对朝向盲」的载体无关根因：耦合块只在 Schur 项里以乘积进入，其内部朝向不可见。
+3. **「耦合块大小」不是独立参数。** 在双向情形，`B` 与 `C` 的乘积与层位移 `C·⅟·B` 混在一起，无法从谱上分离「层本身的根」与「耦合贡献的位移」。这给 §26–§27 的 `B_耦合` 判据又一条负面证据：谱路线不能反推 `B`。
+4. 一致的退化关系：`[Invertible (t•1−A)]` 在 `t` 落于 A 谱点时失效，此时必须改用 D 侧 Schur（§46/§48 的 `det_blk_schur_left` 正是这一半）；两半合起来覆盖 `t` 的全部取值（除两侧同时奇异的公共谱点）。
+
+### §58.4 诚实边界
+
+1. 需要 `[Invertible (t•1 − A)]`（等价于 `det (t•1 − A) ≠ 0`）；`t` 恰为 A 的谱点时本公式不适用，须换 D 侧 Schur。
+2. 只给 det 因子化与零集语义，**不给任意载体上的显式根**：一般情形没有闭式根，这是 Schur 补的本质，不是本批缺口。
+3. 结论在 `ℝ` 上陈述（`mul_eq_zero` 依赖无零因子）。
+4. 不主张「双向谱的因子数」与载体无关：2+2 上谱分两因子（§46），5 槽上因子数会变。
+5. `⅟` 的取值依赖作用域内的 `Invertible` 实例；本批只用它的代数性质（右逆），不主张规范选择唯一。
+
+### §58.5 数值复核
+
+脚本 `$env:TEMP\s58_num.py`、`s58_num2.py`（pyenv 3.11.8 / numpy 2.4.4）：
+
+| 检查 | 样本 | 结果 |
+|------|------|------|
+| 双向 Schur 恒等式 | 36 组随机（`2+2 / 3+2 / 4+3 / 1+5 / 5+1 / 3+3`） | 最大残差 `5.116e-13` |
+| 构造奇异的零集一致性 | 20 组（令 `D' = 0`，`2⊕3`） | 违例 `0` |
+| 一般情形的零集一致性 | 20 组随机（`2⊕2`） | 失配 `0` |
+| 2+2 双向实例 | `A = diag(1,2)`、`D = diag(3,4)`、`B = C = 1` | `det(−M) = 3`，层积 `det(−A)·det(−D) = 24`；Schur `D' = [[−1.5, 1.5], [1.5, −2.5]]`、`det D' = 1.5`（`2 × 1.5 = 3` 与恒等式一致）；`eig(M) = [0.11264, 1.60529, 3.39471, 4.88736]` |
+
+结论：双向情形下 `det` 严格偏离层积（`3` vs `24`），偏离量完全由 Schur 项 `C·⅟(−A)·B` 承担；谱也不再是两个 2 元集的并（四个特征值互相错开）。全部在 `1e-8` 容差内。
+
+### §58.6 机检锚
+
+- 单模块：`lake build MUFPFormalization.TwoWayCarrierIndependenceAudit` ⟹ 0 error / 0 warning（日志 `build_s58_mod4.log`）。
+- 全库：`lake build MUFPFormalization` ⟹ `Build completed successfully (3958 jobs)`，0 error / **10 warning**（基线不变）；日志 `build_s58_full.log`。
+- 库根末行新增 `import MUFPFormalization.TwoWayCarrierIndependenceAudit`。
+- 复用 `MUFPF.CarrierIndependenceAudit.smul_one_fromBlocks`（§57）、`Mathlib.Matrix.det_fromBlocks₁₁`（`SchurComplement.lean` L370）。
+
+### §58.7 遗留开口
+
+1. **A 侧奇异的另一半**：`t` 落于 A 谱点时本公式失效；D 侧 Schur（`det_blk_schur_left`）已在 2+2 上机检，但**载体无关版本的 D 侧对偶未 Lean 化**。
+2. **「两侧同时奇异」的公共谱点**未做：那时两侧 Schur 都不可用，只能回到 `det` 的连续性论证（本库未引入拓扑）。
+3. **任意载体上的显式根**不做（一般无闭式）；只给零集语义。
+4. **入谱点的层归属**（§52.7-1 / §53.7-1）仍未做：本批证明谱由层谱与 Schur 补共同决定，但「哪根归哪层」仍无判据——这与 §34/§44 的槽标号判决一致。
+5. **`B_耦合` 内生判据**（§26–§27）未攻；本批新增负面证据：双向情形 `B` 只以乘积形式进入 Schur 项，谱无法反推 `B`。
+6. **混型四次无闭式**（§54.7-2 / §55.7-1 / §56.7-1）仍是本子线最大未攻项。
+7. **「`C = 0` 是否构造性必然」**（§53.7-1 原问）未攻。
+8. **笔记内部一致性复扫**（§0–§58）与**全库 sorry/olean 审计口径**（自 D41 未刷新）均未做。
+

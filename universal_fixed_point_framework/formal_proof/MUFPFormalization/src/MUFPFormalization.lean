@@ -262,3 +262,4 @@ import MUFPFormalization.PartnerRootAudit
 import MUFPFormalization.SqrtRootAudit
 import MUFPFormalization.ReverseMixedAudit
 import MUFPFormalization.CarrierIndependenceAudit
+import MUFPFormalization.TwoWayCarrierIndependenceAudit
