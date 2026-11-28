@@ -268,3 +268,4 @@ import MUFPFormalization.LayerSwapAudit
 import MUFPFormalization.MixedSymmetryAudit
 import MUFPFormalization.SingleZeroDualAudit
 import MUFPFormalization.MixedCouplingGaugeAudit
+import MUFPFormalization.OneOneBlockDetAudit

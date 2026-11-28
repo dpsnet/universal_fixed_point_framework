@@ -3889,3 +3889,65 @@ scalar_diag_factorization : det (t•1₄ − blk A_GR (diag2 p p) (diag2 q q) A
 6. **任意基变换**（§60.7-2）、**入谱点的层归属**（§52.7-1 / §53.7-1）、**`B_耦合` 内生判据**（§26–§27）未做。
 7. **笔记内部一致性复扫**（§0–§62 交叉引用、§ 编号连续性）与**全库 sorry/olean 审计口径**（自 D41 未刷新）未做。
 
+## §64 1+1 分块的 det 闭式：两侧同时奇异不强迫整块奇异（第 115 批）
+
+`OneOneBlockDetAudit.lean`（134 行 / 10 theorem / 零 sorry，ns `MUFPF.OneOneBlockDetAudit`）。
+
+### §64.1 问题
+
+§62.5 记下一个纯数值反例：`t = 1`、`A = D = I₁`、`B = 2`、`C = 1` 时两侧层块 `t•1 − A`、`t•1 − D` 同时奇异，而整块 `det = −2 ≠ 0`。它一直没进 Lean，卡点是库内没有 1+1 分块的 `2×2` det 引理：`Matrix.det_fromBlocks₁₁` / `det_fromBlocks₂₂` 每条都要求某个对角块可逆，而「两侧同时奇异」恰好把两个可逆性假设同时用掉。本批自建这条引理。
+
+做法：把 `Fin 1 ⊕ Fin 1` 上的块矩阵搬到 `Fin 2`（`finSumFinEquiv.symm`），用 `Matrix.det_fin_two` 读数。技术要点是 `finSumFinEquiv.symm 0/1` 不会自动规约到 `Sum.inl 0` / `Sum.inr 0`（`Fin.castAdd` 的证明项挡住了），必须先证两条索引换算再交给 `simp`，否则 `fromBlocks_apply₁₁/₁₂/₂₁/₂₂` 全部匹配不上。
+
+### §64.2 机检结果（10 条定理）
+
+1. `finSum_symm_zero` / 2. `finSum_symm_one`：索引换算，`finSumFinEquiv.symm 0 = inl 0`、`finSumFinEquiv.symm 1 = inr 0`。
+3. `blk11_submatrix`：`[[a,b],[c,d]]` 在 `Fin 2` 坐标下就是 `!![a, b; c, d]`。
+4. `det_blk11`：`det [[a,b],[c,d]] = a*d − b*c`——**库内第一条 1+1 分块 det 闭式，且不需要任何可逆性假设**。
+5. `shift_fin_one`：`t•1 − !![a] = !![t − a]`。
+6. `det_shift_fin_one`：`det (t•1 − !![a]) = t − a`，故 1×1 层块奇异 ⟺ `t = a`。
+7. `det_shift_blk11`：`det (t•1 − [[a,b],[c,d]]) = (t−a)(t−d) − b*c`。
+8. `both_layer_singular_whole_det`：两侧层块同时奇异 ⟹ 整块 `det = −(b*c)`。
+9. `witness_s62_case`：§62.5 的见证机检化，`det = −2`。
+10. `both_singular_common_point_verdict`：`b*c ≠ 0` 时，公共谱点 `t = a = d` 上两侧层块都奇异而整块可逆。
+
+### §64.3 判决
+
+- **1+1 情形把 §59 的 Schur 公式完全展开成闭式，且不需要可逆性**。这正是 §59.7-1 缺的那一段：Schur 形式要求 `t•1 − D` 或 `t•1 − A` 可逆，而「两侧同时奇异」把两个假设同时废掉；1+1 的直接差积没有这个前提。
+- **两侧同时奇异只给两条约束 `(t−a)(t−d) = 0`，整块 `det` 仍剩 `−(b*c)` 一项**。所以「两侧奇异 ⟹ 整块奇异」**当且仅当** `b*c = 0`；这不是一般规律，只是耦合为零时的退化。
+- 因此 §59.7-1 的措辞必须收窄：能必然成立的只有「**单侧**为零 ⟹ 层积 det」（§62 已在此范围收口）；补集（两侧同时奇异）的完整读数由本批给出，且它与层积**无关**。
+- 对 `B_耦合` 判据的负面意义：想用「谱点是否落在某一层」反推耦合结构，会被 `bc = 0` 的退化情况混淆——公共谱点存在与否完全不携带耦合信息。
+
+### §64.4 数值复核
+
+脚本 `$env:TEMP\s64_num.py`（pyenv 3.11.8 / numpy；种子 `20261130`）：
+
+| 检查 | 结果 |
+|------|------|
+| `det_blk11`，200 组随机 `(a,b,c,d)` | 最大残差 `3.553e-15` |
+| `det_shift_blk11`，200 组随机 `(t,a,b,c,d)` | 最大残差 `1.066e-14` |
+| 见证 `t=1, a=1, b=2, c=1, d=1` | `det = −2.0` |
+| 公共点 `t=a=d=1.7`，`bc ∈ {0, 1, −12, 0}` | `det` 精确等于 `−bc`：`0 / −1 / +12 / 0` |
+
+最后一行即判决 2 的数值形态：`bc ≠ 0` 时整块可逆，`bc = 0` 时整块奇异。
+
+### §64.5 与既有节的关系
+
+- §59：Schur 双展开、det 值唯一但因子规范依赖；本批在最小载体（1+1）上给出无假设闭式，使「层积 × Schur」在此退化为一个直接差积。
+- §62：单侧为零的 D 侧对偶收口；本批补上其**补集**，两批合起来把「单侧/两侧」的四种情形全部读数化。
+- §58：双向谱归属落在 Schur 补上，`B`、`C` 只以乘积进入；本批给出该乘积在 1+1 上的一次完整现身——不经 Schur、不经可逆性，`det` 就是 `(t−a)(t−d) − bc`。
+- §61 / §63：混型四次在 `bc ≠ 0` 时无闭式根；本批的 1+1 二次闭式**不能**外推到混型（阶与结构都不同），但给出了「乘积项如何进入 det」的最简样板。
+
+### §64.6 机检锚
+
+- 单模块：`lake build MUFPFormalization.OneOneBlockDetAudit` ⟹ 0 error / 0 warning（`Build completed successfully (3048 jobs)`，含 `Mathlib.Tactic` 闭包）；日志 `build_s64_mod.log`。
+- 全库：`lake build MUFPFormalization` ⟹ `Build completed successfully (3964 jobs)`，0 error / **10 warning**（基线不变）；日志 `build_s64_full.log`。
+- 库根末行新增 `import MUFPFormalization.OneOneBlockDetAudit`（272 行 / 248 imports）。
+
+### §64.7 遗留开口
+
+1. **一般 `m+n` 分块仍无 det 引理**：本批只做 1+1；`det_fromBlocks_*` 家族的可逆性要求仍是结构性限制，「两侧同时奇异」在一般阶上仍未读数化。
+2. **「层块奇异 ⟺ `t` 是某谱点」**只在 1×1 成立，一般阶需谱论。
+3. **§59 段正文未就地改写**：§59.7-1 的措辞订正只落在 §62、§64，原节文字仍保留旧说法（与 §53 的 `C ≠ 0` 同一类待订正）。
+4. 其余未动：规范群全称化（§63.7-1）、混型四根无闭式（§54.7-2）、`bc ≠ 0` 时根的全实性、任意基变换（§60.7-2）、入谱点的层归属（§52.7-1 / §53.7-1）、`B_耦合` 内生判据（§26–§27）、笔记内部一致性复扫与全库 sorry/olean 口径。
+
