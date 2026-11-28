@@ -263,3 +263,4 @@ import MUFPFormalization.SqrtRootAudit
 import MUFPFormalization.ReverseMixedAudit
 import MUFPFormalization.CarrierIndependenceAudit
 import MUFPFormalization.TwoWayCarrierIndependenceAudit
+import MUFPFormalization.TwoWaySchurDualAudit
