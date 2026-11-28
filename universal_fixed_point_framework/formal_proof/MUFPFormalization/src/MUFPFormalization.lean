@@ -258,3 +258,4 @@ import MUFPFormalization.ReadingZeroAudit
 import MUFPFormalization.ZeroLocusTrichotomyAudit
 import MUFPFormalization.SpectralEntryAudit
 import MUFPFormalization.BZeroSpectrumAudit
+import MUFPFormalization.PartnerRootAudit
