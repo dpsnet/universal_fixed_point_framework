@@ -256,3 +256,4 @@ import MUFPFormalization.SmRootAudit
 import MUFPFormalization.ClosedFormSeparationAudit
 import MUFPFormalization.ReadingZeroAudit
 import MUFPFormalization.ZeroLocusTrichotomyAudit
+import MUFPFormalization.SpectralEntryAudit
