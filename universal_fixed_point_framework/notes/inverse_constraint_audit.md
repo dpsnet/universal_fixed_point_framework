@@ -3763,3 +3763,64 @@ scalar_diag_factorization : det (t•1₄ − blk A_GR (diag2 p p) (diag2 q q) A
 6. **笔记内部一致性复扫**（§0–§60 交叉引用、§ 编号连续性）与**全库 sorry/olean 审计口径**（自 D41 未刷新）未做。
 7. §46/§52 的「`C ≠ 0`」措辞只在 §53 判了订正，原节正文未就地改写。
 
+## §62 单侧为零的 D 侧对偶：两侧公式的乘积收口（第 113 批）
+
+`SingleZeroDualAudit.lean`（104 行 / 5 theorem / 零 sorry，ns `MUFPF.SingleZeroDualAudit`，`open MUFPF.TwoWaySchurDualAudit (det_shift_fromBlocks_two_way_d)`，import `LayerSwapAudit`）。
+
+### §62.1 问题
+
+§60 的 `det_shift_C_zero` / `det_shift_B_zero` 都走 A 侧 Schur 公式，因此各自携带 `[Invertible (t•1 − A)]`。这把一个自然的问题留成了开口（§60.7-1）：若层谱点来自 D 侧（`t•1 − A` 不可逆），「单侧为零 ⟹ 层积 det」是否还成立？§59 已备好 D 侧公式 `det = det(t•1−D)·det((t•1−A) − B·⅟(t•1−D)·C)`，本批把它套进「单侧为零」的两支，并检验两侧是否给出同一个层积。
+
+### §62.2 机检结果
+
+在 `{m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]` 上：
+
+1. `det_shift_C_zero_d`（需 `[Invertible (t•1−D)]`）：`C = 0` ⟹ `det(t•1−M) = det(t•1−A)·det(t•1−D)`。证明走 D 侧公式，Schur 项成 `(t•1−A) − B·⅟(t•1−D)·0 = t•1−A`，再换因子次序。
+2. `det_shift_B_zero_d`（需 `[Invertible (t•1−D)]`）：`B = 0` ⟹ 同上（`0·⅟(t•1−D)·C = 0`）。
+3. `det_shift_single_zero_d`：`B = 0 ∨ C = 0` ⟹ 同上（`rcases` 后分别落到 1、2）。
+4. `two_side_single_zero_agree`：两侧都可逆、`C = 0` 时，A 侧（§60 `det_shift_C_zero`）与 D 侧（本批）给出**同一个** `det(t•1−M)`，且 `det(t•1−A)·det(t•1−D)` 与 `det(t•1−D)·det(t•1−A)` 两种次序都成立。
+5. `single_zero_dual_verdict`：3 ∧ 4。
+
+### §62.3 判决
+
+**「单侧为零 ⟹ 层积 det」在两侧公式下对称成立，且两侧产出同一个层积。** 于是 §60.7-1 的开口（D 谱点情形）在本批覆盖范围内收口：只要有一侧为零，无论可逆的是 `t•1−A` 还是 `t•1−D`，`det` 都是 `det(t•1−A)·det(t•1−D)`。
+
+这与 §60 的判决接得上：零方向的翻转是标号约定（层交换把 `B = 0` 与 `C = 0` 互换），而「层积」这个值本身对标号不变。也就是说，**「哪一侧为零」不可构造性选出，但「有一侧为零 ⟹ det 是层积」两侧等价地成立**。`B`、`C` 中的非零一侧仍然读不出来——本批只加固「值」的稳定性，不提供任何正面的耦合判据。
+
+### §62.4 数值复核
+
+脚本 `$env:TEMP\s62_num.py`（pyenv 3.11.8 / numpy 2.4.4；种子 `20261129`；块型 `2+2 / 3+2 / 4+3 / 1+4 / 5+1 / 3+3`，各 8 样本 × 两种零支 ⟹ 96 个样本）：
+
+| 检查 | 结果 |
+|------|------|
+| `abs(det(t•1−M) − det(t•1−A)·det(t•1−D))`（`C = 0` 与 `B = 0` 各 48 样本） | 最大 `1.990e-13` |
+| D 可逆样本 | 48 / 48 |
+| 两侧同时可逆样本 | 48 / 48 |
+
+### §62.5 反例：两侧同时奇异**不**强迫整块奇异（数值见证，Lean 未做）
+
+§59.7-1 把「两侧同时奇异」登记为仅剩的公共谱点。本批数值复核给出一个反向见证：取 `t = 1`、`A = D = I₁`（于是 `t•1 − A = 0`、`t•1 − D = 0` 同时奇异）、`B = 2`、`C = 1`，则
+
+- `det(t•1 − A) = 0`、`det(t•1 − D) = 0`；
+- `t•1 − M = fromBlocks 0 (−2) (−1) 0`，`det = −2.0 ≠ 0`。
+
+即：**两侧同时奇异并不蕴含 `t` 是整块谱点**；只有当 `B`、`C` 之一为零时（层积成立）才被迫奇异。1+1 规模下这个见证把 §59.7-1 的表述改写成「公共层谱点与整块谱点的关系取决于耦合是否为单侧」——「公共谱点」这个说法本身在双向耦合下不成立。
+
+诚实边界：该见证目前只是 numpy 数值结果，**未**在 Lean 中机检（1+1 分块 2×2 的行列式在库内没有现成公式，需自建 `fromBlocks` 特例的 det 引理）；本批不据此改 §59.7-1 的正文，只登记为待办。
+
+### §62.6 机检锚
+
+- 单模块：`lake build MUFPFormalization.SingleZeroDualAudit` ⟹ 0 error / 0 warning（日志 `build_s62_mod2.log`；首轮 `two_side_single_zero_agree` 因 `B` 未被显式引用触发 1 条未使用变量警告，改写为「两条公式给出同一个 det」后清零，日志 `build_s62_mod.log`）。
+- 全库：`lake build MUFPFormalization` ⟹ `Build completed successfully (3962 jobs)`，0 error / **10 warning**（基线不变）；日志 `build_s62_full.log`。
+- 库根末行新增 `import MUFPFormalization.SingleZeroDualAudit`（270 行 / 246 imports）。
+
+### §62.7 遗留开口
+
+1. **两侧同时奇异**（§59.7-1）仍未机检；本批给出数值反例，但不构成 Lean 判决。
+2. **该反例的 Lean 化**需要 1+1 分块 2×2 的 det 公式（`fromBlocks` 特例），库内无现成引理。
+3. **任意基变换**（§60.7-2）未做。
+4. **入谱点的层归属**（§52.7-1 / §53.7-1）未做。
+5. **`B_耦合` 内生判据**（§26–§27）未攻；§61 给出「系数层只能读到 `(bc)²`」，本批给出「值对侧不敏感」，都是负面信息。
+6. **混型四根 `bc ≠ 0` 无闭式**（§54.7-2 / §55.7-1 / §56.7-1）仍是最大未攻项。
+7. **笔记内部一致性复扫**（§0–§60 交叉引用、§ 编号连续性）与**全库 sorry/olean 审计口径**（自 D41 未刷新）未做。
+
