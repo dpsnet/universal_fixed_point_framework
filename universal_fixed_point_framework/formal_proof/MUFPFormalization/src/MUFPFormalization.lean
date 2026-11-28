@@ -265,3 +265,4 @@ import MUFPFormalization.CarrierIndependenceAudit
 import MUFPFormalization.TwoWayCarrierIndependenceAudit
 import MUFPFormalization.TwoWaySchurDualAudit
 import MUFPFormalization.LayerSwapAudit
+import MUFPFormalization.MixedSymmetryAudit
