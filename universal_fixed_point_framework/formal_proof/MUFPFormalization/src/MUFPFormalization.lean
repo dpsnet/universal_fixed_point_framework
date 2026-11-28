@@ -270,3 +270,4 @@ import MUFPFormalization.SingleZeroDualAudit
 import MUFPFormalization.MixedCouplingGaugeAudit
 import MUFPFormalization.OneOneBlockDetAudit
 import MUFPFormalization.MixedGaugeOrbitAudit
+import MUFPFormalization.MixedQuarticRangeAudit
