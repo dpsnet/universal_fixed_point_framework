@@ -276,3 +276,4 @@ import MUFPFormalization.MixedRootCountAudit
 import MUFPFormalization.MixedDerivativeAudit
 import MUFPFormalization.MixedRootBandAudit
 import MUFPFormalization.MixedOuterBandAudit
+import MUFPFormalization.MixedEdgeBandAudit
