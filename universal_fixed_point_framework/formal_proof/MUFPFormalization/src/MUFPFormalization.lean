@@ -271,3 +271,4 @@ import MUFPFormalization.MixedCouplingGaugeAudit
 import MUFPFormalization.OneOneBlockDetAudit
 import MUFPFormalization.MixedGaugeOrbitAudit
 import MUFPFormalization.MixedQuarticRangeAudit
+import MUFPFormalization.MixedRootExistenceAudit
