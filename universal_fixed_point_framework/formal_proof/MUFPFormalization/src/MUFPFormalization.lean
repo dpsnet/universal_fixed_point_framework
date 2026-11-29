@@ -278,3 +278,4 @@ import MUFPFormalization.MixedRootBandAudit
 import MUFPFormalization.MixedOuterBandAudit
 import MUFPFormalization.MixedEdgeBandAudit
 import MUFPFormalization.MixedTaylorAudit
+import MUFPFormalization.MixedCriticalWindowAudit
