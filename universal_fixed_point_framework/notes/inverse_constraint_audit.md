@@ -5274,3 +5274,73 @@ sympy 精确分解：`4·base c − (A c²+B c+C) = dv c · (c − h/4 − 1)`�
 3. `MonotoneOn` / `AntitoneOn` 的传参顺序：`monotoneOn hx hy hxy` 给 `f x ≤ f y`；`antitoneOn hx hy hxy` 给 `f y ≤ f x`。第一版把 antitone 的两个成员资格写反，得到的是反向不等式（编译期直接失败，不会静默）。
 4. `not_le.mp h : b < a` 是**严格**的；需要 `≤` 时不要直接当非严格用，套 `le_of_lt`。
 5. 存在性（IVT）与唯一性（严格单调）必须分两步；`exists_root_of_ends` 只给存在，`∃!` 的 `refine ⟨x, _, _⟩` 里第二分量要靠"同水平 + 严格单调 ⟹ 同点"。
+
+## §79 峰高锚定与零水平档位归属（第 130 批）
+
+§78 把 `q < 0` 整支补上后，六段阶梯的三处临界水平里有两处（`q₁`、`q₂`）已机器数值化，第三处 `−p₂`（`p₂ = base c₂`，驼峰高度）仍只有十进制抄本 `0.0037077`；`q = 0` 为何不算四窗档也只有文字；§73.7 记的「`Q(c₂,c₂) ≈ −1` 近整数无恒等证据」悬着。本批把三样一并收口。
+
+### §79.1 数值复核（先证伪）
+
+`s79_num.py`（pyenv 3.11.8，numpy/scipy）：`h = 0.122008468`，`c₂ = 1.06077721511`，`base c₂ = +0.00370771841643`。
+
+`dv` 在中窗两端：`dv(1.0607) = +1.5445e-4`、`dv(1.0608) = −4.5573e-5`。把 `h` 换成 §77 细界两端（`14641/120000`、`244017/2000000`）后，两个值只漂移 `1.6e-7`（`dv` 对 `h` 的系数在窗口内约 `0.99`），余量 `5e-5 / 1.5e-4` 仍是三个数量级的富余——窗口判定与 `h` 的精度解耦。
+
+`s79_num2.py`（sympy 精确有理）：锚点闭式 `base(10607/10000) = −36709145334399/10¹⁶ + (60476351457/10¹²)·h`，两端 `0.00370770431`（`h` 取下界）到 `0.00370771439`（`h` 取上界）。`dv` 闭式同理：`dv(10607/10000) = (98894653/10⁸)·h − 30126351457/2.5·10¹¹`，`dv(663/625) = (386293/390625)·h − 29468012/244140625`。
+
+`Q` 在矩形 `[1.0607, 1.0608]²` 上的值域：`−1.000111` 到 `−1.0000745`——**几乎正好 `−1`**，与 `p₂` 的 `1e-8` 级修正互为印证（`base c₂ − base(1.0607) = (Δ)²·(−Q) ≈ 5.94e-9 × 1.00008`）。
+
+### §79.2 中窗收紧（机检）
+
+`dv_10607_pos`、`dv_10608_neg`：两端的符号用 §77 的 `h` 细界（`dlmin_gt_fine`、`dlmin_lt_fine`）压出，不依赖旧 `1e-4` 界。`exists_critical_mid_tight`：对 `t ↦ −dv t` 用 `intermediate_value_Ioo`（这样两端是「负→正」的递增序，避开 `intermediate_value_Ioo'` 的方向约定），得 `c₂ ∈ (1.0607, 1.0608)`。`mid_tight_mem_generic` 把它落回 §70 的通用中窗 `(1, 1+h)`。
+
+### §79.3 `Q` 的矩形夹与次导数近整数
+
+中窗矩形上 `Q` 对两个变元都单调：`Q t₂ c − Q t₁ c = (t₂−t₁)(t₂+t₁+2c−4−h)`，`Q t c₂ − Q t c₁ = (c₂−c₁)(3c₁+3c₂+2t−8−2h)`，两个括号在窗口下界处的下界分别是 `0.1208`、`0.2416`（都靠 `h < 0.1220085` 顶住）。故 `Q` 的极值就在矩形两个角上：
+
+`−1.0002 < Q(1.0607,1.0607)`、`Q(1.0608,1.0608) < −0.9998`，夹出 `Q ∈ (−1.0002, −0.9998)`（`mixedQuot_mid_tight_bounds`）。取 `t = c` 得 `mid_quot_self_bounds`。
+
+§73.7 的旧账在这里被解开：`mixedQuot_self c : Q(c,c) = 6c² − 3(4+h)c + (5+3h)`，而 `dv''(t) = 12t² − 6(4+h)t + 2(5+3h)`，两者差一个因子 2——**`Q(c,c) = dv''(c)/2`**。于是 §73.7 的「`Q(c₂,c₂) ≈ −1`」与「`dv''(c₂) ≈ −2`」是同一个读数，不是两条独立巧合；本批把它机检成 `dv_second_mid_near_two`：`2·Q(c₂,c₂) ∈ (−2.0004, −1.9996)`。真正没有恒等解释的只剩 `dv''(c₂) ≈ −2` 本身（`−2.00017`），这一条留在开口账上。
+
+### §79.4 峰高 `p₂` 的机器区间
+
+`mixedBase_10607_bounds`：`0.0037077 < base(1.0607) < 0.00370772`（`h` 细界 + `nlinarith`，不用闭式）。
+
+`p2_bounds`：取 `t = 1.0607`、`c = c₂`，`mixedBase_double_factor` 给 `base(1.0607) − base c₂ = (Δ)²·Q(1.0607, c₂)`。`Q < 0` 故 `base c₂ = base(1.0607) + (Δ)²·(−Q)`，其中 `|Δ| < 1e-4` ⟹ `(Δ)² < 1e-8`、`−Q ∈ (0.9998, 1.0002)`，修正项落在 `(0, 1.0002e-8)`。于是
+
+`0.0037077 < p₂ < 0.00370775`（宽度 `5e-8`，内部实际宽度约 `1e-8`）。
+
+`tangent_level_bounds` 转成切根水平：`−0.00370775 < −p₂ < −0.0037077`。至此六段阶梯的三处临界水平 `q₁ = 0.2935559…`、`q₂ = 0.2073840…`、`−p₂ = −0.0037077…` **全部**有机检读数，`s78_num.py` 六段表的每一段界都能在库内对应一条定理。
+
+### §79.5 零水平的档位归属
+
+§78 遗留的「`q = 0` 为何不属四窗档」在此闭合。`q = 0` 的根集是四个锚点 `{0, 1, 1+h, 2}`（§71 的 `mixedBase_zero_iff`），本批把它落到窗上：
+
+- `zero_level_no_root_low_outer`：`(0, c₁) ⊂ (0,1)` 而 `base < 0` ⟹ 低开窗无根。
+- `zero_level_no_root_high_outer`：`(c₃, 2) ⊂ (1+h, 2)` 而 `base < 0` ⟹ 高开窗无根。
+- `zero_level_one_in_mid`：`1 ∈ (c₁, c₂)` 且 `base 1 = 0`（第 2 窗恰好落在锚点上）。
+- `zero_level_one_add_in_high`：`1+h ∈ (c₂, c₃)` 且 `base(1+h) = 0`（第 3 窗同理）。
+
+`zero_level_verdict` 把四条与 `mixedBase 0 = 0`、`mixedBase 2 = 0`、零点完备性打包；`zero_level_orbit_pack` 给出 `∃` 形式（三紧窗 + 六条结论）。
+
+结构结论：**`q = 0` 的四根全是锚点，两根（`1`、`1+h`）落在中、上身开窗内，两根（`0`、`2`）落在窗界上而不在窗内**。四窗档的定义要求「四开窗各有一根」，`q = 0` 处两个外窗为空，故 `0 < q` 是四窗档的**实质**前提，不是可弱化的技术条件。反过来这也解释了 §78 的「`q = 0` 落在四根档一侧」：`q = 0` 的根数确实是 4，但它属锚点轨道，与 `0 < q` 的「四窗各一」是两种不同的四根。
+
+### §79.6 判决
+
+`peak_anchor_verdict` 把三块打包：中窗内 `c₂` 的峰高区间（`0.0037077 < p₂ < 0.00370775`）、次导数近整数（`2Q(c₂,c₂) ∈ (−2.0004, −1.9996)`）、切根水平区间（`−0.00370775 < −p₂ < −0.0037077`），以及 `zero_level_orbit_pack` 的零水平轨道归属。
+
+### §79.7 机检与踩坑
+
+`MixedPeakAnchorAudit.lean`：305 行 / 19 theorem / 0 def / 0 sorry，命名空间 `MUFPF.MixedPeakAnchorAudit`，`import` 链为 `MixedTierRefineAudit` + `MixedTierThresholdAudit` + `MixedEdgeBandAudit` + `Mathlib.Tactic`，文件级 linter 关 6 条。
+
+机检结果：单文件 `lake env lean` 0 error / 0 输出；单模块 `lake build MUFPFormalization.MixedPeakAnchorAudit` = `3182 jobs` 0 error / 0 warning（20 s）；全库 `lake build MUFPFormalization` = `3979 jobs` 0 error / **10 warning**（25 s，日志 `$env:TEMP\build130lib.log`，`warning: src` 计数 = 10，全部落在历史模块，新模块 0 条）。库根 `src/MUFPFormalization.lean` 追加 `import MUFPFormalization.MixedPeakAnchorAudit`，285 → 286 行、262 → 263 imports。
+
+踩坑五条：
+
+1. `import` 前缀写成 `MUFPF.` 直接 `unknown module prefix 'MUFPF'`；库内模块前缀只能是 `MUFPFormalization.`（命名空间 `MUFPF.*` 与模块前缀是两回事）。
+2. `Set.Icc` 成员证明的 `.1` 已经是 `≤`，再套 `le_of_lt` 报 "expected to have type `a < x`"；只有 `Set.Ioo` 的 `.1` 才是 `<`。本批 `mixedQuot_mid_mono_*` 的三处错都源于此。
+3. `existsUnique_critical_mid` 的谓词窗口是 `(1, 11/10)`，`mid_mem_generic` 给的是 `(1, 1+h)`；用 `unique` 时必须先把紧窗换成 `(1, 11/10)` 的前者，且**不能**用 `1+h < 1.1`（`h ≈ 0.122` 时 `1+h ≈ 1.122 > 1.1`），须直接走 `c₂ < 1.0608 < 1.1`。
+4. 在**类型位置**引用定理名（`∧ zero_level_orbit_pack`）会报 "of sort `Prop` but is expected to have type `Prop` of sort `Type`"；命题必须以文本展开，再用 `exact` 证明。
+5. 负号写法 `(-10002)/10000` 与 `-(10002/10000)` 不同构，`mul_lt_mul_of_pos_left` 拒绝前者；先 `have : -(10002/10000) < Q := by linarith [hQ.1]` 再乘。
+6. `mixedBase_double_factor t c` 的方向是 `base t − base c = (t−c)² Q`；本批第一版把 `0 < t − c` 写成正（实际 `t = 1.0607 < c`），`linarith` 立即失败——差值方向错了时区间会整段翻转，必须先用 `linarith [hc.1]` 定 `t − c < 0`。
+
+遗留（进入下一批）：`q = −p₂` 处的「3 根」仍是互异根计数，按重数应为 4（`c₂` 二重切根），多项式层重数口径仍缺；两条 `7e-7` 空档（`[0.2073837, 0.2073844]`、`[0.2935556, 0.2935563]`）未判定；`dv''(c₂) ≈ −2` 无恒等解释；临界点闭式仍缺。
