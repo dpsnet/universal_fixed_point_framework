@@ -5344,3 +5344,168 @@ sympy 精确分解：`4·base c − (A c²+B c+C) = dv c · (c − h/4 − 1)`�
 6. `mixedBase_double_factor t c` 的方向是 `base t − base c = (t−c)² Q`；本批第一版把 `0 < t − c` 写成正（实际 `t = 1.0607 < c`），`linarith` 立即失败——差值方向错了时区间会整段翻转，必须先用 `linarith [hc.1]` 定 `t − c < 0`。
 
 遗留（进入下一批）：`q = −p₂` 处的「3 根」仍是互异根计数，按重数应为 4（`c₂` 二重切根），多项式层重数口径仍缺；两条 `7e-7` 空档（`[0.2073837, 0.2073844]`、`[0.2935556, 0.2935563]`）未判定；`dv''(c₂) ≈ −2` 无恒等解释；临界点闭式仍缺。
+
+## §80 水平集重数口径与切根水平的三根谱（第 131 批）
+
+§79.7 的第一条遗留是记账口径：切根水平（`q = −p₂`，即方程 `base t = p₂`）此前只记「3 根」，
+而这是**互异根计数**；按重数应为 4（`c₂` 是二重切根），「多项式层重数口径」当时仍缺。
+本批把这条口径机检化，并把另外两支单根用电介值与单调性夹成 `∃!`：
+
+1. 水平集逐点分解：`dv c = 0 ⟹ base t = base c ⟺ t = c ∨ Q(t,c) = 0`；
+2. 商式是货真价实的二次式（三根必有重合），故水平集互异根 `≤ 1 + 2 = 3`；
+3. 三个临界水平 `−q₁`、`+p₂`、`−q₂` 的顶点根重数一律为 2；
+4. 切根水平的两支外根分别夹在 `(−1/100, 0)`、`(2, 21/10)` 内且唯一。
+
+### §80.1 数值复核：根谱与重数
+
+四根（含重数）的数值形状（`h = (√3−1)/6`，mpmath 40 位）：
+
+| 根 | 位置 | 重数 | 判据 |
+|---|---|---|---|
+| 顶点 | `c₂ = 1.06077721511` | 2 | `Q(c₂,c₂) = −1.0000828 ≠ 0` |
+| 负支 | `−0.00164578330` | 1 | `Q(·,c₂)` 的小根，`base = p₂` |
+| 高支 | `+2.00209982102` | 1 | `Q(·,c₂)` 的大根，`base = p₂` |
+
+互异 3 / 重数 `2 + 1 + 1 = 4`。商式 `t² + b t + cc`（`b = −2.00045403772`、`cc = −0.00329502245517`）
+的判别式 `b² − 4cc = 4.01499644684 > 0`，两支皆实——这也解释了两支单根为何都在 `Q` 上。
+
+两支外根离锚点的距离不一致：负支离 `0` 只有 `1.6e-3`，高支离 `2` 只有 `2.1e-3`。
+所以两支都不能用「远离锚点」的粗论证，必须走介值 + 单调。
+
+介值端点（本批机检用的两个读数）：
+
+- `base(−1/100) = 0.0229809039074`，是 `p₂` 的 **6.2 倍**；
+- `base(21/10) = 0.231·(1.1 − h) = 0.225916043909`，是 `p₂` 的 **60.9 倍**。
+
+两端余量都远大于 `h` 细界带来的 `1.7e-7` 漂移，区间取整即可，无需再细分。
+
+### §80.2 水平集的因子分离
+
+`mixedQuot_level_iff`（`dv c = 0`）：
+
+\[
+mixedBase t - mixedBase c = 0 \iff t = c \;\lor\; Q(t,c) = 0 .
+\]
+
+证明只用 §73-d 的双因子恒等式 `base t − base c = (t−c)²Q(t,c)` 与「实数上乘积为零 ⟺ 某因子为零」：
+`(t−c)² = 0 ⟺ t = c`（`sq_eq_zero_iff`），余下就是 `Q(t,c) = 0`。
+由此得 `mixedQuot_level_ne_vertex`：顶点以外的水平点必然落在商式上——这一步是整个重数口径的枢纽，
+它把「水平集的根」与「二次商式的根」两套计数绑在一起。
+
+### §80.3 商式是货真价实的二次式
+
+`mixedQuot_two_roots_sum`：若 `t₁ ≠ t₂` 且两点都是 `Q(·,c)` 的零点，则
+
+\[
+t_1 + t_2 + \bigl(2c - (4+h)\bigr) = 0 ,
+\]
+
+差式是 `Q(t₁,c) − Q(t₂,c) = (t₁−t₂)(t₁+t₂+2c−(4+h))`。两条求和式相减即得 `t₁ = t₃`，
+于是 `mixedQuot_three_roots`：三个零点中必有两个重合。
+
+这条等价式就是「二次式至多两根」的机检形式——**不用 `Finset` 计数、不用 `natDegree`**，
+只用「三根必重合」这一命题，绕开了多项式次数 API。于是水平集的互异根数
+`≤ 1（顶点） + 2（商式） = 3`，与 §79 记的「3 根」对上；而重数一侧由顶点贡献 2，
+总数 `2 + 1 + 1 = 4`，与「按重数应为 4」对上。**§79.7 第一条遗留到此闭合。**
+
+### §80.4 三处临界水平的重数一律为 2
+
+`§73-d` 已有机检定理 `mixedPoly_rootMultiplicity_eq_two`：`dv c = 0` 且 `Q(c,c) ≠ 0` 时
+`(mixedPoly (−base c)).rootMultiplicity c = 2`（上界用 `rootMultiplicity_le_iff` 排除三重，
+下界用 `le_rootMultiplicity_iff` 从 `(X−C c)² ∣` 读出）。本批只需给三处 `Q(c,c) ≠ 0` 的机器判据：
+
+| 水平 | 顶点窗 | `Q(c,c)` 的机器界 | 依据 |
+|---|---|---|---|
+| `−q₁` | `(0.3067, 0.3068)` | `> 2` | `low_quot_self_pos`（`Q(c,c) = 6c² −3(4+h)c +(5+3h)` 在窗内递减，窗右端仍 `> 2.13`） |
+| `+p₂` | `(1.0607, 1.0608)` | `∈ (−1.0002, −0.9998)` | §79 `mid_quot_self_bounds` |
+| `−q₂` | `(1.723, 1.725)` | `> 1.8` | `high_quot_self_pos`（窗内递增，窗左端 `> 1.88`） |
+
+三个实例分别落成 `low_tangent_multiplicity_two`、`mid_tangent_multiplicity_two`、
+`high_tangent_multiplicity_two`；切根水平的多项式本体另有 `level_p2_factor_poly`：
+`mixedPoly (−p₂) = (X − C c₂)²·Q_{c₂}`，即双根是显式的因子，而不是靠计数推出来的。
+
+### §80.5 两支外根：介值与唯一性
+
+存在性走介值。低支把函数取成 **递增形式** `t ↦ −base t + base c₂`（避开 `intermediate_value_Ioo`
+的方向约定，与 §79 处理 `−dv` 的手法是同一套路）：
+
+- 左端 `−base(−1/100) + p₂ < 0`（因 `base(−1/100) > 0.00370775 > p₂`）；
+- 右端 `−base(0) + p₂ = p₂ > 0`；
+
+故 `0 ∈ Ioo (f(−1/100)) (f(0))`，介值给出 `t ∈ (−1/100, 0)` 使 `base t = base c₂`。
+高支直接用递增的 `t ↦ base t − base c₂`：左端 `base(2) − p₂ = −p₂ < 0`、右端
+`base(21/10) − p₂ > 0.00370775 − 0.00370775 > 0`。
+
+唯一性不加新条件，直接用 §71 的两个外带单调性：`mixedBase_strictAntiOn_Iio_zero` 与
+`mixedBase_strictMonoOn_Ioi_two` 的 `injOn`。于是 `existsUnique_level_root_low/high`
+两支都是 `∃!`；再用 §80.2 的分解把「≠ 顶点」转成 `mixedQuot_root_low/high`——
+两支外根就是商式的两个实根。
+
+副产品：**商式两支皆实是被机检出来的**（`∃ t ∈ (−1/100,0), Q = 0` 与
+`∃ t ∈ (2,21/10), Q = 0` 各一条），不必再单独证判别式符号；判别式本身的数值 `+4.015`
+只作旁证（见 §80.7 遗留）。
+
+### §80.6 判决
+
+`level_p2_spectrum`（对中窗内任一临界点 `c`）：
+
+\[
+\mathrm{rootMultiplicity}\ c\ \bigl(\text{mixedPoly}(-p_2)\bigr) = 2
+\ \land\ \exists!\, t \in (-1/100, 0),\ \text{base}\,t = \text{base}\,c
+\ \land\ \exists!\, t \in (2, 21/10),\ \text{base}\,t = \text{base}\,c ,
+\]
+
+外加两支外根是商式零点的两条存在式。`tangent_spectrum_verdict` 把它推广成三个临界水平的打包：
+`c₁ ∈ (0.3067,0.3068)`、`c₂ ∈ (1.0607,1.0608)`、`c₃ ∈ (1.723,1.725)` 各自 `dv = 0` 且各自顶点重数为 2。
+
+结论对账：
+
+- `q = −p₂` 的「3 根」= **互异 3**（顶点 + 负支 + 高支），不是漏了第四根；
+- 按重数 = **4**（`2 + 1 + 1`），第四根不是新根，而是顶点被数了两次；
+- 「`Q(c₂,c₂) ≈ −1`」与「`dv''(c₂) ≈ −2`」在 §79 已并为同一读数（`Q(c,c) = dv''(c)/2`）；
+  本批进一步说明这个 `−1` 不是巧合而是**「二重而非三重」的判据**：`Q(c₂,c₂) ≠ 0` 正是
+  顶点重数恰为 2 充要条件的一半，另一半 `dv c₂ = 0` 早有机检。
+
+也就是说，`dv''(c₂) ≈ −2` 这条「近整数」现在有了结构身份：它是切根性（二重根）的定量标志，
+`−2` 的量级来自 `Q` 的二次项系数归一（`mixedQuotPoly` 是首一二次式）。真正的开口只剩
+「为何恰是 `−2.00017` 而非 `−2`」——即 `c₂` 精确值的那点偏差，属于临界点闭式问题（§80.7 遗留）。
+
+### §80.7 机检与踩坑
+
+`MixedMultiplicityAudit.lean`：287 行 / 20 theorem / 0 def / 0 sorry，命名空间
+`MUFPF.MixedMultiplicityAudit`，`import` 链为 `MixedPeakAnchorAudit` + `MixedOuterBandAudit` +
+`Mathlib.Tactic`，文件级 linter 关 6 条。
+
+机检结果：单文件 `lake env lean` 0 error / 0 输出；单模块
+`lake build MUFPFormalization.MixedMultiplicityAudit` = `3183 jobs` 0 error / 0 warning（28 s）；
+全库 `lake build MUFPFormalization` = `3980 jobs` 0 error / **10 warning**（36 s，日志
+`$env:TEMP\build131lib.log`，`warning: src` 计数 = 10，全在历史模块，新模块 0 条）。
+库根 `src/MUFPFormalization.lean` 追加 `import MUFPFormalization.MixedMultiplicityAudit`，
+286 → 287 行、263 → 264 imports。
+
+踩坑六条：
+
+1. `continuous_mixedBase` 在 `MUFPF.MixedRootBandAudit`，不在 `MixedDerivativeAudit`；
+   `open ... (dv continuous_mixedBase)` 直接报 unknown constant。多模块拼接时，**同名 API 的归属模块
+   必须逐条核**，不能按「都在导数层」推断。
+2. 只用 `open ... (mixedPoly mixedQuotPoly …)` 不会把 `Polynomial.C` / `Polynomial.X` 带进来，
+   多项式表达式里的 `C c`、`X` 会退化成 `autoImplicit` 的未知变量并报 "Function expected"；
+   需要在命名空间内单独 `open Polynomial`。
+3. 负号结合律：`-(a + b)` 与 `-(a) + b` 不同构。本批 `hleft` 第一版写成 `-(base(−1/100) + base c) < 0`，
+   与介值给的区间端点 `-(base(−1/100)) + base c` 差一个符号位置，`himg hmem` 直接报类型不符。
+4. `Set.Iio_subset_Iio_le`、`Set.Ioi_subset_Ioi_le` 在本环境不存在（`Set.Ioi_subset_Ioi_iff` 之类
+   也不是这个名字）；`StrictAntiOn.injOn` / `StrictMonoOn.injOn` 的成员证明直接传 `<` 证据即可，
+   不要去找子集引理。
+5. `exists_critical_high_tighter` 给的是 `(1.7239, 1.724)`，本批要用更宽的 `(1.723, 1.725)`；
+   两个端点都要 `linarith` 重导（左端不是原样可用）。
+6. `himg hmem` 的 `simpa only [Set.mem_image, Set.mem_Ioo]` 套路依赖端点区间的**严格**朝向
+   （`Ioo (f a) (f b)` 且 `f a < f b`）；递减函数必须先把 `f` 取负号转成递增，否则区间方向整体翻转。
+
+遗留（进入下一批）：
+
+- 商式判别式 `b² − 4cc ≈ +4.015` 的符号本身未机检——目前由「两支各存在一个实根」加
+  「至多两根」等价推出「恰两根」，判别式只作数值旁证；若要机检判别式，需要 `b`、`cc` 的
+  有理区间乘法（`b²` 的区间与 `4cc` 的区间相减）。
+- 两条 `7e-7` 空档（`[0.2073837, 0.2073844]`、`[0.2935556, 0.2935563]`）仍未判定。
+- `dv''(c₂) ≈ −2` 的「为何不是精确 −2」仍指向临界点闭式（`c₂` 的有理化三次根表达式）。
+- `q = −p₂` 的重数口径已闭合；但「`bc = 0` 轨道分类」作为独立条目仍无专节（§79 只在零水平上做了档位归属）。
