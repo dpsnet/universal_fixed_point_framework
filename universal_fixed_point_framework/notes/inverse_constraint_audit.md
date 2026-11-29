@@ -4738,3 +4738,104 @@ sympy 精确分解：`4·base c − (A c²+B c+C) = dv c · (c − h/4 − 1)`�
 5. **非实根成对 / 共轭一层完全未涉及**（§70.7-1 延续）。四档扫描的「互异实根数」是数值口径；`4/3/2/1/0` 的跳变只解释了「掉两根」，没解释「剩下的是哪一对共轭」。
 6. **维护义务延续**：`mixedBase`（四因子）、`dv`（三次）、`deriv_mixedChar_eq`（导数桥）三件同一组数；任一改动须同步重建 `mixedBase_eq_factors`、`dv_four_named`、`deriv_mixedChar_eq`、`dv_one_add` 四条（与 §68.7-4／§69.7-5／§70.7-6／§71.7-6 同类）。
 7. **老开口不变**：`B_耦合` 内生判据（§26–§27）、一般 `m+n` 分块 `det`（§64.7）、任意基变换下的同类问题（§60.7-2）、入谱点的层归属（§52.7-1／§53.7-1）、标量泛函穷尽化（§50.7-2／§44.7）、`bc = 0` 的轨道分类（§65.7，本节只给根结构未给分类）、笔记内部一致性复扫（§0–§72）、全库 sorry/olean 口径刷新（D41 之后未动）。
+
+## §73 多项式层重数：二阶 Taylor 显式余项、双根与局部不变号（第 124 批）
+
+`MixedTaylorAudit.lean`（16 theorem / 4 def / 零 sorry，ns `MUFPF.MixedTaylorAudit`，import `MixedEdgeBandAudit`、`Mathlib.Algebra.Polynomial.Eval.Defs`、`Mathlib.Algebra.Polynomial.Div`、`Mathlib.Algebra.Polynomial.Roots`、`Mathlib.Tactic`）。
+
+### §73.1 问题
+
+§72.7 留了三格，加上一格结构空白：
+
+1. **多项式层二重根只有函数层等价**（§72.7 第一格）。§72 给的是「值零 + 导数零」，没有 `(X − C c)² ∣ mixedPoly` 这种代数整除，也没有重数（`rootMultiplicity`）本身。
+2. **切根两侧同号只有数值证据**（§72.7 第四格）。`eps = 1e-3 / 1e-4 / 1e-6` 三档同号，但没有定理。
+3. **商式与谷深的关系没写**：`q₁ = 0.2935559` 的几何身份是 §72.3 才补的，重数层还没接上。
+4. **结构空白**：§72 的 `deriv = 0 ⟺ dv c = 0` 是逐点判据，没说明「增量本身是什么形状」。Taylor 型恒等式能一次给出这件事。
+
+本批把 1、2、4 机检掉，3 补上数值与判决。
+
+### §73.2 机检结果（16 条定理，4 个定义，零 sorry）
+
+模块内部分五组（`§73-a` … `§73-e`，与本笔记 `§73.1`–`§73.7` 是两套编号）。
+
+1. **`§73-a` 显式二阶 Taylor（3 条）**：`mixedBase_taylor`（**无任何假设**：`base t = base c + (t − c)·dv c + (t − c)²·Q(t,c)`）、`mixedBase_double_factor`（`dv c = 0` 时只剩二次项：`base t − base c = (t − c)²·Q(t,c)`）、`mixedChar_double_factor`（加性常数 `(b*d)²` 抵消，`b`、`d` 不进入增量公式）。
+2. **`§73-b` 余项两个闭式（2 条）**：`mixedQuot_self`（`Q(c,c) = 6c² − 3(4+h)c + (5+3h)`，即重数层的曲率）、`mixedQuot_linear`（`Q(t,c) = Q(c,c) + (t − c)(t + 3c − (4+h))`，定号只需 `abs(t − c)` 与 `abs(4c − (4+h))` 两个量）。
+3. **`§73-c` 多项式层（9 条）**：`mixedPoly`（`X⁴ − (4+h)X³ + (5+3h)X² − (2+2h)X + q`）、`mixedQuotPoly`（`X² + (2c − (4+h))X + (3c² − 2(4+h)c + (5+3h))`）、`mixedPoly_eval`、`mixedQuotPoly_eval`、`mixedPoly_ne_zero`、`mixedPoly_double_factor_poly`（`mixedPoly (−base c) = (X − C c)²·Q_c`）、`mixedPoly_double_dvd`（`dv c = 0 ⟹ (X − C c)² ∣ mixedPoly (−base c)`）、`mixedQuotPoly_eval_ne`、`mixedPoly_rootMultiplicity_eq_two`（`dv c = 0` 且 `Q(c,c) ≠ 0` ⟹ `rootMultiplicity c (mixedPoly (−base c)) = 2`，二重而非三重）。
+4. **`§73-d` 局部不变号（4 条）**：`nearBound`（`4c − (4+h)` 的绝对值加 2，恒正的尺度）、`nearBound_pos`、`mixedQuot_pos_near`（`Q(c,c) > 0` ⟹ 存在 `δ > 0`，`abs(t − c) < δ` 内 `Q(t,c) > 0`；取 `δ = min(1, Q/(2B))`）、`mixedChar_no_sign_change`（驻点切根 + `Q(c,c) > 0` ⟹ 去掉 `c` 后的邻域内 `mixedChar > 0`）。
+5. **`§73-e` 判决（1 条）**：`mixed_taylor_verdict` 把「恒等式 / 双因子 / 整除 / 重数 2 / 不换号」五合一。
+
+### §73.3 判决（六条）
+
+1. **Taylor 是恒等式，不是展开到二阶的近似**。余项完全由「`base` 有四个一次因子」定死：`base(0) = base(1) = base(1+h) = base(2) = 0` 与 `h` 无关，`dv` 就是余项的一阶系数。数值残差 `7.67e-13`（600 随机对、相对）纯属浮点。这条把 §72 的逐点等价升级为整条函数的代数恒等。
+2. **双根 = 驻点 + 谷深常数（代数版）**。`q = −base c` 且 `dv c = 0` ⟹ `mixedChar t b d − mixedChar c b d = (t − c)²·Q(t,c)`；配合 `(X − C c)² ∣ mixedPoly (−base c)` 与 `rootMultiplicity = 2`，「每次跳变掉两根」不再只是图象描述，而是重数 `2 → 0` 的代数跳变。
+3. **`Q(c,c)` 是重数层的曲率符号**：`c₁` 处 `2.137131`（谷）、`c₃` 处 `1.879699`（谷）、`c₂` 处 `−1.000083`（峰）。峰点 `c₂` 的 `base` 为正（`+0.003708`），其「切根」需要负的加性常数，`q ≥ 0` 时永不出现——这解释了 §71 为什么只有**两个**门槛而不是三个。
+4. **切根两侧同号的解析版成立**（§72.7 第二格闭合）。`Q(c,c) > 0` 时取 `δ = min(1, Q/(2B))`、`B` 为 `abs(4c − (4+h)) + 2`，在 `0 < abs(t − c) < δ` 内恒有 `mixedChar > 0`；机制是 `Q(t,c) ≥ Q(c,c)/2`（线性化 + `abs` 三角界）。数值：两门槛的 `δ` 为 `0.2183`、`0.1969`，取 `0.9δ` 处 `Q` 为 `1.607`、`2.403`，均 ≥ 各自 `Q(c,c)/2`。
+5. **耦合盲第七次显形**：`(b*d)²` 全程只作加性常数 `q` 进场；Taylor 余项、商式、重数 2、局部符号都与 `b`、`d` 无关。这是 §28–§57「标量读数不足 ⟹ 谱给全、只缺归属」在重数层的复现：重数谱给定，归属（哪一支 `b, d`）不可辨。
+6. **`rootMultiplicity` 首次进入库**：`rootMultiplicity_le_iff`、`le_rootMultiplicity_iff` 首次使用。`p ≠ 0` 由 `mixedPoly_ne_zero` 保证，反证链是：若 `mixedPoly q = 0` 则 `base(1/2) = base(0)`，而 `base(1/2) = −(3/16 + 3h/8) < 0`、`base(0) = 0`。
+
+### §73.4 数值（三张表）
+
+表 1　恒等式的浮点残差（pyenv 3.11.8 / numpy，600 组随机 `(t,c)` ∈ `[-3,6]²`）：
+
+| 项 | 残差 |
+| --- | --- |
+| Taylor 恒等式（相对，`1 + abs(base t)` 归一） | 7.67e-13 |
+| `Q(c,c)` 闭式 | 2.84e-14 |
+| `Q` 线性化 | 4.26e-14 |
+
+表 2　三临界点的重数层读数：
+
+| 点 | `dv` | `base` | `Q(c,c)` | 判读 |
+| --- | --- | --- | --- | --- |
+| `c₁ = 0.306771807` | 3.9e-13 | −0.293555927 | 2.137131097 | 谷，实切根可 |
+| `c₂ = 1.060777215` | 1.8e-15 | +0.003707718 | −1.000082785 | 峰，实切根不可 |
+| `c₃ = 1.723957329` | −1.5e-13 | −0.207384025 | 1.879698513 | 谷，实切根可 |
+
+表 3　两门槛的商式与不变号尺度：
+
+| 项 | `q₁` 侧（`c₁`） | `q₂` 侧（`c₃`） |
+| --- | --- | --- |
+| 商式系数 `(x², x, 1)` | 1，−3.508464855，3.119320258 | 1，−0.674093810，0.069778604 |
+| 预测 `1, 2c−(4+h), 3c²−2(4+h)c+(5+3h)` | 完全一致 | 完全一致 |
+| 除 `(x−c)²` 的余式 | 3.9e-13 | 2.5e-13 |
+| 尺度 `B` | 4.894921 | 4.773821 |
+| `δ = min(1, Q/(2B))` | 0.218301 | 0.196876 |
+| `0.9δ` 处 `Q`（对比 `Q(c,c)/2`） | 1.606964（≥ 1.068566） | 2.402582（≥ 0.939849） |
+| `mixedChar(c ± 1e-6)` 符号 | 同正 | 同正 |
+
+口径：`Q(t,c)` 是二次余项，`q = (b*c)²` 是加性常数（§72 已勘误），两者不可混；`rootMultiplicity` 的数值侧只作证伪（重复根在数值根求根里表现为虚部 ~1e-8 的浮点噪声，三重则应为 1e-5 级平台）。
+
+### §73.5 与既有节关系
+
+- **承接 §72.7**：第一格（二重根）→ `§73.3-2` + `§73.2-3`；第四格（两侧同号）→ `§73.3-4`；第三格（`q₁`/`q₂` 库内化）未动，见 §73.7-1。
+- **接 §69 导数层**：`dv` 此前只作零点判据（§69.2、§70-b），本批第一次给出它的第二身份——余项的一阶系数。
+- **接 §71**：三档计数 `4 → 2 → 0` 的重数解释补齐：`q = q₂` 时 `c₃` 处重数 2，`q = q₁` 时 `c₁` 处重数 2，其余两根仍是单根（§72.4 已给）。
+- **接 §66**：读数上界 `(bc)² ≤ 0.293556 = q₁` 的语义不变；本批只补重数结构，不改阈值。
+- **接 §28–§57**：重数层是「谱给全、只缺归属」的第八个面（前七：谱值、顺序、间隙、对称、Schur、根带、门槛点）。
+
+### §73.6 机检锚与踩坑
+
+锚：
+
+- `lake env lean src\MUFPFormalization\MixedTaylorAudit.lean`：exit 0、无输出（第 3 轮通过）；
+- 单模块 `lake build MUFPFormalization.MixedTaylorAudit`：`3176 jobs`、0 error / 0 warning（17 s）；
+- 全库 `lake build MUFPFormalization`：`3973 jobs`、0 error / **10 warning**（基线不变，全在历史模块；新模块 0 warning）；
+- 库根 `src/MUFPFormalization.lean`：280 行 / 257 imports，末行 `import MUFPFormalization.MixedTaylorAudit`。
+
+踩坑（本轮新增 5 条）：
+
+1. **模块 import 前缀写混**：`import MUFPF.MixedEdgeBandAudit` 报 `unknown module prefix 'MUFPF'`——模块名是 `MUFPFormalization.*`，`MUFPF.*` 只是 namespace。这是首次把两者写混。
+2. **`unfold` 后 `rw` 匹配不上减法式**：`unfold mixedChar` 后目标是 `base t + q − (base c + q)`，而 `mixedBase_double_factor` 的模式是 `base t − base c`，`rw` 直接失败。改 `have h := …; linarith` 一次通过（`linarith` 会消掉 `+q − +q`）。
+3. **`abs_add` 不存在**：现名 `abs_add_le`（`Mathlib/Algebra/Order/Ring/Abs.lean`），写错名会报 `unknown identifier`。
+4. **`field_simp` 又自行闭合**：`(Q/(2B))·B = Q/2` 一行 `field_simp` 闭合，其后 `ring` 报 `No goals to be solved`（§69/§71 同类坑第三次出现）。
+5. `Polynomial.funext` 需 `[Infinite ℝ]`（自动实例）；`X_sub_C_ne_zero` 与 `mul_left_cancel₀` 在 `ℝ[X]` 上均可用（后者由 `IsLeftCancelMulZero` 实例支持，Mathlib `Splits.lean` 内同法使用）。
+
+### §73.7 遗留（七条）
+
+1. **`q₁`／`q₂` 仍未库内化**：`rootMultiplicity = 2` 是条件式（带 `Q(c,c) ≠ 0`），落到具体 `q₁`／`q₂` 仍需取定 `c₁`／`c₃`（`Classical.choose`／`sSup` 痕迹）。本批继续参量化。
+2. **「恰一根／恰四根」的 `Finset` 基数定理未写**：§71 的三档计数是「至多」，四根下界靠 §72 四点枚举 + §71 至多拼接，未合成单条 `card`。
+3. **共轭对一层未涉及**：`q = q₁` 的两非实根（`1.754232 ± 0.204912i`）只在数值上成对出现，库内无复根成对定理。
+4. **`Q(c,c) > 0` 只在 `c₁`／`c₃` 数值验证**：库内没有三临界点的显式区间界，故 `mixedChar_no_sign_change` 只能条件式给。
+5. **`c₂` 处 `Q(c,c) = −1.000083` 有近整数嫌疑**：`6c² − 3kc + m` 在峰点几乎等于 −1，但无恒等式证据，登记为观察、不作断言。
+6. **多项式层的「根集完整性」未做**：`mixedPoly` 的四个根（含复根）与 `mixedChar` 的对应关系未机检，只做了 `c` 处的重数与整除。
+7. 其余老开口未动（临界点闭式、`B_耦合` 内生判据、一般 `m+n` 分块 `det` 等）。
