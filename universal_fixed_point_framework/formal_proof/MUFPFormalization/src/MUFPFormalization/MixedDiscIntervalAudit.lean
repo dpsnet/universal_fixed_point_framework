@@ -21,7 +21,10 @@ set_option linter.style.haveILetI false
 
 - `k` 随 `c` 增、随 `h` 减；故 `k²` 的上界在 `(c_hi, h_lo)`、下界在 `(c_lo, h_hi)`；
 - `Q(c,c) = 6c² − 3(4+h)c + (5+3h)` 随 `c` 增、但**随 `h` 减**（`∂Q/∂h = 3(1−c) < 0`）；
-- `Δ` 于是随 `c`、随 `h` 都减：上界在 `(c_lo, h_lo)`、下界在 `(c_hi, h_hi)`。
+- `Δ` 随 `c` 减、但**随 `h` 增**（`Δ = −8c² + 4c(4+h) + (4+h)² − 12h − 20`，`∂Δ/∂h = 4c + 2h − 4 > 0`）；
+  四角排序为 `(c_hi,h_lo) < (c_hi,h_hi) < (c_lo,h_lo) < (c_lo,h_hi)`。本段原有「随 `h` 都减、
+  上界在 `(c_lo,h_lo)`」一句系方向误记，第 134 批（§84）订正；本模块的定理只借 `k`、`Q` 各自
+  的单调性合成，方向无误，结论不受影响（§84 的 `disc_narrow_bounds` 给出更窄的四角夹）。
 -/
 
 namespace MUFPF.MixedDiscIntervalAudit

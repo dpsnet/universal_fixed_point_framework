@@ -288,3 +288,4 @@ import MUFPFormalization.MixedMultiplicityAudit
 import MUFPFormalization.MixedDiscriminantAudit
 import MUFPFormalization.MixedDiscIntervalAudit
 import MUFPFormalization.MixedCurvatureAnchorAudit
+import MUFPFormalization.MixedDiscMonotoneAudit
