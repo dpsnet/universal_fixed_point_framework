@@ -4181,3 +4181,80 @@ scalar_diag_factorization : det (t•1₄ − blk A_GR (diag2 p p) (diag2 q q) A
 4. 共轭配对（`q > q₁` ⟹ 两对共轭）未机检（§66.7-3 延续）。
 5. 仍开：`B_耦合` 内生判据、一般 `m+n` 分块 det、`bc ≠ 0` 四根闭式、任意基变换、入谱点的层归属、笔记复扫、全库 sorry/olean 口径。
 
+
+## §68 根数上界：次数的计数资源第一次接进载体谱（第 119 批）
+
+`MixedRootCountAudit.lean`（194 行 / 10 theorem + 1 def / 零 sorry，ns `MUFPF.MixedRootCountAudit`，`open Polynomial` + `open MUFPF.MixedSymmetryAudit (mixedBase mixedChar)`、`MUFPF.GNBridgeAudit (dlmin dlmin_pos)`、`MUFPF.MixedRootExistenceAudit (fourRootsPattern mixed_four_distinct_real)`）。
+
+### §68.1 问题
+
+§67.7-1 登记的开口是「四区间各一根 ⟹ 恰一根」只有口头挤压，Lean 里没有计数引理。本批把**四次的代数身份**（`mixedChar` 是 `t` 的度 4 多项式）正式接进本库：由此得到零点集合的基数上界 4，再与 §67 的四点集合比对，`Finset.eq_of_subset_of_card_le` 收口「穷尽」。
+
+这一批的实质不是新代数事实，而是**论证方式的转轨**：此前库内所有「四根」结论都是逐点代入读数（§66 的符号点、§67 的采样点），从未用过「度 4 ⟹ 至多 4 根」这一条资源。本批把这条资源用上，等于给载体的谱层装了一个与载体无关的上界。
+
+### §68.2 机检结果（10 条定理 + 1 个定义）
+
+1. `mixedPoly b c := X^4 − C(4+h)·X^3 + C(5+3h)·X^2 − C(2+2h)·X + C((bc)²)`：把 §61 的展开式写成多项式对象（系数与 §61 的 `e₁..e₄` 一一对应）。
+2. `mixedPoly_eval`：`∀ t, eval t = mixedChar t b c`（`simp [mixedPoly, mixedChar, mixedBase]; ring` 一次收口）。**这是全批唯一的桥**：多项式的根就是特征式的根。
+3. `mixedPoly_natDegree`：`natDegree = 4`（`compute_degree!` 直接成功，首项系数 1 非零）。
+4. `mixedPoly_ne_zero`：`≠ 0`（由 `natDegree = 4` 反推，不许 `simp` 撞零多项式）。
+5. `roots_card_le_four`：`(roots p).card ≤ 4`，走 `Polynomial.card_roots' _` 与 `natDegree`（**带重数**的上界）。
+6. `roots_toFinset_card_le_four`：去重后 `≤ 4`（`Multiset.toFinset_card_le` 再套上一层）。
+7. `mem_roots_toFinset_iff`：`t ∈ roots.toFinset ⟺ mixedChar t b c = 0`（`Multiset.mem_toFinset` → `Polynomial.mem_roots`（需 `≠ 0`）→ `IsRoot` → `mixedPoly_eval` 四步）。
+8. `four_card`：四点两两不同 ⟹ `card {x₁,x₂,x₃,x₄} = 4`（`card_insert_of_notMem` 三条按 `h12,h13,h14` / `h23,h24` / `h34` 的顺序喂）。
+9. `mixed_roots_exhaustive`：四点互异且都是零点 ⟹ **任何**零点必等于其中之一。证法：四点集 ⊆ 零点集（`mem_roots_toFinset_iff` 逐点）+ 零点集基数 ≤ 4 = 四点集基数 ⟹ 集合相等（`Finset.eq_of_subset_of_card_le`），再反向读出成员。
+10. `mixed_four_roots_exactly`：`0 < q < weakQ` ⟹ `∃ x₁<x₂<x₃<x₄` 四个零点且一切零点在其内（存在性取 §67 的 `mixed_four_distinct_real`，互异性用三条 `linarith` 转成 `≠`，穷尽性取第 9 条）。
+11. `mixed_root_count_verdict`：`natDegree = 4 ∧ roots.toFinset.card ≤ 4 ∧ eval = mixedChar ∧ 成员判定` 四元合取。
+
+### §68.3 判决
+
+- **§67 的「至少四根」现在是「恰好四根」**。四区间不相交各至少一根（§67 机检）+ 总零点数 ≤ 4（本批机检）⟹ 每区间恰一根、全谱实、四点单重、无第五根。这条从「挤压」升为「登记」。
+- **上界与载体无关**。`natDegree = 4` 只用到首项系数 1，与 `b c` 的取值无关：无论耦合强弱、谱实还是全复，混型谱的**总计数**（含重数）恒为 4。这与 §63/§65 的「谱类由 `(bc)²` 分类」并不矛盾——分类管「落在哪」，本批管「一共有几个」，两者正交。
+- **单重性也顺带落地**。四点互异由 §67 的区间分离给出；四次在四点取零且互异 ⟹ 无重根 ⟹ 复根必成共轭对且实根单重。§66.7-3 的「`q > q₁` ⟹ 两对共轭」仍缺配对陈述，但至少「不会有二重实根」这一支已在四点档内排除。
+- **对 `B = 15` 无新约束**：本批是纯计数，不给数值判据；`(bc)² ≤ 0.293556`（有实谱）与 `≤ 0.141747`（四区间各一根）这两条紧界仍来自 §66 与 §67，且都与 `B = 15` 不相容。
+
+### §68.4 数值复核（多项式身份 + 根数上限 + 弱带穷尽）
+
+脚本 `%TEMP%\s68_num.py`（pyenv 3.11.8 / numpy；`h = 0.1220084679281462`；`np.roots`，虚部阈值 `1e-9`）。
+
+| 量 | 数值 |
+|----|------|
+| 多项式身份残差（300 组随机 `t∈(−3,5)`、`b,c∈(−6,6)`） | `5.684e-14` |
+| 展开系数 `−(4+h)` / `5+3h` / `−(2+2h)` | `−4.122008467928146` / `5.366025403784438` / `−2.2440169358562922` |
+| 弱带 60 个采样点（`q ∈ (1e-4, weakQ−5e-4)`）四实根且互异 | `60 / 60` |
+| 弱带内 `abs(char(root))` 归一残差最大值 | `4.908e-15` |
+| 200 组随机 `q ∈ (0,1)` 的实根数最大值 | `4` |
+
+根数在 `q₂` 处的跳变（本批更细的采样把 §66 的 `q₂` 界限压到 1e-4 内）：
+
+| `q` | 实根数 | 根值 |
+|-----|--------|------|
+| `0.207300` | 4 | `0.127631 / 0.546529 / 1.717238 / 1.730611` |
+| `0.207400` | 2 | `0.127725 / 0.546356`（后一对合为复对） |
+| `0.233200` | 2 | `0.154449 / 0.500100`（第二根压线 `1/2`） |
+| `0.234000` | 2 | `0.155376 / 0.498590`（两根均已过 `1/2`） |
+
+对照 §67 表：`q = 0.1417` 与 `0.141800` 的点在两批里一致（`0.076316 / 0.655233 / 1.500113 / 1.890346`），说明 `weakQ` 的分界是**同一组数**在两个命题（模式 / 计数）下的两条不同界线。
+
+### §68.5 与既有节的关系
+
+- §67：本批直接消费其 `mixed_four_distinct_real`，把存在性补成穷尽；§67.7-1 关闭。
+- §66：`q₂ = 0.207384` 的计数边界在本批被数值压到 `0.2073 → 0.2074` 之间，与 §66 的 `0.207384025003` 一致（数值与机检判决同号同量级）。
+- §61：`mixedPoly` 的四个非首项系数就是 `e₁ = 4+h`、`e₂ = 5+3h`、`e₃ = 2+2h`、`e₄ = (bc)²`；本批是 §61「耦合只入常数项」的多项式版重述——`(bc)²` 只在末项出现，故它只平移、不改变次数与首项。
+- §57：四个框架标号是基式的根，也就是 `(bc)² = 0` 时的四个零点；本批的「全谱 4 个」在 `q → 0` 时退化为这四个标号本身（数值表 `q = 0.001` 的四根 `0.000446 / 0.992291 / 1.129842 / 1.999430` 向 `0 / 1 / 1+h / 2` 收缩）。
+- §64：`1+1` 分块的谱至多 2 个，混型至多 4 个；两者是同一计数原理（`natDegree` 上界）在不同载体尺寸上的两次实例。
+
+### §68.6 机检锚
+
+- 单模块：`lake build MUFPFormalization.MixedRootCountAudit` ⟹ `Build completed successfully (3157 jobs)`，0 error / 0 warning（首轮零错；日志 `build_s68_mod.log`）。探针阶段 5 轮（`ProbeG1…G7`）把 `open Polynomial`、`card_roots'` 单参数、`.toFinset` 成员链、`four_card` 的不等假设顺序全部试通，正式文件一次通过。
+- 全库：`lake build MUFPFormalization` ⟹ `Build completed successfully (3968 jobs)`，0 error / **10 warning**（基线不变，全在历史模块 `ICVerification` 82/86、`RAP4` 123/124、`RAP5a` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170）；日志 `build_s68_full.log`。
+- 库根 `import MUFPFormalization.MixedRootCountAudit`（276 行 / 252 imports；末行即此模块）。
+
+### §68.7 遗留开口
+
+1. **重数结构未机检**：本批只证「至多 4 个不同零点」，未证「重数求和 = 4」，也未证「无重根除四点档外」的普遍形式（`q` 落在二根档时是否出现二重实根未查）。
+2. **中间二根档（`q₂ < q < q₁`）仍未机检**（§66.7-1 / §67.7-2 的共同剩余）：需要极小点位置（导数三次方程的根），或对 `(1/2,1)`、`(1+h,3/2)` 的单调性证明。本批的计数上界对其根数（2）不给信息。
+3. **共轭配对**（`q > q₁` ⟹ 两对共轭）仍缺陈述：本批只排除「四点档内的重实根」，未给出配对构造（§66.7-3 延续）。
+4. **`mixedPoly` 的系数依赖 §61 展开式**：若 §61 的 `e₁..e₄` 有任何改动，`mixedPoly_eval` 这条桥必须同步重建，否则后续所有根数结论自动失效（这是本批新增的结构性耦合点，需登记为维护义务）。
+5. 仍开：`B_耦合` 内生判据、一般 `m+n` 分块 det、`bc ≠ 0` 四根闭式、任意基变换、入谱点的层归属、笔记复扫、全库 sorry/olean 口径。
+
