@@ -287,3 +287,4 @@ import MUFPFormalization.MixedPeakAnchorAudit
 import MUFPFormalization.MixedMultiplicityAudit
 import MUFPFormalization.MixedDiscriminantAudit
 import MUFPFormalization.MixedDiscIntervalAudit
+import MUFPFormalization.MixedCurvatureAnchorAudit
