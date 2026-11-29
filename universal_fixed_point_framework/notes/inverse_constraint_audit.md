@@ -4258,3 +4258,100 @@ scalar_diag_factorization : det (t•1₄ − blk A_GR (diag2 p p) (diag2 q q) A
 4. **`mixedPoly` 的系数依赖 §61 展开式**：若 §61 的 `e₁..e₄` 有任何改动，`mixedPoly_eval` 这条桥必须同步重建，否则后续所有根数结论自动失效（这是本批新增的结构性耦合点，需登记为维护义务）。
 5. 仍开：`B_耦合` 内生判据、一般 `m+n` 分块 det、`bc ≠ 0` 四根闭式、任意基变换、入谱点的层归属、笔记复扫、全库 sorry/olean 口径。
 
+## §69 导数层：临界点定位工具与导数层的耦合盲（第 120 批）
+
+`MixedDerivativeAudit.lean`（343 行 / 35 theorem + 3 def / 零 sorry，ns `MUFPF.MixedDerivativeAudit`，`open Polynomial` + `open MUFPF.GNBridgeAudit (dlmin)`、`MUFPF.MixedSymmetryAudit (mixedBase mixedChar)`）。
+
+### §69.1 问题
+
+§66.7-1／§67.7-2／§68.7-2 三处登记的是同一件事：`q₂ < q < q₁` 的二根档与 `q > q₁` 的共轭配对，都需要知道基式在**哪几处**取极小、取极大。此前库内只有「采样点符号」（§66 的六个符号点、§67 的四个介值区间），没有导数层，因此「极小点在哪」只能靠数值表口头描述。
+
+本批建立导数层，交付两件东西：一是 `deriv mixedBase = dv` 的机检桥，二是「恰三个临界点、各居一个已知区间」的机检判决。前者让后续所有关于单调性的论证有合法入口，后者把「极小点只有一个、位置在 `(0,1/2)`」这类断言从数值观察升为登记结论。
+
+### §69.2 机检结果（35 条定理 + 3 个定义）
+
+1. 记号：`dB t := t(t−1)(t−2)(t−(1+h))`（与 `mixedBase` 同形的左结合写法）、`dv t := 4t³ − 3(4+h)t² + 2(5+3h)t − (2+2h)`、`dvPoly := monomial 3 4 − monomial 2 3(4+h) + monomial 1 2(5+3h) − monomial 0 (2+2h)`（以 `monomial` 写是为了让次数可逐项读出，避开 `C` 常数非零的证明负担）。
+2. `hasDerivAt_congr_pt`：`HasDerivAt f f' t` 且 `∀ x, g x = f x` ⟹ `HasDerivAt g f' t`。**这是本批的关键工具**：`HasDerivAt.sub` 产出的函数是 Pi 形式的 `(fun x => x) − fun x => a`，与手写 `fun x => x − a` 不是定义相等，`convert` 会多出实例相等目标（`Real.instAddCommGroup` 对 `Real.normedAddCommGroup.toAddCommGroup`）无法收口；改走 `congr_of_eventuallyEq` 逐点搬运即可，不需要函数外延。
+3. `hasDerivAt_linear`：`d(x ↦ x − a) = 1`；`hasDerivAt_fact1`：`d(x(x−1)) = 2t−1`；`hasDerivAt_fact2`：`d((x−2)(x−(1+h))) = 2t−3−h`。
+4. `hasDerivAt_dB`、`deriv_dB_eq`：`deriv (fun x => dB x) = dv`（逐点）。
+5. `dB_eq_mixedBase`：`dB` 与 §61 的 `mixedBase` 同一个基式（`unfold; ring`）。
+6. `hasDerivAt_mixedChar`、`deriv_mixedChar_eq`：`deriv (mixedChar · b c) = dv`，**与 `b`、`c` 全无关**。导数层对 `(bc)²` 的盲是结构性的：耦合项是常数，被导数整项杀掉，因此混型的「斜率信息」不含任何耦合信息。
+7. `continuous_dv`：`dv` 在全线连续（介值定理前提）。
+8. 六条值：`dv_zero = −(2+2h)`、`dv_half = 1/2 + h/4`、`dv_one = h`、`dv_one_add = h³ − h`、`dv_three_halves = (h−2)/4`、`dv_two = 2 − 2h`，全部 `unfold; ring` 一次收口（`h` 在 `ring` 里当符号）。
+9. 六条符号（只用 `h > 0` 与 `h < 1/2`）：`dv_zero < 0`、`dv(1/2) > 0`、`dv 1 > 0`、`dv(1+h) < 0`、`dv(3/2) < 0`、`dv 2 > 0`。其中 `dv(1+h) = h³ − h < 0` 需 `nlinarith` 加 `sq_nonneg dlmin` 一条非线性提示。
+10. 三条临界点存在性（介值定理，用 `intermediate_value_Ioo` 与反向的 `intermediate_value_Ioo'`）：
+    `critical_in_zero_half`（`(0,1/2)`，极小）、`critical_in_one_peak`（`(1,1+h)`，极大）、`critical_in_right`（`(3/2,2)`，极小）。每条都先把 `dv` 的零点搬成 `deriv dB` 的零点（`rw [deriv_dB_eq]`）。
+11. 计数上界：`dvPoly_eval`（逐点等于 `dv`）、`dvPoly_le3`（逐项 `natDegree_monomial_le` + `max_le`）、`dvPoly_coeff3 = 4`、`dvPoly_ge3`（`le_natDegree_of_ne_zero`）、`dvPoly_natDegree = 3`、`dvPoly_ne_zero`、`dvPoly_roots_card`（`card_roots'` + `Multiset.toFinset_card_le`）。
+12. `critical_count_le_three`：任何由 `deriv dB` 零点构成的有限集基数 ≤ 3（逐点把零点搬成 `dvPoly` 的根，再套上界）。
+13. 判决：`critical_three_exact`（三区间各一临界点 ∧ 任零点集 ≤ 3 ⟹ 无额外临界点）、`mixed_derivative_verdict`（基式同一 ∧ 导数桥 ∧ 导数层耦合盲 ∧ 六点符号）。
+
+### §69.3 判决
+
+- **基式的极小极大结构已确定，且只有三处**。`dv` 在 `0` 与 `1/2` 之间由负变正、在 `1` 与 `1+h` 之间由正变负、在 `3/2` 与 `2` 之间由负变正；三区间互不相交 + 零点集基数 ≤ 3 ⟹ 恰好三个临界点、各自唯一，一极小、一极大、一极小。§66 表中 `dip₁ / 中凸 / dip₂` 的定性描述由此获得机检锚。
+- **三个临界点都是「简单」的**：不计重数，`dv`（三次）的三个零点即全部零点；因此 `mixedBase` 的图象是「降—升—降—升」四段，与 §67/§68 的四区间各一根在结构上自洽。
+- **导数层对耦合全盲，且这一点在导数层也不能被「修好」**。`deriv (mixedChar · b c) = dv` 对所有 `b, c` 同值：混型的斜率场与 `(bc)²` 无关。若要由导数层读出层归属或耦合强度，必须先引入比「局部斜率」更细的对象（二阶/符号结构），这与 §50–§68 反复出现的「标量读数不足」是同一件事的第三次显形。
+- **对 `B = 15` 仍无新约束**。本批是定位与计数，不给数值判据；`B = 15` 与「`(bc)² ≤ 0.141747` 才有四区间各一根」之间的不相容仍停在 §66/§67 的结论上。
+- **临界点的闭式仍未得到**。本批只说「在 `(0,1/2)` 内有一点使 `dv = 0`」，不说它等于 `0.306771806`；三次方程的根式解（或 `h` 的有理函数形式）仍是开口。
+
+### §69.4 数值复核（符号求导 + 有限差分 + 三点读数）
+
+脚本 `%TEMP%\s69_num.py`（pyenv 3.11.8 / numpy + sympy；`h = 0.1220084679281462`）。
+
+| 量 | 结果 |
+|----|------|
+| `sympy` 对 `mixedBase` 展开式求导与 `dv` 的差 | `0`（符号恒等） |
+| 12 组随机点 `t ∈ (−3,4)` 的中心差分与 `dv` 最大相对误差 | `1.74e-9` |
+| `dv 0` | `−2.244016935856292`（闭式 `−(2+2h)` 同值） |
+| `dv(1/2)` | `0.530502116982037`（闭式 `1/2 + h/4` 同值） |
+| `dv 1` | `0.122008467928145`（闭式 `h` 同值） |
+| `dv(1+h)` | `−0.120192241791973`（闭式 `h³ − h` 同值） |
+| `dv(3/2)` | `−0.469497883017963`（闭式 `(h−2)/4` 同值） |
+| `dv 2` | `1.755983064143707`（闭式 `2 − 2h` 同值） |
+
+三次零点（`np.roots`）与 `mixedBase` 在零点处的取值：
+
+| 临界点 `c` | `dv(c)` | `mixedBase(c)` |
+|-----------|---------|----------------|
+| `0.306771806705` | `−6.7e-16` | `−0.293555927337`（`−q₁`） |
+| `1.060777215106` | `1.6e-15` | `+0.003707718416`（中凸） |
+| `1.723957329135` | `3.3e-15` | `−0.207384025003`（`−q₂`） |
+
+三点与 §66 登记的 dip₁ `0.306771807`、中凸 `1.060777215`、dip₂ `1.723957329` 逐位一致；三点处的 `mixedBase` 值即 `−q₁ / 中凸 / −q₂`。这条对应关系是本批数值与 §66 交叉复核的锚点（`q₁ = 0.293555927337`、`q₂ = 0.207384025003`）。
+
+三次实根数（300 组随机三次系数，虚部阈值 `1e-9`）：最大值 `3`（与 `dvPoly_natDegree = 3` 一致）。
+
+`q` 扫描（四次 `mixedChar`，步长 `0.005`，`q ∈ [0.20,0.30]`）：
+
+| `q` 段 | 实根数 |
+|--------|--------|
+| `0.200 – 0.205` | 4 |
+| `0.210 – 0.290` | 2 |
+| `0.295 – 0.300` | 0 |
+
+跳变点落在 `0.205 → 0.210`（对照 `q₂ = 0.207384`）与 `0.290 → 0.295`（对照 `q₁ = 0.293556`），与 §66 的两条临界一致；二根档的「2」与 §68 的计数上界不冲突（上界是「至多 4」，二根档恰好用掉 2）。
+
+### §69.5 与既有节的关系
+
+- §66：本批把「dip₁ / 中凸 / dip₂」的定性描述升级为「三点存在且唯一、各居已知区间」，并给出它们的 `mixedBase` 读数是 `−q₁ / 中凸 / −q₂`；§66 的 `q₁`、`q₂` 由此获得「临界点函数值」的新身份（此前只是数值分界）。
+- §67／§68：两节的四区间论断依赖「基式在这四段上各只穿一次」，本批的「恰三临界点」提供了必要支撑，但**尚不充分**（见 §69.7-2）。
+- §61：`deriv (mixedChar · b c) = dv` 是「耦合只入常数项」的微分版重述：§61 说常数项是唯一带 `bc` 的地方，本批说求导后连那一处也消失。
+- §50–§65：导数层全盲是「标量读数不足」谱系的第三次显形（前两次是 §50 的标量泛函与 §63 的 `(bc)²` 唯一不变量）：局部斜率同样不足以分辨层归属。
+- §57：三个临界点落在框架标号的邻域结构里（`0`↔`1/2` 段、`1`↔`1+h` 段、`1+h`↔`2` 段），与「四个标号把实轴切成三段」的读法一致，但本批不主张任何范畴解释。
+
+### §69.6 机检锚
+
+- 单模块：`lake build MUFPFormalization.MixedDerivativeAudit` ⟹ `Build completed successfully (3161 jobs)`，0 error / 0 warning（日志 `build_s69_mod2.log`）。
+- 全库：`lake build MUFPFormalization` ⟹ `Build completed successfully (3969 jobs)`，0 error / **10 warning**（基线不变，仍在历史模块 `ICVerification` 82/86、`RAP4` 123/124、`RAP5a` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170）；日志 `build_s69_full2.log`。
+- 库根 `import MUFPFormalization.MixedDerivativeAudit`（277 行 / 253 imports；末行即此模块）。
+- 模块计数：`src` 下 `459` 个 `.lean` 文件 = `455` 模块 + 4 探针；顶层 `446`、`SpectralBundle` 子目录 `9`。
+- 探针踩坑（本批新增，已解决）：`Mathlib.Tactic.Deriv` 的 olean 缺失；`HasDerivAt.mul` 在 `Deriv/Mul.lean` 而非 `Mathlib.Tactic` 闭包内；`HasDerivAt.sub_const` 不存在；`convert` 在 Pi 形式与 lambda 形式之间会留下实例相等目标；`simpa` 不能把 `((fun x => x) − fun x => 1)` 收成 `fun x => x − 1`。解法是 `hasDerivAt_congr_pt` + `filter_upwards`。另：`monomial` 需 `open Polynomial`；`natDegree_monomial_le` 的指标 `m` 无法从「≤ 3」的目标反推，必须写 `(m := 2)` 这类显式参数；`compute_degree!` 对含 `dlmin` 的非零常数会留下 `sorry` 目标，改用「上界逐项 + 首项系数非零」的分解证明。
+- 依赖收敛：模块只 import `Mathlib.Analysis.Calculus.Deriv.Add`、`Deriv.Mul`、`Mathlib.Topology.Order.IntermediateValue`、`Mathlib.Algebra.Polynomial.Roots`、`Monomial`、`Mathlib.Tactic.Continuity`、`Mathlib.Tactic`。首次曾用整包 `import Mathlib`，全库 jobs 从 3968 涨到 9097（把整条 Mathlib 计划拖进来）；收窄后回到 `3969`，维持「每批 +1 job」的计数不变式。
+
+### §69.7 遗留开口
+
+1. **临界点闭式未得**：本批只证存在与唯一位置区间，不给 `c₁ = 0.306771806` 这类显式表达（三次方程根的 `h` 有理化仍是老开口 §66.7-2）。
+2. **单调区间定号未机检**：由「恰三临界点 + 六点符号」到「`dv` 在 `(0,c₁)` 上恒负、在 `(c₁,c₂)` 上恒正」还需要「区间内无零点」的论证（本批只给零点集的基数上界，未给区间内向性）。这一步是 §66.7-1／§67.7-2／§68.7-2 的直接前置。
+3. **二根档与共轭配对仍未机检**（三批共同剩余）：拿到第 2 条后可给出「`q₂ < q < q₁` ⟹ 恰两实根 + 一对共轭」与「`q > q₁` ⟹ 两对共轭」的形式陈述。
+4. **重数结构、`B_耦合` 内生判据、一般 `m+n` 分块 det、`bc ≠ 0` 四根闭式、任意基变换、入谱点的层归属、笔记复扫、全库 sorry/olean 口径**：均仍开。
+5. `dvPoly` 的系数与 `dv` 的闭式是同一组数：若 §61 展开式或 §66 基式写法改动，`dvPoly_eval` 与 `deriv_dB_eq` 两条桥须同步重建（与 §68.7-4 同类维护义务）。
+

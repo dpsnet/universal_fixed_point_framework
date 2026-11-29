@@ -273,3 +273,4 @@ import MUFPFormalization.MixedGaugeOrbitAudit
 import MUFPFormalization.MixedQuarticRangeAudit
 import MUFPFormalization.MixedRootExistenceAudit
 import MUFPFormalization.MixedRootCountAudit
+import MUFPFormalization.MixedDerivativeAudit
