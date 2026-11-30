@@ -7687,3 +7687,85 @@ import `ZeroOrbitQuotient` + `NonzeroOrbitQuotient` + `Mathlib.Tactic`。
 3. **三轴代表仍写死**：`(0,0)/(1,0)/(0,1)`，一般退化轴（若 `A` 或 `D` 也退化导致轴合并/分裂）未做，同 §98.7-4 / §100.7-4 / §101.7-4。
 4. **移动定义只查了两支**：`b' = ± z b` 且 `c' = c/z`；没有查「`c'` 换成 `c·z`」「`z = 0` 允许」等变体下的轨道变化。
 5. **上层判决不变**：`B = 15` 四道门、§93/§94 的否定结论不受影响；「读数非零」判据的最终形态仍待用户裁决。
+
+> **订正（§104 批实测）**：§103.2/§103.5 报的「非零 55 类、轨道 58、10.4727/类」系 `repr(frozenset)` 对 `-0.0`/`0.0` 的渲染分裂（17 个类被拆成 2 个 repr）；真值为非零 **36 类**、轨道 **39**、**16.0 个/类**。`12` 个模值与 `21248` 对同模不同轨不受影响（它们走 `frozenset` 相等而非 `repr`）。
+
+## §104 复载体非零商的对象：`Quot nzSetoid ≃ Quot signSetoid`（第 155 批）
+
+### §104.1 为什么排这一条
+
+§103 止步于「判据 + 反例」：它能告诉你两个非零点对是否同轨（`bc` 相等或相反），但**商对象本身没有对象**——`(ℂ∖{0})/±` 当时只是一句写法，`Quot cSetoid ≃ ZeroKind ⊕ (ℂ∖{0})/±` 的 `Nonempty` 也没机检（§103.7-1）。这正是 §100/§101/§102/§103 四批共同挂在同一处的开口。
+
+本批把非零那一半闭合：给出两个 `Setoid`（非零点对的 `cmove` 商、`ℂ∖{0}` 上的 `±` 商），把正向与反向映射都做成 `Quot.lift`，并把**两条 round trip** 都机检。于是「非零商对象」从一个短语变成一个已具名的 `Quot`，而且标号函数不再需要外部解释。
+
+顺带做了两件事：① 把 `±` 关系从「点对」口径上提到「单点」口径，为下一步拼 `ZeroKind ⊕ Quot signSetoid` 留好接口；② 重跑了 §103 的数值账，查出**非计划发现**：§103 的「55 类 / 58 轨道 / 10.4727」是 `repr` 伪影，真值是 36 / 39 / 16.0（订正见 §104.2 末）。
+
+### §104.2 数值核对
+
+脚本 `s111_num.py`（pyenv 3.11.8，纯整数/有理精确运算，无浮点）：
+
+- 网格：25 个高斯整数（`a,b ∈ [-2,2]`）→ 625 个点对。
+- 零点对 **49**：原点 1、`b` 轴 24、`c` 轴 24，**3 轨**（不分侧）。
+- 非零点对 **576**，落 **36** 个 `±` 类，**16.0 个/类**；类大小分布 `{8: 8, 16: 22, 24: 4, 32: 2}`（和 = 576）。
+- 判据两侧一致：有序非零对 331776，其中 `prod` 关系成立的 **10496** 对（= Σ n_c²）；对这 10496 对**显式构造** `z`（分支一 `z = b₂/b`，分支二 `z = −b₂/b`），用 `Fraction` 精确高斯有理除法验证 `b' = ±z·b` 与 `c' = c/z`：**违例 0**。
+- 关系三性：自反/对称/传递违例 **0 / 0 / 0**。
+- 反向 round trip：36 个类代表 `w ↦ (w,1)`，积就是 `w`，**违例 0**。
+
+**§103 勘误（非计划发现）**：
+
+- §103 记的「非零 **55** 类、轨道 **58**、**10.4727** 个/类」是 Python `repr(frozenset)` 的渲染分裂：`-0.0` 与 `0.0` 在数值上相等、但在 `repr` 里印成 `-0.0`，于是同一个类（如 `{8i, −8i}`）被印出两种字符串。实测：同一网格上 float `frozenset` 计数 **36**、`repr` 计数 **55**，被拆开的类 **17** 个。
+- 真值：非零 **36** 类、轨道 **39**、**16.0** 个/类。
+- 不受影响的数：`12` 个 `|bc|` 值（`abs` 不产生 `-0.0`）、`21248` 对同模不同轨（§103 的 `lab[p] != lab[q]` 走的是 `frozenset` 相等，不是 `repr`）。
+- 教训（已写进 §104.6）：凡「商标签计数」，一律用**集合相等**，绝不用 `repr` 计数。
+
+### §104.3 定义与主干
+
+- `nzSet := {p : ℂ × ℂ // p.1 * p.2 ≠ 0}`；`nzRel p q := cmove p.1.1 p.1.2 q.1.1 q.1.2`；`nzSetoid`（三性由 §103 的 `cmove_refl/_symm/_trans` 直接给出）。
+- `signSet := {w : ℂ // w ≠ 0}`；`signRel a b := a.1 = b.1 ∨ a.1 = -b.1`；`signSetoid`（三性手证：`h.symm`、`h ▸ neg_neg`）。
+- `fwdFun p := Quot.mk signSetoid ⟨p.1.1 * p.1.2, p.2⟩`；`fwdFun_respects`：`cmove ⟹ b'c' = ±bc`（`cmove_iff_nonzero`），落同 `±` 类。
+- `fwd := Quot.lift fwdFun fwdFun_respects`；`fwd_mk` 由 `Quot.lift_mk` 给出。
+- `bwdFun w := Quot.mk nzSetoid ⟨(w.1, 1), mul_ne_zero w.2 one_ne_zero⟩`；`bwdFun_respects`：`w' = ±w ⟹ (w,1)` 与 `(w',1)` 同轨（`z = 1`，两支分别对 `b' = z·b` 与 `b' = −(z·b)`）。
+- `bwd := Quot.lift bwdFun bwdFun_respects`；`bwd_mk` 同 `Quot.lift_mk`。
+- `bwd_fwd`：`Quot.ind (β := fun x => bwd (fwd x) = x)`，取 `z = p.1.2`（`c`）：`(b,c) → (bc, 1)`，`b' = c·b`、`c' = c/c = 1`；再 `Quot.sound` 反向接回 `mk p`。
+- `fwd_bwd`：`Quot.ind (β := …)`，`(w,1)` 的积 `w·1 = w`，落回 `w` 的 `±` 类。
+- `nzEquiv : Quot nzSetoid ≃ Quot signSetoid`（`toFun/invFun/left_inv/right_inv` 四项都给全）。
+- `complex_nonzero_quotient_verdict`：五项合取（等价存在 / `fwd_mk` / `bwd_mk` / `bwd_fwd` / `fwd_bwd`）。
+
+### §104.4 判据
+
+- 非零类同轨 `⟺` `b'c' = bc ∨ b'c' = −bc`（两向都机检；反向由显式 `z` 构造给出，不依赖存在性）。
+- 商对象：`Quot nzSetoid ≃ Quot signSetoid`，即「非零点对的轨道」**就是**「`ℂ∖{0}` 上 `±` 的类」。标号不必再借 `‖bc‖` 或 `|bc|`。
+- 反向映射的规范选择 `(w, 1)` 是**可用的**：任何 `w ≠ 0` 都能作为某条非零轨道的代表读数，`(w,1)` 是它在 `b` 坐标上的实现。这条比 §101 的 `√((bc)²)`、§102 的 `{t > 0}` 都更强，因为它保住了符号位。
+
+### §104.5 判决
+
+1. **非零商对象已具名且是构造的，不是存在性的**：`nzEquiv` 的四个分量全是显式函数 + 两条 round trip，`Quot.lift` 的 well-definedness 都落成 `Quot.sound`（即 §103 的 `cmove_iff_nonzero`）。
+2. **`Quot signSetoid` 是 `±` 的正确载体**：它是「`ℂ∖{0}` 上 `w ~ −w`」的商，不是 `ℝ_{>0}`。所以 §103.5-1 的判决（「`ZeroKind ⊕ (ℂ∖{0})/±`，不是 `ZeroKind ⊕ {t>0}`」）现在有了对象级对照：要上提的 `≃ {t > 0}` 在这里连类型都对不上。
+3. **对 §101 的边界**：`nzEquiv`（实载体，`≃ {t // 0 < t}`）与本节（复载体，`≃ Quot signSetoid`）不能互换引用：前者的商把符号压掉了，后者保留了符号。二者只在「实载体 + 只问 `|bc|`」的场景下读数一致。
+4. **数值勘误入账**：§103 的 55/58/10.4727 是 `repr` 伪影，真值 36/39/16.0；`21248` 与 `12` 不受影响。这条不影响任何 Lean 结论，只影响 §103 的数值段落。
+5. **`B = 15` 四道门不变**：本批只在「轨道商的对象化」上工作，未触碰零迹窗口、次数/三次项、`(bc)² ≤ 0.293556`、四根上界 `0.141747`；也未改变未决问题①的硬约束（读数只能用 `bc ≠ 0`，不能用模分档）。
+
+### §104.6 机检与踩坑
+
+- 单文件 `lake env lean src\MUFPFormalization\ComplexNonzeroQuotient.lean`：0 输出（首轮 12 条错误逐条修完）。
+- 单模块 `lake build MUFPFormalization.ComplexNonzeroQuotient`：**`3161 jobs`**，0 error。
+- 全库 `lake build MUFPFormalization`：**`4004 jobs`** / 0 error / 10 warning（新模块 0 命中，10 条全在历史模块）。
+- 库根 `MUFPFormalization.lean`：**312 行 / 288 imports**，末行 `import MUFPFormalization.ComplexNonzeroQuotient`。
+- 模块计数：**490**（顶层 481 + `SpectralBundle/` 9）；`src` 下 `.lean` **491**（= 1 库根 + 490）。
+- 规模：**156 行 / 5184 字符 / 9 定理 / 11 定义 / 0 sorry**，namespace `MUFPF.ComplexNonzeroQuotient`。
+- 踩坑：
+  1. `Quot.ind` 的 motive 是**隐式首参** `β`；写成 `Quot.ind (fun q => …) (fun p => …) q` 会把 motive 当第一个显式参数，报「expected `Quot ?m.5`」。要么 `Quot.ind (β := fun x => …) (fun p => …) q`，要么留空让它从目标推（但目标里出现自由变量时会推成常值 motive）。
+  2. `Quot.lift_mk` 必须**当项**写进一条独立引理（`fwd_mk`/`bwd_mk`），不能在 `rw` 里直接用：`Quot.lift` 的归约不是 defeq，`rw` 找不到模式。
+  3. 在 `⟨(w.1, 1), …⟩` 这类**带依赖证明的子类型项**里 `rw` 会触发「motive is not type correct」（`(-0.0, 4.0)` 那种事在 Lean 里是依赖证明，不是数值）。做法：先 `show` 把目标降成投影层（如 `show b.1 = 1 * a.1`），再 `rw`。
+  4. `Quot.sound` 的方向是「从左式元素到右式元素」：`cmove p q` 给 `mk p = mk q`；要 `mk q = mk p` 得 `.symm`。而 `cmove` 的 `c' = c / z` 是**从前到后**，构造时容易把 `z` 的分子分母写反（表现为 `div_self` 方向反了，需要 `.symm`）。
+  5. 子类型证明项别写 `by rw [mul_one]; exact w.2`：它在 `Quot.lift_mk` 的 RHS 里会生成一个**依 w 变**的证明项，后续 `Quot.sound` 匹配时很难对齐。改用 `mul_ne_zero w.2 one_ne_zero`（闭项）后一次通过。
+  6. `Quot.ind` 的分支目标里若 `calc` 起式写成 `Quot.mk p`，会与 `β` 的常值实例冲突（「invalid calc step, left-hand side is … expected …」）；这正是坑 1 的连带症状。
+
+### §104.7 遗留
+
+1. **整体打包未做**：`Quot cSetoid ≃ ZeroKind ⊕ Quot signSetoid` 的 `Sum` 分派（零类走 `kindOf`、非零类走 `fwd`）未机检——本批只闭合了非零那一半；§103.7-1 的整句仍是一个开口。
+2. **基数账目未做**：`Quot signSetoid` 的基数是连续统，「3 + 连续统」仍只是写法，未做 `Cardinal` 等式（同 §103.7-2 / §102.7-2）。
+3. **三轴代表仍写死**：`(0,0)/(1,0)/(0,1)`；一般退化轴未做（同 §98.7-4 / §100.7-4 / §101.7-4 / §103.7-3）。
+4. **移动变体未查**：只查 `b' = ±z·b ∧ c' = c/z`；`c' = c·z`、允许 `z = 0` 等变体下的商是否仍同构，未做（同 §103.7-4）。
+5. **`0` 不进 `signSet` 是对的**：`0 ~ −0` 会把零点折进 `±` 类，语义上与零类（三侧）冲突；所以 `signSet` 取 `w ≠ 0` 的子类型，而不是 `ℂ/±` 全空间。若要全空间版，须另立「零点单列」的商。
+6. **上层判决不变**：`B = 15` 四道门、§93/§94 否定结论、「读数非零」判据的最终形态仍待用户裁决。
