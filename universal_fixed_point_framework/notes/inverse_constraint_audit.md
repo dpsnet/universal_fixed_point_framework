@@ -7844,3 +7844,115 @@ import `ZeroOrbitQuotient` + `NonzeroOrbitQuotient` + `Mathlib.Tactic`。
 5. **代表集与商两种口径未并排改写**：`zeroRep_move` 已对一般退化轴成立，但 §98–§104 正文里的「三轴代表写死」表述还没就地并排改写。
 6. **上层判决不变**：`B = 15` 四道门、§93/§94 否定结论、「读数非零」判据的最终形态仍待用户裁决。
 7. **本条闭合登记**：§104.7-1 闭合（整体 `Sum` 分派）；§103.7-1／§102.7-1 闭合；§104.7-3 部分闭合（一般退化轴已做，正文并排待办）。
+
+## §106 零类三型的来源：支撑集计数 `3 = 2^d − 1`（第 157 批）
+
+### §106.1 为什么排这一条
+
+§100.7-3、§102.7-4、§105.7-2 登记的是同一个点：`ZeroKind` 的三个构造子是**手写枚举**，「为什么恰是三型」不是结构定理。§105 把整体商 `Quot cSetoid ≃ ZeroKind ⊕ Quot signSetoid` 拼起来了，但等式右边的 `ZeroKind` 仍是一个给定语法对象——商构造再漂亮，也压不到这一层。
+
+本批换问法：不问「型有几个」，问「型的判定依据是什么」。零类点满足 `b·c = 0`，于是**至少有一个坐标是零**；把「非零坐标的编号」记成集合，就得到**支撑集** `suppC p : Finset (Fin 2)`。零类点的支撑**永远不是全集**（全集意味着两个坐标都非零），而非满子集的个数由块维数决定：
+
+> `#(非满支撑) = 2^d − 1`，`d` = 块的坐标数（本载体 `d = 2`）
+
+`d = 2` 给 **3**。这样「三」不再是手写枚举，而是**载体维数的函数**——`ZeroKind` 的三与 `suppC` 的三个非满支撑一一对上。这是本批的全部目标；不涉及 `B = 15` 的任何新论证。
+
+### §106.2 数值核对
+
+`scripts` 侧（`s113_num.py`，整点网格 `re, im ∈ [−3,3]`，`(b,c)` 共 49 点）：
+
+| 项目 | 值 |
+|---|---|
+| 网格点数 | 49 |
+| 零类点（`bc = 0`） | 13 |
+| 非零点 | 36 |
+| 全空间出现的支撑种数 | 4（`∅`、`{0}`、`{1}`、`{0,1}`） |
+| **零类出现的支撑种数** | **3** |
+| 零类支撑分布 | `∅` → 1、`{0}` → 6、`{1}` → 6 |
+| 非零点支撑 | 全部 = 全集（36/36） |
+
+- `∅` 只 1 点（原点）是对的；`{0}`（`b ≠ 0, c = 0`）与 `{1}`（`b = 0, c ≠ 0`）在 `7×7` 网格上各 `1·6 = 6` 点，对称。
+- 穷举 `Finset (Fin 2)` 的全部子集得 4 个，去掉全集得 **3** 个——与网格实测一致，说明「三」不是网格的采样假象。
+- `2^d − 1` 序列（`d = 1..6`）：`1, 3, 7, 15, 31, 63`；`d = 2` → 3。
+- **`d = 4` 给 15**，而 `c² − 1`（`c = 4`）也等于 15 —— 这只是**算术巧合**（`2^d − 1` 与 `c² − 1` 在 `d = c = 4` 交点重合），不作 `B = 15` 的生成机制，也不影响四道门。
+
+### §106.3 定义与主干
+
+模块 `ZeroTypeCountingAudit.lean`（namespace `MUFPF.ZeroTypeCountingAudit`），`open` 了 `ZeroKind`/`card_kind` 与 §105 的 `kindOfC` 三支读法。
+
+**定义**（`noncomputable def`，依赖 `ℂ` 的等值判定，故须 `noncomputable`）：
+
+```lean
+noncomputable def suppC (p : ℂ × ℂ) : Finset (Fin 2) :=
+  if p.1 = 0 then (if p.2 = 0 then ∅ else {(1 : Fin 2)})
+  else (if p.2 = 0 then {(0 : Fin 2)} else Finset.univ)
+```
+
+四支必须都写：第一版漏掉「`b ≠ 0` 且 `c ≠ 0`」这一支（把 else 写成 `{0}`），`suppC_eq_univ_iff` 的反向立刻不成立——这支正是「非零点」，漏掉就把非零点判成 `b` 轴型，整个映射塌掉。
+
+**四条取值引理**（两层 `ite`，`unfold suppC; rw [ite_eq_left/right …]`）：`suppC_both_zero`（`∅`）、`suppC_left_zero`（`{1}`）、`suppC_right_zero`（`{0}`）、`suppC_both_ne`（`univ`）。
+
+**四条 `≠` 引理**（三条「非满支撑不是全集」+ 一条三值两两不同）：`empty_ne_univ`、`singleton_zero_ne_univ`、`singleton_one_ne_univ`、`supp_three_distinct`。手法是「假设相等 → 把一个本来不在该集合里的元素送进去」：`rw [h]` 把目标里的 `∅`/`{0}`/`{1}` 换成 `Finset.univ`，`exact Finset.mem_univ 0` 落地，再用 `simp` 或 `decide` 顶掉。
+
+**四个双向 iff**：`suppC_eq_univ_iff`（↔ 两坐标都非零）、`suppC_eq_empty_iff`（↔ 两支都零）、`suppC_eq_zero_iff`（↔ `b ≠ 0 ∧ c = 0`）、`suppC_eq_one_iff`（↔ `b = 0 ∧ c ≠ 0`）。正向都是「按 `b`、`c` 是否为零分四支，用已知三条 `≠` 排掉不相符的三支」——这就是「四支定义 + 三条互斥」的全部用处。
+
+**零类侧三条**：
+- `suppC_zero_ne_univ`：`bc = 0 → suppC p ≠ univ`（`mul_ne_zero hne.1 hne.2` 顶掉 `h0`，注意参数顺序是 `(b ≠ 0) (c ≠ 0)`）；
+- `suppC_zero_cases`：零类点三分，`b ≠ 0` 支用 `(mul_eq_zero.mp h0).resolve_left hb` 反推 `c = 0`；
+- `kindOfC_eq_of_supp_eq`：★ **零类点上支撑决定型**——三支分别用 iff 取回侧零事实，再 `rw` 两条 `kindOfC_*`。这条把 §105 的 `kindOfC_congr`（按「被 `cmove` 搬到同一代表」判等）换成了「按支撑集判等」，即把型判定从**轨道语言**降到**坐标零性语言**。
+
+**三型 → 三支撑**：`kindToSupp : ZeroKind → {S : Finset (Fin 2) // S ≠ univ}`，三个构造子直接取三条 `≠` 引理。
+
+**穷尽性**：`nonfull_supp_cases`（`d = 2` 的三分）：`subset_univ` 给 `card ≤ 2`；`hS` 经 `Finset.eq_univ_of_card` 得 `card ≠ 2`；`omega` 压到 `≤ 1`；`by_cases card = 0` 走 `Finset.card_eq_zero`，否则 `Finset.card_eq_one` 取 `⟨a, ha⟩` 再 `fin_cases a` 分 `0`/`1` 两支。
+
+**满射**：`kindToSupp_surjective`——`nonfull_supp_cases` 三支各给一个构造子，`Subtype.ext` 后用 `rw [h]; rfl`（不能用 `simpa`：`simpa` 折不开 `kindToSupp` 的投影，报「`∅ = ↑S` 与 `↑(kindToSupp origin) = ↑S` 不符」）。
+
+**计数**：`card_nonfull_supports (d) : card {S // S ≠ univ} = 2^d − 1`，路径
+`Fintype.card_subtype_compl` → `Fintype.card_finset` → `Fintype.card_fin` → `Fintype.card_subtype` → 把 `{x | x = univ}` 用 `Finset.ext`+`simp` 化成 `{univ}` → `Finset.card_singleton`。
+`card_nonfull_supports_two = 3`（`norm_num`）；`card_zero_types_counting : card ZeroKind = 2^2 − 1`（`rw [card_kind]; norm_num`）；`kind_supp_exists_equiv : Nonempty (ZeroKind ≃ {S // S ≠ univ})`（`Fintype.card_eq.mp` + 两条基数相等）。
+
+**verdict**（`zero_type_counting_verdict`，八合取）：全集 iff / 零类永不满 / 零类三分 / 支撑定型 / 满射 / `card {S} = 2^2 − 1` / `card ZeroKind = 2^2 − 1` / 存在等价。
+
+### §106.4 判据
+
+这一条要算闭合，须同时满足：
+
+1. **支撑是完备不变量**（在零类上）：同支撑 ⟺ 同型。本批给的是「同支撑 → 同型」（`kindOfC_eq_of_supp_eq`）；反向由三条互斥（三支撑两两不同）自动成立，故等价。
+2. **非满条件的必要性**来自 `bc = 0`，不是外加约定：`suppC_zero_ne_univ` 把它证成定理。
+3. **穷尽性**：`d = 2` 的非满支撑恰三个（`nonfull_supp_cases` + `kindToSupp_surjective`），加上计数 `2^2 − 1 = 3` 与 `card ZeroKind = 3`，两头对上。
+4. **「三」的来源必须是维数而不是枚举**：`card_nonfull_supports` 对任意 `d` 成立，`d = 2` 只是把 `d` 钉到本载体。若有人质疑「三」是人为选的，回答是「块有两个坐标」——这是 §92／§94 已定的载体事实，不是新公设。
+
+### §106.5 判决
+
+1. **「三」升格为结构定理（在给定块维数的意义下）**：`card ZeroKind = 2^2 − 1` 现在是机检定理，`ZeroKind` 的三个构造子不再是无理由枚举，而是**2 个坐标的非满支撑个数**。§100.7-3／§102.7-4／§105.7-2 的同一点在本批闭合到「维数 → 计数」这一层。
+2. **但 `d` 仍是输入的**：本批证的是「给定 `d`，型数 = `2^d − 1`」，没有证「`d` 必须等于 2」。`d = 2` 来自 §92／§94 的块结构（`2×2` 混型块），不是本批导出的；若要「`d` 也内生」，需另立生成链（当前无）。
+3. **`d = 4` 的 15 是巧合，不是机制**：`2^4 − 1 = 15` 与 `c² − 1`（`c = 4`）数值相同，但两条式子的来源无关（一条数子集，一条数常数平方）；把它当 `B = 15` 的生成链是**典型的口径污染**，本批明确拒绝。四道门（零迹窗口、次数/三次项、`(bc)² ≤ 0.293556`、四根上界 `0.141747`）一字未动。
+4. **判定语言下沉的成功与代价**：支撑是比「轨道/代表」更粗的语言（只记哪几个坐标非零，不记数值），因此它能判型却判不出「同型内不同轨道」——这与 §91 的「谱判退化但判不出哪一侧为零」是同构的现象：**粗语言丢的正是符号位**。§103／§104 已经证明符号位必须由 `±bc` 的类承担，而不是由模承担；本批的支撑集同样不带符号。
+5. **与 §105 的接法**：§105 的 `kindOfC` 是「按 `bc` 是否为零 + 哪一侧为零」判，本批证明这个判定等价于「按支撑集判」。两者可互换引用，商对象 `fullEquiv` 的零侧分派因此有了第二种读法。
+
+### §106.6 机检与踩坑
+
+- 单文件 `lake env lean src\MUFPFormalization\ZeroTypeCountingAudit.lean`：**0 输出**（首轮 6 条错误，全是方向/顺序问题，见下）。
+- 单模块 `lake build MUFPFormalization.ZeroTypeCountingAudit`：**`3163 jobs`**，0 error。
+- 全库 `lake build MUFPFormalization`：**`4006 jobs`** / 0 error / **10 warning**（新模块 0 命中；10 条仍在历史模块 `ICVerification` 82/86、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170）。
+- 库根 `MUFPFormalization.lean`：**314 行（LF 313）/ 290 imports**，末行 `import MUFPFormalization.ZeroTypeCountingAudit`。
+- 模块计数：**492**（顶层 483 + `SpectralBundle/` 9）；`src` 递归 `.lean` **492**。
+- 规模：**300 行 / 11387 字符 / 22 定理 / 2 定义 / 0 sorry**，无 CRLF。
+- 踩坑：
+  1. **`rw` 方向**：`h : ∅ = {0}` 而目标是 `0 ∈ ∅` 时，正解是 `rw [h]`（把目标里的 `∅` 换成 `{0}`），不是 `rw [← h]`。三处 `supp_three_distinct` 全踩了，报「Did not find an occurrence of the pattern `{0}`」。
+  2. **`absurd` 的方向**：`Ne` 不对称，`empty_ne_univ : ∅ ≠ univ` 只能吃 `∅ = univ`。`h : suppC p = univ` 时，`h.symm.trans (suppC_both_zero …)` 给的是 `univ = ∅`，类型不符；正解 `(suppC_both_zero …).symm.trans h`（先取 `∅ = suppC p`，再接到 `= univ`）。六个分支里错位了三个，报「expected `¬univ = ∅`」。
+  3. **`Subtype.ext` 里不能用 `simpa` 折 `kindToSupp`**：`simpa` 不会展开 `kindToSupp` 的 match 投影，报「`∅ = ↑S` 与 `↑(kindToSupp origin) = ↑S` 不符」；正解 `Subtype.ext (by rw [h]; rfl)`。
+  4. **verdict 里带隐式参数的定理必须 eta**：`kindOfC_eq_of_supp_eq` 的 `{p q}` 是隐式，直接放进八合取的 `⟨…⟩` 会被当成「一个函数」与「`∀ p q, …`」比对失败；正解 `fun p q h0p h0q hs => kindOfC_eq_of_supp_eq h0p h0q hs`。
+  5. `omega` 压 `card ≤ 1` 这步依赖 `Finset.card_eq_zero`/`card_eq_one` 的 `mp` 方向，写成 `Finset.card_eq_zero.mp h0`（若反向会得 `0 = card`，类型不符）。
+  6. 首版 `suppC` 漏第四支（`b ≠ 0 ∧ c ≠ 0 → univ`），单文件首轮 6 条错误里有 3 条是它的下游症状；**先把定义的支数对清，再证 iff**，否则每条 iff 都要重写。
+
+### §106.7 遗留
+
+1. **显式双向等价未构造**：本批只给 `kindToSupp` 满射 + `Fintype.card_eq` 得到的 `Nonempty (≃)`，没有显式 `suppToKind` 逆映射，也没有两条 round trip（同 §104.7 的「只给 `Nonempty`」口径）。
+2. **`Cardinal` 基数未做**：`2^d − 1` 是 `Fintype.card`（有限），连续统那一侧（`Quot signSetoid`）仍缺 `Cardinal` 等式（同 §102.7-2／§105.7-1）。
+3. **`d` 的来源未内生**：只证「给定 `d` → 型数」，未证「`d = 2` 必然」；`d = 4` → 15 仅登记为算术巧合。
+4. **移动变体未查**：支撑集对 `cmove`（`b' = ±z·b, c' = c/z`，`z ≠ 0`）是否不变，未单独机检——本批只证「零类上支撑定型」，没有证「支撑是轨道不变量」。
+5. **全空间 `ℂ/±`（含 `0` 的 `±` 类）未立商**：同 §104.7-5／§105.7-4。
+6. **代表集与商两种口径未并排改写**：同 §105.7-5。
+7. **上层判决不变**：`B = 15` 四道门、§93／§94 否定结论、「读数非零」判据的最终形态仍待用户裁决；本批不构成对未决问题①的新证据。
+8. **本条闭合登记**：§100.7-3／§102.7-4／§105.7-2 三条同一点闭合到「维数 → 计数」层（余 `d` 内生一项，见第 3 条）。

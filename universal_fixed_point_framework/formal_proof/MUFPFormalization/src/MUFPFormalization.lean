@@ -310,3 +310,4 @@ import MUFPFormalization.FullOrbitQuotient
 import MUFPFormalization.ComplexOrbitLabelAudit
 import MUFPFormalization.ComplexNonzeroQuotient
 import MUFPFormalization.ComplexFullQuotient
+import MUFPFormalization.ZeroTypeCountingAudit
