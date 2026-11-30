@@ -303,3 +303,4 @@ import MUFPFormalization.PureTypeZeroOrbitAudit
 import MUFPFormalization.ZeroOrbitCountFormulaAudit
 import MUFPFormalization.RotationZeroClassAudit
 import MUFPFormalization.ZeroOrbitCardinalityAudit
+import MUFPFormalization.ComplexMoveEquivalence

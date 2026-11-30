@@ -7192,3 +7192,81 @@ dv'(t₀) / (∂²Δ/∂c²) = (50 − √3)/384 = 0.125697784355
 3. **一般 `P` 的基数只在 `0 ∉ P` + `hPsq` 下成立**；型零集最多两个元素，`hPsq` 平凡成立，但「层标号更多时 `P` 的元素个数上限」未证——若 `P` 变大且含相反数对，本批的计数会失效。
 4. **三个轴代表是写死的**：原点 / `b` 轴 / `c` 轴对应载体 `blk A B C D` 在 `bc = 0` 处的三段退化。若 `A` 或 `D` 也退化，三轴可能合并或分裂，本批不含这种一般性。
 5. **与 §93/§94 一致**：本批不含矩阵存在性主张；`B = 15` 门数不变（四道）；未决 ①–⑥ 状态不变。
+
+## §99 复系数移动不扩轨道：`mixedMoveC ⟺ mixedMove`（第 150 批）
+
+### §99.1 为什么排这一条
+
+§90.7-2、§92.7-2、§95.7-2、§96.7-3、§97.7-2 是同一条开口的五个副本：所有零类轨道结论都在 `ℝ` 上陈述，`mixedMove` 的 `λ` 取实值，「复系数下轨道是否仍同形」一直被登记、未被证明。§98.7-2 又给这条加了第六个副本。这不是五条小尾巴，而是一个结构风险：§91 的谱层判决（「谱能判退化、判不了哪一侧为零」）与 §92 的矩阵层判决（「符号位是谱丢的那一位」）都建立在「读数取实值」上；若复系数 `λ` 能把轨道合并或分裂，§90 的三轨、§95/§96/§97 的 `4/4/4/4/3`、§98 的 `3 + #P` 全部要重算。所以本批先关这条，再谈别的遗留。
+
+### §99.2 数值核对
+
+`s106_num.py`（pyenv 3.11.8 + numpy，`TOL = 1e-9`）四组：
+
+1. 常数：`h = 0.1220084679281462`、`h² = 0.014886066246173479`、`h−h² = 0.10712240168197272`、`h+h² = 0.13689453417431968`，与 §97/§98 的四位一致。
+2. 复移动像的实性：`z` 取 `[-3,3]²` 的 31×31 网格（去零后 960 个），对 7×7 个实 `(b,c)` 与两支符号共 **94080** 次对比；其中像仍为实点的 4800 次，**落在实可达集之外 0 次**。来自非实 `z` 的实像 1860 次，**全部**是 `(b,c) = (0,0)`（原点吸收任意 `z`），脚本以 `assert` 断言「非 `(0,0)` 却由非实 `z` 得实像」不成立。
+3. 反向：随机取实 `λ`、一般位置 `(b,c)` 2000 组，`real_reach` 未认领 **0**；非实 `z` 在一般位置给实像 **0** 次。
+4. 计数不变量：五型代表集 **3/4/4/4/4**；`P = {2,-2}` 代表 5、轨道 4（`±` 成对时 `hPsq` 失效，与 §98 同）；零类 11×11 网格无代表 **0**。
+
+结论：复 `λ` 在实载体点上给出的实像，全部已在实 `λ` 可达集内——「复系数不扩轨道」在数值侧先立住。
+
+### §99.3 定义与主干
+
+新模块 `ComplexMoveEquivalence.lean`（**304 行 / 19 thm / 1 def / 零 sorry**，命名空间 `MUFPF.ComplexMoveEquivalence`），只 import `MixedZeroOrbitAudit` + `ZeroOrbitCardinalityAudit` + `Mathlib.Tactic`。
+
+定义把 `λ` 换成复标量，其余不变：
+
+```
+mixedMoveC b c b' c' := ∃ z : ℂ, z ≠ 0 ∧
+  ((b' : ℂ) = z * (b : ℂ) ∧ (c' : ℂ) = (c : ℂ) / z) ∨
+  ((b' : ℂ) = -(z * (b : ℂ)) ∧ (c' : ℂ) = (c : ℂ) / z)
+```
+
+19 条定理分五层：
+
+**接口层**：`mixedMove_to_C`（实 `λ` 强制到 `ℂ`，两支 `push_cast; ring`）。
+
+**保量层**：`mixedMoveC_sound`——复移动保 `(bc)²`（无符号支给 `bc`、符号支给 `−bc`，两支都用 `field_simp` 把 `z` 清掉，再 `Complex.ofReal_inj.mp` 落回实等式）。
+
+**轴层**：`mixedMoveC_zero_left`（`b = 0 ⟹ b' = 0`）、`mixedMoveC_zero_right`（`c = 0 ⟹ c' = 0`）、`mixedMoveC_c_axis` / `mixedMoveC_b_axis`（轴上的非零性保持）、`mixedMoveC_of_c_axis` / `mixedMoveC_of_b_axis` / `mixedMoveC_origin`（三条轨道的复可达性，`z` 都取实值 `c/c'`、`b'/b`、`1`）。
+
+**主定理层**：`mixedMoveC_iff_mixedMove`——实载体点上两种移动等价。正向前半用 `bc ≠ 0`（`mixedMoveC_sound` + §90 的 `mixedMove_complete`，**不需要从复数里解出实部**），后半用 `bc = 0` 的 `zero_trichotomy` 三分：原点、`b` 轴、`c` 轴各用轴层两引理 + §90 的 `b_axis_single_orbit` / `c_axis_single_orbit` 收口。反向即接口层。
+
+**复用层**：`mixedMoveC_refl` / `mixedMoveC_symm` / `mixedMoveC_trans` / `mixedMoveC_equivalence`（复移动仍是等价关系）；`mixedMoveC_preserves_zero`；`zero_class_exactly_three_orbits_C`（零类仍恰三轨）；`mixedMoveC_not_one_orbit`（`(1,0)` 与 `(0,1)` 仍不可互达）；`zero_class_orbit_card_C`（§98 的 `3 + #P`、覆盖、互不同轨整体搬到复移动）；`complex_move_verdict`（判决合取）。
+
+### §99.4 判据
+
+1. **等价**：`∀ b c b' c', mixedMoveC b c b' c' ↔ mixedMove b c b' c'`（主定理，实载体点）。
+2. **不扩**：复移动的像集在实载体上与实移动的像集相同 ⟹ 轨道划分相同 ⟹ 计数相同。
+3. **三轨仍实**：`¬ mixedMoveC (1:ℝ) 0 0 1`。
+4. **基数复用**：`zero_class_orbit_card_C`——`(repSet P).card = P.card + 3`、覆盖、互不同轨三条在 `mixedMoveC` 下逐条成立。
+
+### §99.5 判决
+
+1. **复系数不扩轨道**（主判）：`mixedMoveC ⟺ mixedMove` 成立，故 §90 的三轨、§95/§96/§97 的 `4/4/4/4/3`、§98 的 `3 + #P` 在复系数下**原样成立**，不需要重算。
+2. **五个副本一次关闭**：§90.7-2、§92.7-2、§95.7-2、§96.7-3、§97.7-2（连同 §98.7-2）都以「`bc ≠ 0` 用平方、`bc = 0` 用三分」两段收口；证明里没有用到任何复谱理论，唯一用到的复数事实是「实系数强制到 `ℂ` 保乘除」与「`↑r = 0 ⟺ r = 0`」。
+3. **新边界**：只对**实载体点**成立。若把载体本身放到 `ℂ²`（`b,c` 取复），`λ` 的自由度变大，轨道结构必须重算——本批不含。
+4. **对 `B = 15` 的影响为零**：门数仍四道；复系数既没有放宽 `(bc)² ≤ 0.293556`，也没有让 `q = 225` 变得可达。§93/§94 的「族错了不是参数没找对」不受影响。
+5. **方法论上的一条新事实**：`mixedMoveC → mixedMove` 的困难不在复数代数，而在「实像」这个前提——一旦承认像落在实载体上，复 `λ` 就退化成实 `λ` 的共轭形（`z` 的虚部被像的实性挤掉）。这与 §91 的「谱层判不了哪一侧为零」是同一种结构：**读数在实层上，自由度在复层上，桥就在「像必须实」这一条上**。
+
+### §99.6 机检与踩坑
+
+机检：单文件 `lake env lean` **0 输出**；单模块 `lake build MUFPFormalization.ComplexMoveEquivalence` → `Build completed successfully (3162 jobs)`，0 error / 0 warning；全库 `lake build MUFPFormalization` → `Build completed successfully (3999 jobs)`（Δ = +1），0 error / 10 warning，新模块名命中 **0**；库根 306 行 / 283 imports（末行 `ComplexMoveEquivalence`）；模块 485（顶层 476 + `SpectralBundle/` 9；`src` 下 `.lean` 486 = 1 + 485）。
+
+踩坑五条：
+
+1. `(Complex.ofReal_inj).mp (by push_cast; exact key)` 报 `↑?m.100 = ↑?m.101`——先把目标交给 `apply Complex.ofReal_inj.mp`，让元变量由目标定死，再 `push_cast; exact key`。
+2. 零类三分支里 `rw [hc] at h ⊢` 只改了 `c`，`c'` 还是自由变量，`mixedMoveC_b_axis` 要求末位为 `0`——必须先用 `mixedMoveC_zero_right` 得 `c' = 0`，再 `rw [hc'] at h ⊢`（**`at h` 不能省**，否则 `h` 类型对不上）。
+3. `b_axis_single_orbit b 0 b' 0 hb rfl hb' rfl` 里 `hc : 0 = 0` 只能写 `rfl`；把外层 `hb : b = 0` 塞进去会被 `rw` 提前改写成 `0 = 0` 而类型不符。
+4. 手误把 `<;>` 写成 `<<br>` 会静默破坏文件（本批一次），改后必须重跑单文件。
+5. 探针文件 `Probe99.lean` 只为查 `Complex.ofReal_inj` / `ofReal_div` / `ofReal_ne_zero` / `ofReal_eq_zero` 四个名字，用完即删；正式模块不保留任何 `#check`。
+
+另外，`sorry` 计数在 `Grep` 里命中 1 次是文件头注释「零 sorry」——正式定理体零 sorry，已逐条人工核对（19 theorem / 1 def）。
+
+### §99.7 遗留
+
+1. **复载体未碰**：若 `b,c : ℂ`，`mixedMoveC` 的自由度比实载体大，三轨/四轨的结构必须重算；本批只给「实载体 + 复 `λ`」。
+2. **矩阵层复相似变换未碰**（§92.7-3 仍开）：本批只做 `mixedMove` 这一层，没有把 `z` 落到 4×4 矩阵上。
+3. **未构造商空间**：计数仍走 §98 的代表集路线，`Quot` / `Setoid` 口径仍未做（§98.7-1 仍开）。
+4. **`hPsq` 的复系数版本**：`P` 的「无相反数对」条件在复载体下该怎么表述（`±` 是否被 `z = i` 吸收）没有答案，只登记。
+5. **对判决①②的约束不变**：若「读数非零」升格，被排除集仍须按型给出；本批既没有放宽也没有收紧这条，§98 的「`0 ∉ P` + `hPsq`」仍是前置。
