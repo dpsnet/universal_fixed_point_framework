@@ -8948,7 +8948,7 @@ cmove p q      ⟺  tagC p = tagC q        (复)
 
 ### §119.3 定义与主干
 
-`FiniteOrbitCount.lean`（159 行 / 6481 字符 / 8 定理 / 6 定义 / 0 sorry / LF）。
+`FiniteOrbitCount.lean`（159 行 / 6481 字符 / 5 定理 / 7 定义 / 3 实例 / 0 sorry / LF）。
 
 有限性两件（Lean 无内置，均自建）：
 
