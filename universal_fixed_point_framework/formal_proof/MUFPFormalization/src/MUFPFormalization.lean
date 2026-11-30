@@ -314,3 +314,4 @@ import MUFPFormalization.ZeroTypeCountingAudit
 import MUFPFormalization.SupportOrbitInvariantAudit
 import MUFPFormalization.RealSupportOrbitAudit
 import MUFPFormalization.UniformSupportAudit
+import MUFPFormalization.SupportOrbitSeparationAudit
