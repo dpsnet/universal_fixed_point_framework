@@ -6513,7 +6513,7 @@ dv'(t₀) / (∂²Δ/∂c²) = (50 − √3)/384 = 0.125697784355
 
 ### §91.3 把谱当对象
 
-新模块 `MixedSpectralObservabilityAudit.lean`（272 行 / 18 定理 / 2 定义 / 零 sorry）。先把「谱」从函数值升成对象：
+新模块 `MixedSpectralObservabilityAudit.lean`（271 行 / 18 定理 / 2 定义 / 零 sorry）。先把「谱」从函数值升成对象：
 
 - `specMap b c : ℝ → ℝ := fun t => mixedChar t b c`，于是「只依赖谱」= 「只依赖 `specMap b c`」；
 - `spectralProbe f := f 0 − mixedBase 0`，即 `t = 0` 处的读数减去基式（`mixedBase 0 = 0`）。
