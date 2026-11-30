@@ -8746,3 +8746,98 @@ mixedMove p q  ↔  (p.1·p.2 = 0 ∧ supp p = supp q)
 4. §114.7-1（标号类数公式）仍未给——本批证明了「标签是轨道的模型」，但**没有**证明「标签本身的
    类数可用 `bc` 的取值域算出」；
 5. 两侧判词未并排改写正文；`tagR`／`tagC` 与 §105 的 `kindOfC` 分派骨架关系未写进正文。
+
+
+## §117 判据的最终形式：`move ↔ 标签相同`，商 ≃ 可实现标签（第 168 批）
+
+### §117.1 为什么排这一条
+
+§116 把判据升到类型级，但留了两条尾巴：一是两条单向（`respects` 与 `inj`）没有合成一条充要式，
+读者仍要自己拼；二是 §116.7-1 明确登记「`Equiv` 未构造」——`∃!` + 单射 + 像满只是等价的弱形式，
+真正要用作「轨道空间的模型」需给出类型层双射对象。本批两条一并闭合：判据写成一句
+`mixedMove p q ↔ tagR p = tagR q`（复侧同款），并把 `Quot (move)` 与「可实现标签」子类型之间
+造出 `Equiv.ofBijective` 的显式等价。于是 §114（条件式）→ §115（区域分派）→ §116（`∃!`）→ §117（双射）
+这条链在判据形态上收束到最简。
+
+### §117.2 数值核对
+
+脚本 `s124_num.py`（`Fraction` 精确算术；复侧标号按 `signRelC x y := x = y ∨ x = −y`
+实现为 `{v, −v}` 的集合标签；轨道判定为**穷尽候选见证并逐个校验定义**，不用「先试一支、不成就回落」）：
+
+| 网格 | 点数 | 点对数 | 轨道数 | 标签数 | `move ↔ tag` 违例 | 同轨内标签恒同 | 标签不同仍同轨 |
+|---|---|---|---|---|---|---|---|
+| 实 5×5（`{−2..2}`） | 25 | 625 | **6** | **6** | **0** | ✓ | 0 |
+| 复 高斯 5 值 | 25 | 625 | **5** | **5** | **0** | ✓ | 0 |
+
+轨道大小：实 `1,4,4,4,4,8`；复 `1,4,4,8,8`（与 §116 一致）。
+**首版伪违例 64 对**：复标号误写成「相位归一 `v/|v|`」，而 Lean 侧 `signRelC` 只是 `x = y ∨ x = −y`
+（复平面上的 ± 对，不是相位圆）——照 Lean 定义改写后归零。这是第 4 次「数值侧自造口径」类错误
+（前三：§110 `same_orbit` 回落、§113 负支 `z` 取错、§116 复 `cmove` 取 `z=0`）。
+
+### §117.3 定义与主干
+
+- `move_iff_tagR`／`move_iff_tagC`（★★）：由 `tagR_respects` 与 `tagR_inj` 直接合成；
+- `tagRClass_mk`／`tagCClass_mk`：`rfl`（`Quotient.lift` 在 `mk` 上归约）；
+- `tagRClass_eq_iff`／`tagCClass_eq_iff`：`⟨injective, fun h => by rw [h]⟩`；
+- `tagSubR`／`tagSubC`（`noncomputable def`）：商 → `{t // ∃ p, tag p = t}`，第二分量由
+  `tagRClass_range` 的见证 `⟨p, hp.symm⟩` 供给（方向须 `.symm`，因为 `range` 给的是 `tag p = tagClass q`）；
+- `tagSubR_injective`／`tagSubC_injective`：`congrArg Subtype.val` + `tagRClass_injective`；
+- `tagSubR_surjective`／`tagSubC_surjective`：`rintro ⟨t, p, hp⟩`，取 `mk p`，`Subtype.ext` 后
+  `show tagRClass (mk p) = t`，`rw [tagRClass_mk]`，喂 `hp`；
+- ★★ `tagEquivR`／`tagEquivC`：`Equiv.ofBijective tagSubR ⟨inj, surj⟩`（§116.7-1 闭合）；
+- `tagEquivR_apply`／`tagEquivC_apply`：`rfl`（子类型证明项由证明无关性抹平）；
+- `tag_equiv_verdict`：六合取。
+
+### §117.4 判据
+
+**统一判据**：对任意两点 `p q`，
+
+```
+mixedMove p q  ⟺  tagR p = tagR q        (实)
+cmove p q      ⟺  tagC p = tagC q        (复)
+```
+
+无条件（无 `supp` 假设、无区域假设）。**类型层模型**：
+`Quot orbitSetoidR ≃ {t // ∃ p, tagR p = t}`（复侧同款），且有 `tagEquivR (mk p) = ⟨tagR p, ⟨p, rfl⟩⟩`。
+
+### §117.5 判决
+
+1. 判据形态收束：§114 的条件式、§115 的区域分派、§116 的 `∃!` 都是同一件事的弱形式，本批给出
+   唯一的最简式（一句 `↔`），且不再需要任何前置假设。
+2. §116.7-1 闭合：标签空间与轨道商之间现在有**具名等价对象**，可被后续「轨道计数」「标签计数」
+   直接使用（不必再手搓 `∃!`）。
+3. §116.7-2 仍未闭合：一般 `Fintype` 基数定理（「轨道数 = 标签数」对任意有限点集）仍需
+   `Fintype (Quot …)` 工具链；本批只把「模型」立起来，没有把「计数」立起来。
+4. `B = 15` 四道门不变；本批零新数值常量。
+
+### §117.6 机检与踩坑
+
+- `OrbitTagEquiv.lean`：**153 行 / 5273 字符 / 13 定理 / 4 定义 / 0 sorry**（LF）；
+- 单文件 `lake env lean` 0 输出；单模块 `3174 jobs`；
+- 全库 `4017 jobs` / **0 error** / **10 warning**（新模块 0 命中）；
+- 库根 **325 行（LF 324）／`ROOT_IMPORTS = 301`**，末行 `OrbitTagEquiv`；
+- 模块 **503**（顶层 494 + `SpectralBundle/` 9；`src` 递归 `.lean` **504**）；
+- 笔记 §0–§117。
+
+四处坑：
+
+1. **`Subtype.ext` 用错位置**：`left_inv` 的期望类型是 `invFun (toFun q) = q`，两边都是**商类型**
+   （不是子类型），写 `refine Subtype.ext ?_` 直接报 `Type mismatch`；正解是走
+   `tagRClass_injective`（先证标签相等，再回到商相等）。`right_inv` 才是子类型，用 `Subtype.ext`；
+2. **`show` 不吃「lambda 应用」形态**：`Equiv` 结构字面量里 `toFun`／`invFun` 是匿名 lambda，
+   目标会被展开成 `(fun t => ⟦choose ⋯⟧) ((fun q => ⟨tagRClass q, ⋯⟩) q) = q`，
+   此时 `show ⟦choose ⋯⟧ = q` 报「不是 definitional equal」；**换了实现路径**（`Equiv.ofBijective`
+   加具名 `tagSubR`）后同一条 `show` 立刻成立——这是「受阻时换通道而非硬修」的实例；
+3. **`rfl` 的来源是证明无关性**：`tagEquivR_apply` 的两侧子类型证明项不同（一个是 `range` 见证、
+   一个是 `⟨p, rfl⟩`），仍能 `rfl`，因为 `Prop` 的证明在 Lean 4 内核里是 definitionally 相等的；
+4. **数值侧口径必须照 Lean 定义抄**：`signRelC` 是 `x = y ∨ x = −y`（± 对），不是相位圆；
+   误用相位归一导致复侧伪违例 64 对（详见 §117.2）。
+
+### §117.7 遗留
+
+1. **一般基数定理未做**（§116.7-2 顺延）：`Fintype` 口径「轨道数 = 标签数」仍缺；
+2. **`Equiv` 未用于计数**：`tagEquivR` 已可用，但没有把它与 `Finset.card`／`Fintype.card` 接起来；
+3. §114.7-1（标号类数公式）仍未给；本批只证「标签是轨道的模型」，未证「标签类数可由 `bc` 取值域算出」；
+4. `d` 内生未推；`[Field K]` 泛化未做；一般 `m+n` 分块未推；
+5. 两侧判词仍未并排改写正文（判据已并排，判词段落仍是分开叙述）；
+6. `tagR`／`tagC` 与 §105 `kindOfC` 的分派骨架关系仍未写进正文。
