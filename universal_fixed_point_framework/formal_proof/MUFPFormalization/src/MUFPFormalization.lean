@@ -306,3 +306,4 @@ import MUFPFormalization.ZeroOrbitCardinalityAudit
 import MUFPFormalization.ComplexMoveEquivalence
 import MUFPFormalization.ZeroOrbitQuotient
 import MUFPFormalization.NonzeroOrbitQuotient
+import MUFPFormalization.FullOrbitQuotient

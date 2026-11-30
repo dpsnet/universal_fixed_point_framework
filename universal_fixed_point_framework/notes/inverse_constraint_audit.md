@@ -7512,3 +7512,107 @@ import `MixedZeroOrbitAudit` + `Mathlib.Tactic`。
 3. **复载体未碰**：`b,c : ℂ` 时非零类的读数应是 `|bc|` 的模，参数族变成
    `ℝ_{>0}` 仍成立但 `mixedMoveC` 的完备性未机检（§99 只覆盖实像）。
 4. **一般退化轴未做**：与 §98.7-4 / §100.7-4 同一条——三轴代表写死。
+
+## §102 全空间轨道商：`Quot allSetoid ≃ ZeroKind ⊕ {t : ℝ // 0 < t}`（第 153 批）
+
+### §102.1 为什么排这一条
+
+§100 与 §101 各自给出了商，但两块是**分开的对象**：零类的 3 个点状轨道在
+`Quot zeroSetoid` 里，非零类的连续参数族在 `Quot nzSetoid` 里，没有任何一条
+定理把它们拼成一个商。§101.7-1 留的正是这一处。
+
+这条空缺的性质与前面几条不同：它不是「少证明」，而是「少对象」——全空间的
+轨道数（3 + 连续统）从来没有一个 `Quot` 可以指称，所以任何「全空间轨道账」
+的写法都只能停在两句分开的陈述上。
+
+### §102.2 数值核对
+
+`s109_num.py`（pyenv 3.11.8）三组：
+
+1. **全轨道数 = 3 + 不同 `|bc|` 值**（`N=3/5/7`）：网格 49 / 121 / 225 点，
+   全轨道 9 / 17 / 28；其中零轨 3，非零 `|bc|` 值 6 / 14 / 25，`3 + dz`
+   = 9 / 17 / 28，逐档相等。
+2. **分派单值性**：同轨 ⟹ 同 `allFun` 值，双向扫描 0 例违例；反方向
+   「同值 ⟹ 同轨」同样 0 例。这就是 `allEquiv` 在网格上的数值影子。
+3. **代表核对**：`origin / bAxis / cAxis` 三点给出 `inl` 三支；`(t,1)` 对
+   `t = 0.5 / 3.0 / 11.25` 给出 `inr` 且读数等于 `t`。
+
+### §102.3 定义与主干
+
+模块 `FullOrbitQuotient.lean`，namespace `MUFPF.FullOrbitQuotient`，
+import `ZeroOrbitQuotient` + `NonzeroOrbitQuotient` + `Mathlib.Tactic`。
+
+- `allFun (p : ℝ × ℝ) : ZeroKind ⊕ {t : ℝ // 0 < t}`：`if h : p.1*p.2 = 0`
+  零类给 `Sum.inl (kindOf ⟨p,h⟩)`，否则 `Sum.inr (absProd ⟨p,h⟩)`（依赖 `if`，
+  用 `dite_eq_left` / `dite_eq_right` 展开，不用已弃用的 `dif_pos` / `dif_neg`）；
+- `allFun_respects`：同轨 ⟹ 同值。零类侧 `mixedMove_preserves_zero` 把另一侧也
+  压到零，再 `congrArg Sum.inl (kindOf_respects …)`；非零侧用反证把 `q` 的零性排除，
+  再 `congrArg Sum.inr (absProd_respects …)`；
+- `allSetoid`：在**全体** `ℝ × ℝ` 上用 `mixedMove`，`iseqv` 由
+  `mixedMove_refl/_symm/_trans` 填（注意这与 `zeroSetoid`/`nzSetoid` 是三个不同
+  载体上的同一条关系）；
+- `allQuotFun := Quot.lift allFun …` + 计算引理 `allQuotFun_mk`；
+- `allInv`：`inl k ↦ (witness k).1`、`inr t ↦ (t.1, 1)`；
+- `allFun_witness`：零类三个代表各自的 `allFun` 复原标号（三支，`dite_eq_left`
+  + `kindOf_origin/_bAxis/_cAxis`）；`allFun_pos`：`(t,1)` 复原 `inr t`
+  （`dite_eq_right` + `absProd_witness`）；
+- `allEquiv`：`toFun = allQuotFun`，`invFun = allInv`。`left_inv` 先
+  `congrArg allInv (allQuotFun_mk p)`，再按 `p.1*p.2 = 0` 分派：零类
+  `Quot.sound (witness_kindOf_move ⟨p,h⟩)`，非零类 `Quot.sound (witness_move ⟨p,h⟩)`；
+  `right_inv` 对 `Sum` 两支分别用 `allQuotFun_mk` `.trans` `allFun_witness` / `allFun_pos`；
+- `full_orbit_quotient_verdict`：四项合取（商与求和类型等价、计算式、零类代表复原、
+  零类与非零类不合并）。
+
+### §102.4 判据
+
+`allEquiv` 把「全空间轨道」变成单个商对象，且是**显式双射**：`Sum` 的左支是
+有限三标号、右支是连续参数。判据层面它给出两条：其一，全空间轨道账必须写成
+`3 + 连续统` 的求和，不能写成单一数字；其二，「零类与非零类不合并」由
+`mixedMove_preserves_zero` 在 `Sum` 分派之前就保证，故两支是硬的。
+
+### §102.5 判决
+
+1. **轨道商全线闭合**：§90.7-1、§98.7-1、§100.7-1、§101.7-1 的「没有商空间」
+   至此都有对象——零类（§100）、非零类（§101）、全空间（本批）。
+2. **计数分域成为类型事实**：`Sum` 的左支可 `Fintype`（3），右支是连续统；
+   任何「轨道总数 = n」的写法在全空间层面不成立。
+3. **不改上层判决**：`B = 15` 门数仍四道；本批只补商对象，不动常量层。
+4. **与 §99 的一致性**：复系数移动不扩轨道（§99），所以本批的 `allEquiv` 在复
+   移动下原样成立（`mixedMoveC ⟺ mixedMove` 已在实载体点上机检）。
+
+### §102.6 机检与踩坑
+
+模块 **162 行 / 6051 字符 / 5 定理 / 5 定义 / 零 sorry**，LF、无 CRLF、末尾单换行。
+
+| 档 | 命令 | 结果 |
+|---|---|---|
+| 单文件 | `lake env lean src\MUFPFormalization\FullOrbitQuotient.lean` | 0 输出（替换弃用引理后） |
+| 单模块 | `lake build MUFPFormalization.FullOrbitQuotient` | `3161 jobs`，0-0 |
+| 全库 | `lake build MUFPFormalization` | `4002 jobs`，0 error / 10 warning（新模块 0 命中） |
+
+库根 **309 行 / 286 imports**，末行 `import MUFPFormalization.FullOrbitQuotient`；
+模块 **488**（顶层 479 + `SpectralBundle/` 9），`src` 下 `.lean` **489**（488 + 库根）。
+
+踩坑（本批）：
+
+1. **`dif_pos` / `dif_neg` 已弃用**：首编译一次报出 12 条 deprecation warning（零
+   容忍），改 `dite_eq_left` / `dite_eq_right` 后归零。这是继 §100 的
+   `if_pos`/`if_neg` 之后同族引理的第二次踩坑——凡是 `if`/`dite` 的投影引理，
+   都先用 `ite_eq_*` / `dite_eq_*`。
+2. **三个 `Setoid` 不能混用**：`zeroSetoid`、`nzSetoid`、`allSetoid` 载体不同；
+   `Quot.sound` 虽按关系展开后形式相同，但 `Quot.mk` 必须落在同一个 `Setoid` 上，
+   否则报类型不匹配。本批在 `allEquiv` 里全部显式写 `Quot.mk allSetoid`。
+3. `allFun` 是依赖 `if`（`h` 出现在 then 分支的 `kindOf ⟨p,h⟩` 里），所以只能用
+   `dite_eq_left/right`，不能用 `ite_eq_*`。
+4. `allFun_witness` 的三支都要先给 `bc = 0` 的坐标事实（`by simp [witness]`），
+   再 `dite_eq_left`，最后 `congrArg Sum.inl`；若把顺序反过来会因 `dite` 未展开而卡住。
+
+### §102.7 遗留
+
+1. **复载体**：`b,c : ℂ` 的全空间商未做；§99 只覆盖实像点，`absProd` 的复数版
+   需要模而非 `√((bc)²)`（实部/虚部都要进读数）。
+2. **基数定理**：本批只给等价与 `Sum` 分派，没有把「左支 3 + 右支连续统」写成
+   基数算术（连续统一侧不做基数）。
+3. **一般退化轴**：三轴代表仍写死（§98.7-4 / §100.7-4 / §101.7-4 同一条）。
+4. **`ZeroKind` 的「三」**：仍是 §100 的手写枚举，来源同 §100.7-3。
+5. **上层判决不变**：`B = 15` 四道门、§93/§94 的否定结论不受影响。
