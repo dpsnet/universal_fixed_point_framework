@@ -8059,3 +8059,81 @@ suppC p = suppC q ↔ (p.1 ≠ 0 ↔ q.1 ≠ 0) ∧ (p.2 ≠ 0 ↔ q.2 ≠ 0)
 6. **同支撑不同轨的判词未机检**：§103／§104 给的是数值（同模不同轨 21248 对），支撑口径下的「同支撑必同轨（零类）」与「同支撑可不同轨（非零）」未各自立定理。
 7. **上层判决不变**：`B = 15` 四道门、§93／§94 否定结论、「读数非零」判据的最终形态仍待用户裁决。
 8. **本条闭合登记**：§106.7-1 闭合；§106.7-4 在复载体口径闭合（实载体待办）。
+
+## §108 实载体的支撑集：`suppR` 与 `mixedMove` 不变性（第 159 批）
+
+### §108.1 为什么排这一条
+
+§107 只证了复载体 `cmove` 保支撑，把实载体 `mixedMove` 侧登记成 §107.7-2。这条必须补：主线 §90–§97 的零类三轨、§98 的轨道基数、§99 的复化桥，全都在**实载体** `ℝ × ℝ` 上做；如果支撑只在复载体是不变量，那 §106／§107 的「支撑」就不能直接回接到主线最常用的实载体口径。
+
+本批在实载体上把同一套东西重做一遍，并明确两侧的**结构同一、域不同**：支撑的取值空间都是 `Finset (Fin 2)` 的四个子集，零类都取其中三个非满值，差别只在 `ℂ` 与 `ℝ`、`cmove` 与 `mixedMove`。
+
+### §108.2 数值核对
+
+`s115_num.py`（精确有理数，`7×7` 整点网格 `re, im` 不用——实数只需 `b, c ∈ [−3,3]` 共 49 点；`λ` 取 8 个非零有理数 `{1, −1, 2, −2, 3, 1/2, −1/3, 5/2}`，两支符号）：
+
+| 项目 | 值 |
+|---|---|
+| 网格点数 | 49 |
+| `λ` 个数 | 8 |
+| 受检点对（含 `±` 两支） | 784 |
+| 支撑违例 | **0** |
+| `b` 侧成员资格违例 | 0 |
+| `c` 侧成员资格违例 | 0 |
+| 零类点数 | 13 |
+| 零类出现的支撑种数 | 3 |
+
+- `c' = c/λ` 用 `Fraction` 精确除，`λ = −1/3`、`−1` 这类负分母也覆盖到了（`c/λ` 的符号翻转不影响零性）。
+- 784 条全过；与 §107 的 500 条同向，说明「乘法与除法（`λ ≠ 0`）是零性的双射」在两个域上一致。
+
+### §108.3 定义与主干
+
+模块 `RealSupportOrbitAudit.lean`（namespace `MUFPF.RealSupportOrbitAudit`），`open` 了 §90 的 `mixedMove`。
+
+- `suppR (p : ℝ × ℝ) : Finset (Fin 2)`：与 `suppC` 逐字同形的四支定义（`noncomputable`，因依赖 `ℝ` 的等值判定）。
+- `mem_suppR_zero` / `mem_suppR_one`（`@[simp]`）：`(0 : Fin 2) ∈ suppR p ↔ p.1 ≠ 0`、`(1 : Fin 2) ∈ suppR p ↔ p.2 ≠ 0`——逐位编码，与 §107 的两条完全对应。
+- `suppR_eq_iff`（★★）：`suppR p = suppR q ↔ (p.1 ≠ 0 ↔ q.1 ≠ 0) ∧ (p.2 ≠ 0 ↔ q.2 ≠ 0)`，正向 `Finset.ext_iff.mp h 0/1` + `simpa`，反向 `Finset.ext` + `fin_cases` + `simpa`（与 §107 同法，`@[simp]` 成员资格引理是关键）。
+- `suppR_zero_ne_univ`：零类支撑永不满。证法比 §106 的版本短：`intro h; (mem_suppR_zero p).mp (by rw [h]; exact Finset.mem_univ 0)` 取回 `b ≠ 0`，`1` 同理取回 `c ≠ 0`，再 `mul_ne_zero` 顶 `h0`。
+- `suppR_move`（★★★）：`mixedMove p.1 p.2 q.1 q.2 → suppR p = suppR q`。`refine (suppR_eq_iff p q).mpr ⟨?_, ?_⟩`，对 `∃ λ, λ ≠ 0 ∧ (两支 ∨ 两支)` 分四支：`b` 侧 `mul_ne_zero hlam hr` / `mul_eq_zero`（负支要处理 `-lam * b` 的结合）；`c` 侧 `div_ne_zero hr hlam` / `div_eq_zero_iff`。
+- `suppR_zero_cases`：零类三分（`b = 0` 支再分 `c` 是否为零；`b ≠ 0` 支用 `(mul_eq_zero.mp h0).resolve_left hb` 反推 `c = 0`）。
+- `real_support_verdict`（六合取）：两条成员资格 / `suppR_eq_iff` / `mixedMove` 保支撑 / 零类非满 / 零类三分。
+
+### §108.4 判据
+
+1. **同构性**：实载体支撑与复载体支撑必须是**同一套组合结构**（同样四个值、同样三个非满值），否则 §106 的计数定理（`2^d − 1`，与域无关）就不能同时服务两侧。
+2. **不变量性对关系本身成立**：`mixedMove` 两支（`λ`、`−λ`）× `c' = c/λ` 全覆盖。
+3. **完全性覆盖非零点**：`suppR_eq_iff` 对全空间成立，不只零类。
+4. **零类侧的两条旧结论必须重做**（非满 + 三分），否则「实载体的三型」与「复载体的三型」不能并排引用。
+
+### §108.5 判决
+
+1. **支撑的组合结构确实与域无关**：`suppR` 与 `suppC` 的四支、三个非满值、成员资格判据逐条同形。§106 的 `card_nonfull_supports (d) : 2^d − 1` 本来就只依赖 `Finset (Fin d)`，与标量域无关——本批给出它在实载体侧的**使用实例**（零类取三个非满值）。
+2. **`mixedMove` 保支撑**：实载体的支撑是轨道不变量。`§107.7-2` 闭合。
+3. **支撑仍不是完整标号**：`mixedMove` 在非零侧也是把整条轨道压成 `univ` 一个支撑；实载体的完整标号是 §101／§102 给的 `{t // 0 < t}`（模），符号位由 `±bc` 承担（§99／§103）。支撑与它们各占一层，不互相替代。
+4. **两侧差异只剩「域」与「关系名」**：`suppC`／`suppR` 的证明只有 `neg_eq_zero.mp` 与 `mul_ne_zero … (neg_ne_zero.mpr …)` 这一处分岔（复载体写 `-(z * b)`，实载体写 `-lam * b`）——这提示后续若要统一，可把两侧支撑抽成对任意 `DivisionRing` 的通用定义（未做，见 §108.7-2）。
+5. **`B = 15` 四道门不变**：本批不触碰任何常数侧；`d = 4 → 15` 仍只是算术巧合。
+
+### §108.6 机检与踩坑
+
+- 单文件 `lake env lean src\MUFPFormalization\RealSupportOrbitAudit.lean`：**0 输出**。
+- 单模块 `lake build MUFPFormalization.RealSupportOrbitAudit`：**`3159 jobs`**（小于 §107 的 3164，因本模块只依赖 `MixedZeroOrbitAudit` 一支，不带 `ComplexFullQuotient` 的闭包），0 error。
+- 全库 `lake build MUFPFormalization`：**`4008 jobs`** / 0 error / **10 warning**（新模块 0 命中）。
+- 库根 `MUFPFormalization.lean`：**316 行（LF 315）/ 292 imports**，末行 `import MUFPFormalization.RealSupportOrbitAudit`。
+- 模块计数：**494**（顶层 485 + `SpectralBundle/` 9）；`src` 递归 `.lean` **495**（1 库根 + 494）。
+- 规模：**123 行 / 4712 字符 / 7 定理（含 2 条 `@[simp]`）/ 1 定义 / 0 sorry**，无 CRLF。
+- 踩坑：
+  1. **`-lam * b` 不是 `-(lam * b)`**：`MixedZeroOrbitAudit` 的 `mixedMove` 写成 `b' = -lam * b`（无括号，解析为 `(-lam) * b`），而 `ComplexOrbitLabelAudit` 的 `cmove` 写成 `b' = -(z * b)`（有括号）。负支的 `b` 侧证明因此不能照抄复载体版本——实载体要用 `mul_eq_zero.mp (hb.symm.trans hq)` 拿 `-lam = 0 ∨ p.1 = 0`，再用 `neg_ne_zero.mpr hlam` 顶掉前项；照抄 `neg_eq_zero.mp` 会报「`-lam * p.1 = 0` 与 `-(lam * p.1) = 0` 类型不符」。
+  2. **`rw [hp, mul_zero]` 已足够**：反方向目标是 `0 = -lam * 0`，`rw [hp, mul_zero]` 后已是 `0 = 0`，再追加 `neg_zero` 会报「找不到 pattern `-0`」。
+  3. **占位 `sorry` 必须编译前清掉**：本批首稿在 `suppR_zero_ne_univ` 里留了占位（还想用 `(suppR_eq_iff p p).mp rfl` 这种自指方式），编译前改成「用成员资格引理取回两侧非零 + `mul_ne_zero`」。`0 sorry` 是硬约束，占位不能进验证。
+  4. **根 import 的 `-match` 陷阱**：`$t -match "MUFPFormalization.RealSupportOrbitAudit"` 里的 `.` 是正则通配符，实际判断不可靠；应以 `-like`/`IndexOf`（字面）或直接数 imports 行为准。
+
+### §108.7 遗留
+
+1. **两侧支撑未抽象成通用定义**：`suppC` 与 `suppR` 是两份同形代码；可抽成 `supp {K} [DivisionRing K] (p : K × K)`，再各给实例。未做（会牵动 §106／§107 的既有名字与笔记引用）。
+2. **`Cardinal` 基数未做**：同 §102.7-2／§105.7-1／§106.7-2／§107.7-1。
+3. **`d` 的来源未内生**：仍只证「给定 `d`，非满支撑 `2^d − 1`」。
+4. **同支撑不同轨的判词未各自立定理**：§103／§104 给的仍是数值（同模不同轨 21248 对），支撑口径下「零类同支撑 ⟺ 同轨」与「非零同支撑可不同轨」未逐条机检（§107.7-6 同）。
+5. **全空间 `ℂ/±`（含 `0` 的 `±` 类）未立商**：同前。
+6. **支撑与商标号未并排改写**：§103–§107 正文的两种说法仍未在同一处并排陈述。
+7. **上层判决不变**：`B = 15` 四道门、§93／§94 否定结论、「读数非零」判据的最终形态仍待用户裁决。
+8. **本条闭合登记**：§107.7-2 闭合（实载体口径）。
