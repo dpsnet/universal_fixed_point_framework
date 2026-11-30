@@ -290,3 +290,4 @@ import MUFPFormalization.MixedDiscIntervalAudit
 import MUFPFormalization.MixedCurvatureAnchorAudit
 import MUFPFormalization.MixedDiscMonotoneAudit
 import MUFPFormalization.MixedThresholdLocalizeAudit
+import MUFPFormalization.MixedSecondOrderAudit
