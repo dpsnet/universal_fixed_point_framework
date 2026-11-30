@@ -319,3 +319,4 @@ import MUFPFormalization.ComplexSupportOrbitSeparation
 import MUFPFormalization.MoveSignBranchAudit
 import MUFPFormalization.SignBranchClosure
 import MUFPFormalization.SignLabelQuotient
+import MUFPFormalization.LabelAxisDuality
