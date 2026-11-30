@@ -295,3 +295,4 @@ import MUFPFormalization.MixedVertexInflectionAudit
 import MUFPFormalization.MixedInflectionSlopeAudit
 import MUFPFormalization.MixedProbeCompressAudit
 import MUFPFormalization.MixedZeroOrbitAudit
+import MUFPFormalization.MixedSpectralObservabilityAudit
