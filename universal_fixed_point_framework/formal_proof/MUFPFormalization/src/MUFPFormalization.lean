@@ -323,3 +323,4 @@ import MUFPFormalization.LabelAxisDuality
 import MUFPFormalization.TagExactnessAudit
 import MUFPFormalization.OrbitTagEquiv
 import MUFPFormalization.CompleteInvariantUniqueness
+import MUFPFormalization.FiniteOrbitCount

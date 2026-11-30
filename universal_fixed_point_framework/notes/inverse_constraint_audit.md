@@ -8924,3 +8924,88 @@ cmove p q      ⟺  tagC p = tagC q        (复)
 3. §114.7-1（标号类数公式）仍未给：`s125` 的「类数 6/5」是网格影子，不是定理；
 4. `d` 内生未推；`[Field K]` 泛化未做；一般 `m+n` 分块未推；
 5. 两侧判词仍未并排改写正文；`tagR`／`tagC` 与 §105 `kindOfC` 的分派骨架关系仍未写进正文。
+
+## §119 有限载体上的计数定理：轨道数 = 标签值域大小（第 170 批）
+
+### §119.1 为什么排这一条
+
+§116.7-2／§117.7-1／§118.7-1 三处都登记同一条开口：「一般计数定理未做」。§118 已经把「完全不变量」抽成一般谓词 `IsComplete` 并证了两个完全不变量值域互相等势（`complete_invariant_unique`），但那是 `Nat.card` 口径——对无穷载体 `Nat.card` 一律取 `0`，于是 `quot_range_card_finite_note` 只能写成退化的 `0 = 0`。要让「轨道数 = 标签数」成为可用的等式而不是空话，就必须把**有限性**显式搬进前提。
+
+本批定的目标很窄：在 `[Fintype α]` 前提下设 `Fintype.card (Quotient s) = (Finset.univ.image f).card`。它同时补上三个附带缺口：(a) Lean 没有 `Fintype (Quotient s)` 的内置实例，需自建；(b) 值域子类型与值域 `Finset` 之间的等势要显式化；(c) 给出一个真实有限载体上的实例（`Fin 3 × Fin 3` 上的 `mixedMove` 拉回），使判据不只停在抽象层。
+
+### §119.2 数值核对
+
+脚本 `s126_num.py`，口径照 Lean 定义抄（实 `mixedMove` 两支穷尽、见证 `λ ≠ 0`；复 `cmove` 同式为 `z ≠ 0`；标签 = `(supp, ±bc)`，`supp` 按两零/单零/两非零四支）：
+
+| 载体 | 点数 | 轨道 | 标签 | 等式 | 同标签跨轨 |
+|---|---|---|---|---|---|
+| 实 `{-1,0,1}²`（Lean `gridSetoid` 的载体） | 9 | 4 | 4 | ✅ | 0 |
+| 实 `{-2..2}²`（§118 对照） | 25 | 6 | 6 | ✅ | 0 |
+| 复 `{0,1,1i}²` | 9 | 5 | 5 | ✅ | 0 |
+| 复 `{0,1,1i,-1,-1i}²` | 25 | 5 | 5 | ✅ | 0 |
+
+实 3×3 得 4 而非 §116 的 6，是载体从 5×5 缩到 `{-1,0,1}²` 后两非零象限只剩 `bc = ±1` 两类所致；复 3×3 与复 5×5 同为 5，是 `cmove` 的负支把 `bc` 与 `−bc` 并轨后只剩 `{1,−1}`、`{i,−i}` 两类的同一原因。四行「等式」全部成立、跨轨标签全 0，与 §117／§118 的完全不变量结论一致。
+
+### §119.3 定义与主干
+
+`FiniteOrbitCount.lean`（159 行 / 6481 字符 / 8 定理 / 6 定义 / 0 sorry / LF）。
+
+有限性两件（Lean 无内置，均自建）：
+
+```
+noncomputable instance instFintypeQuotient {α : Type*} [Fintype α] (s : Setoid α) :
+    Fintype (Quotient s) :=
+  letI : DecidableEq (Quotient s) := Classical.decEq _
+  Fintype.ofSurjective (Quotient.mk s) (fun q => Quotient.exists_rep q)
+
+noncomputable instance instFintypeRange {α β : Type*} [Fintype α] (f : α → β) :
+    Fintype {y : β // ∃ a : α, f a = y} := ...
+```
+
+值域两向（`subToCoe` 走 `Finset.mem_image.mpr`，`coeToSub` 走 `.mp`），合成 `rangeCoeEquivFn : {y // ∃ a, f a = y} ≃ ↥(univ.image f)`，`left_inv`/`right_inv` 都是 `Subtype.ext rfl`（证明项由证明无关性抹平）。
+
+★★ 主定理：
+
+```
+theorem quotient_card_eq_image [Fintype α] [DecidableEq β] (s : Setoid α) (f : α → β)
+    (hres : ∀ a b, s a b → f a = f b) (hinj : ∀ a b, f a = f b → s a b) :
+    Fintype.card (Quotient s) = (Finset.univ.image f).card
+```
+
+证明两步：`h1` 走 §118 的 `quotRangeEquiv` + `Fintype.card_congr`（商 ↔ 值域子类型），`h2` 走 `rangeCoeEquivFn` + `Fintype.card_coe`（值域子类型 ↔ 值域 `Finset`）。
+
+网格实例：`cell (i : Fin 3) : ℝ := (i : ℕ) - 1`、`ptR g := (cell g.1, cell g.2)`、`gridSetoid`（`mixedMove` 拉回，`iseqv` 三件直接调 `mixedMove_refl/symm/trans`）、`gridTag g := tagR (ptR g)`；`gridTag_complete : IsComplete gridSetoid gridTag` 一行（`fun _ _ => move_iff_tagR`）；`grid_card` 由 `complete_iff` 取 `hres`/`hinj` 后交主定理。`finite_count_verdict` 六合取收口（商↔值域等势、计数等式的一般形式、网格 `IsComplete`、网格计数等式、网格值域↔`Finset` 等势、网格上 `↔` 形态）。
+
+### §119.4 判据
+
+- **成立方向**：`f` 完全（`IsComplete s f`，即 §118 的 `∀ a b, s a b ↔ f a = f b`）⇒ `card(Quot s) = |image f|`。这是「完全不变量把轨道计数变成标签计数」的定量版。
+- **不成立方向**：单有 `card(Quot s) = |image f|` 推不出 `f` 完全。反例随手可得——常数 `f` 在非空商上给 `0 = 0` 型恒等以外的假平衡（`card = 1`、`|image| = 1`）而完全不变量要求的单射性不成立。故本定理是**单向**的，与 §118 的双向 `IsComplete` 不可互相替换；把它当「计数即完备」会是新的口径错误。
+- 若 `α` 非有限，`Fintype` 前提消失，结论回到 `Nat.card` 的 0=0 退化（§118.5-3），本批次**没有**处理无穷载体上的基数算术。
+
+### §119.5 判决
+
+1. 「轨道数 = 标签数」在有限载体上是**一条等式定理**（`quotient_card_eq_image`），不再是数值影子。§116／§117／§118 里出现的 6 = 6、5 = 5 都是它的实例影子，而那些具体数值本身仍由载体决定。
+2. 有限性障碍的根源是 Lean 缺 `Fintype (Quotient s)` 实例，本模块补上；此后任何「商上计数」问题都不必再手搓 `Fintype.ofSurjective`。
+3. `Fin 3 × Fin 3` 上的 `gridSetoid`/`gridTag` 是**真实拉回实例**而非玩具：它把 §117 的 `move_iff_tagR` 用在具体点上，并给出该实例的计数等式；其实测值 4（`{-1,0,1}²` 上）由数值侧独立复算一致。
+4. 本批不触碰 §118 的其余遗留（不变量分类、标号类数公式、`[Field K]` 泛化、`m+n` 分块）。
+
+### §119.6 机检与踩坑
+
+四次失败，全部在「类型类实例」这一层：
+
+- `instFintypeQuotient` 的 `Fintype.ofSurjective` 需要 `[DecidableEq (Quotient s)]`，直接写会 `synthInstanceFailed`；须在体内 `letI : DecidableEq (Quotient s) := Classical.decEq _`。`instFintypeRange` 对子类型同理。
+- `Finset.univ.image f` 需要 `[DecidableEq β]`，因此 `subToCoe`/`coeToSub`/`rangeCoeEquiv`/`quotient_card_eq_image` 全部要把 `[DecidableEq β]` 写进签名；漏写则在 `Finset.univ` 处报 `Fintype α` 缺失（报错位置指向 `univ` 而不是 `image`，容易误判）。
+- 首版用了文件级 `attribute [local instance] Classical.decEq`，想省掉 `[DecidableEq β]`；结果 `grid_card` 的目标里 `Finset.image` 走了 `instDecidableEqProd`，而定理给出的 RHS 走 `Classical.decEq`，两者不是 defeq，`exact` 报 Type mismatch（`Fintype.card ... = ...` 两侧 `Finset` 的实例参数不同）。正解是**不**用文件级 local instance，把 `[DecidableEq β]` 显式列进签名，并在网格侧声明单一实例 `instDecEqTagR : DecidableEq (Finset (Fin 2) × Quotient signSetoid)`。
+- `Nonempty ({…} ≃ ↥…)` 里直接塞 `Equiv` 结构字面量报 `unexpected identifier; expected '}'`（`⟨{ toFun := …, invFun := …, left_inv := …, right_inv := … }⟩` 被当成单字段匿名构造）。正解：先造具名 def `rangeCoeEquivFn`（结构字面量给 `where` 语法），再 `⟨rangeCoeEquivFn f⟩`。
+- `gridTag` 依赖 `noncomputable` 的 `tagR`，`def` 报 `dependsOnNoncomputable`；须 `noncomputable def`。
+
+记录：单文件 `lake env lean` 0 输出；单模块 `3176 jobs`；全库 **`4019 jobs`** / 0 error / **10 warning**（全部历史模块，位置与 §118 相同：`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170）。库根 324 行（LF 324，`import` 303 条），模块 496（顶层 487 + `SpectralBundle/` 9），`src` 递归 `.lean` 506。
+
+### §119.7 遗留
+
+1. **数值升格未闭合**：`grid_card` 给的是等式，不是「= 4」。要真的算出 4，需要让 `Fintype.card (Quotient gridSetoid)` 可求值（`native_decide` 或给 `gridSetoid` 的可判定性 + `Finset` 枚举），本批未做；4/6/5 仍是数值侧结论。
+2. **§119.4 的单向性**须并入后续所有引用：不得由计数相等反推 `IsComplete`。
+3. **标号类数公式**（§114.7-1）仍未给出——本批只把「轨道数 = 标签数」变成定理，没给标签空间的计数公式。
+4. `[Field K]` 泛化、一般 `m+n` 分块、`d` 内生推导三者仍空。
+5. 两侧（实 `tagR` / 复 `tagC`）的判词在本批只实例化了实侧网格；复侧 `gridSetoidC`/`gridTagC` 实例未建（数值侧已核对 5 = 5）。
+6. `Nat.card` 与 `Fintype.card` 的桥（`Fintype.card = Nat.card` 在有限情形）未显式引用，正文只按需展开。
