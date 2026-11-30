@@ -9245,3 +9245,82 @@ theorem support_dichotomy_both :
 2. **`[Field K]` 泛化**：`supp` 的定义只用到「是否为零」，可望一般化到任意 `MulZeroClass`；但 `move` 需要除法，须先立「可除」结构，本批未做。
 3. **5 点复网格 Lean 实例**未建（本批只做支撑层，不动网格）。
 4. **支撑层与标号层的合并叙述**：本批给了支撑层双侧，标号层双侧在 §120／§121 已给，但「支撑 ⊕ 标号 = 完全不变量」的两侧合并叙述仍分散在三节，未写成单一定理（§118 只到 `IsComplete` 的形式，未做过两侧并列的合取）。
+
+## §123 精确轨道基数：实 3×3 网格的 4 条轨道（第 174 批）
+
+### §123.1 为什么排这一条
+
+§119.7-1 登记的原话是「`grid_card`/`cgrid_card` 只给等式，没有数字」。此后 §120–§122 补的是
+「哪个标签完备」「哪一侧完备」，数字 4／5／6 始终只以数值脚本（`s126`–`s129`）出现，Lean 侧一次
+都没写出过 4 这个常数。也就是说：判据已经升到类型级、收束成完全不变量，但**计数本身仍是人手填的**。
+这一条把数字落成机检对象：既是基数定理，又是 `decide` 能复算的值。
+
+### §123.2 数值核对
+
+`{−1,0,1}²`（9 点）轨道 4；`{−2..2}²`（25 点）轨道 6；复侧 9 点／25 点均 5（§119、§121 已列）。
+本批机检的目标是 9 点实网格的 4。数值侧的四类分别是：原点 1 点、`b` 轴 2 点、`c` 轴 2 点、
+全支撑 4 点，合计 9；类大小 1/2/2/4，与 `exact_grid_card = 4` 相容。脚本无需重跑（本批不引入新数值常量），
+但类大小分布以 §119 的脚本输出为准。
+
+### §123.3 定义与主干
+
+- `repV : Fin 4 → Fin 3 × Fin 3` 用 `match i.val with | 0 => … | 1 => … | 2 => … | _ => …` 定义。
+  **不用**向量记法 `![…]`：`fin_cases` 给出的见证是 `Fin.mk k h`，其证明项与 `OfNat` 实例的证明项
+  只是命题相等、不是定义相等，`simp only [repV_zero]` 这些按字面匹配的引理会全部失效（§123.6）。
+- `supp_rep_zero/one/two/three`：四代表支撑 `∅`／`{1}`／`{0}`／`univ`。`norm_num [repV, ptR, cell, suppR]`
+  一步算穿——`cell` 是 `((i : ℕ) : ℝ) - 1`，`norm_num` 能把 `2 - 1 = 0` 判假从而选对分支。
+- `cls : Fin 3 × Fin 3 → Fin 4`：`if g.1 = 1 then (if g.2 = 1 then 0 else 1) else (if g.2 = 1 then 2 else 3)`。
+  纯指标函数，不查表、不取商、不引 `Quotient`——这就是「可求值」的来源。
+- `cls_spec`：九点穷举。每支先 `show gridSetoid (repV k) (a, b)`（`cls` 的归约交给 defeq），
+  再 `refine ⟨λ, by norm_num, Or.inl/Or.inr ⟨?_, ?_⟩⟩ <;> norm_num [repV, ptR, cell]`；
+  `λ` 只取 `1` 与 `−1`：实网格的非零支撑点都在 `λ = ±1` 上，这正是 §122 说的「非零区支撑全同」的另一面。
+- `rep_class_injective`：`Quotient.exact` → `gridSetoid` → `suppR_move` 得支撑相等 → 四点支撑两两不同 →
+  `decide` 判具体 `Finset` 不等。**支撑互异是单射的全部依据**，不需要碰 `±bc` 标号。
+- `rep_class_surjective`：`Quotient.inductionOn` + `point_rep`（= `⟨cls (a,b), cls_spec (a,b)⟩`）+ `Quotient.sound`。
+- `exact_grid_card`：`Fintype.card_le_of_injective`（下界）+ `Fintype.card_le_of_surjective`（上界）+ `omega`。
+
+### §123.4 判据
+
+三条并列：
+
+1. 基数定理：`Fintype.card (Quotient gridSetoid) = 4`；
+2. 可求值：`(Finset.univ.image cls).card = 4`，**由 `decide` 判定**（`cls` 可计算，`Fin 4` 的 `DecidableEq` 可计算）；
+3. 二者相等：`cls` 是轨道不变量（`cls_eq_of_move`），故 `orbit_card_eq_image_card`。
+
+第 2 条的意义不在于「又一个 4」，而在于：**标签计数可以交给内核算**，不需要人先在纸上分类。
+
+### §123.5 判决
+
+`4 = 3 + 1`：零区三型（§106 的 `2^d − 1`，`d = 2` 得 3，与 `q = 225` 无关的那条算术巧合无关）
+加非零区一分（§110／§122 的满支撑类）。这与 §122 的双侧判决逐项吻合：零区支撑完备（类数 = 轨道数 = 3），
+非零区支撑零分辨（支撑类恒 1，轨道数 1）——所以「零区三分 + 非零区一分」正是 4 的结构来源，
+而 §115 的区域分派（`supp` 完备区 = 零区、标号完备区 = 非零区）在这一数字分解上得到独立印证。
+
+### §123.6 机检与踩坑
+
+**向量记法坑（本批两轮失败的主因）**：首版用 `def repV : Fin 4 → Fin 3 × Fin 3 := ![(1,1),(1,2),(2,1),(2,2)]`
+配 `@[simp] repV_zero : repV 0 = …`（`rfl` 可证），单点用 `rw [repV_zero]` 正常，但一进 `fin_cases`
+就崩：目标里是 `repV ⟨0, ⋯⟩`，与 `repV 0` 的证明项不同，`simp only [repV_zero]` 匹配不上，
+`by decide` 直接报 "Reduction got stuck at `▸` (Eq.rec)"；换 `norm_num [repV, …]` 又会残留 `![…] 3`
+不归约。改成 `match i.val` 后全部消失——因为 `Fin.mk k h` 的 `.val` 是定义式可归约的，而 `Matrix.vecCons`
+的选择要按 `Fin` 构造子走 `Fin.cases`，在 simp 的匹配层不经由 `.val`。
+
+**`first | simp | norm_num` 是陷阱**：`simp` 常常「不失败但留目标」，`first` 会误选它而不再试 `norm_num`；
+`norm_num` 在某个矛盾支上也曾留下 `⊢ False` 却不报错，于是 `first` 直接提交了错误的支（本批出现过一次
+`case «1».«2».refine_2 ⊢ False`）。结论：分支点的选择不能用 `first` 试错，须显式写死 `λ` 与 `Or.inl/inr`。
+
+**`norm_num at hsupp` 比 `simp only at hsupp` 强**：把假设里的 `suppR (ptR (repV ⟨k,⋯⟩))` 直接算成
+具体 `Finset`，非对角支会变成 `∅ = {1}`，对角支变成 `∅ = ∅`；随后
+`all_goals first | rfl | exact absurd hsupp (by decide)` 一次收尾——`absurd` 的结论是多态的，
+所以「目标是 `0 = 1`」与「目标是 `0 = 0`」这两型能合在同一条 tactic 里。
+
+### §123.7 遗留
+
+1. 复侧 `{0,1,i}²` 的 5 未做同款基数定理。照抄本批骨架即可，但两处要加重：复侧两个满支撑类
+   （`bc = ±1` 与 `±i`）支撑相同，单射必须靠 `signSetoidC` 的类不等，得走
+   `Quotient.exact` + `congrArg Complex.re`（§120 的 `not_signRelC_one_I` 是现成组件）。
+2. 25 点网格（实 6／复 5）需把代表数升到 6/5，并处理 `±2` 与 `±2i` 的标号，工作量约本批 1.5 倍。
+3. `[Field K]` 泛化仍未做：`supp` 只需 `MulZeroClass`，`move` 需除法结构，须另立一个 `DivZero` 型结构。
+4. 「支撑 ⊕ 标号 = 完全不变量」的**两侧合并单一定理**仍分散在 §116／§117／§118 三节，未收成一条。
+5. `cls` 只对 `Fin 3 × Fin 3` 成立，尚未参数化为 `Fin n × Fin n`；参数化后 §106 的 `2^d − 1` 才能与本批的
+   基数定理合成一个通式（届时「4 = 3 + 1」升级为「`card = (2^d − 1) + k`」）。
