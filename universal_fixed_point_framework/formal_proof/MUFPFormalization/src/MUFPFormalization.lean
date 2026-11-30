@@ -315,3 +315,4 @@ import MUFPFormalization.SupportOrbitInvariantAudit
 import MUFPFormalization.RealSupportOrbitAudit
 import MUFPFormalization.UniformSupportAudit
 import MUFPFormalization.SupportOrbitSeparationAudit
+import MUFPFormalization.ComplexSupportOrbitSeparation
