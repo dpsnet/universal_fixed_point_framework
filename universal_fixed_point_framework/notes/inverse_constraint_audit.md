@@ -9421,3 +9421,58 @@ theorem support_dichotomy_both :
 4. `[Field K]` 泛化仍未做（`supp` 只需 `MulZeroClass`，`move` 需除法结构）。
 5. 「支撑 ⊕ 标号 = 完全不变量」的两侧合并单一定理仍分散在 §116／§117／§118。
 6. `ccls`／`cls` 仍未参数化为 `Fin n × Fin n`，故 §106 的 `2^d − 1` 与本批的 `3 + k` 尚未合成通式。
+
+## §125 复网格：索引类函数 ≡ 结构标签（第 176 批）
+
+### 125.1 为什么排这一条
+
+§124.7 遗留第 1 项原文是「复侧 `signSetoidC` 与 `ccls` 的关系未写成定理；本批只用 `±bc`，§120 的 `not_signRelC_one_I` 至今未用上」。这条遗留的实质是：§124 给出的 `ccls : Fin 3 × Fin 3 → Fin 5` 是**纯下标**分类器——它靠 `g.1.val`／`g.2.val` 的相等与不等来分档，第三分支甚至用「两下标相等」代替「`bc ∈ {±1}`」。这在 `{0,1,i}²` 上凑巧成立（`1·1 = 1`、`i·i = −1`），但它与 §116／§117 已经机检的**结构标签** `tagC = (suppC, signLabelC)` 之间没有任何定理连接。不补这条缝，§124 的「5」就只是一个下标表的性质，而不是「支撑 ⊕ 符号」这个判据的性质。
+
+本批把这条缝补成双向等价，顺带把「下标巧合」换成**去存在量词的结构判据**，从而让 25 点网格不必再依赖下标。
+
+### 125.2 定义与主干
+
+新模块 `GridClassTagAgreement.lean`（113 行 / 4374 字符 / 8 定理 / 0 定义 / 0 sorry），零新定义，全部结论都是已有机件的组合：
+
+1. `ccls_iff_move`：`ccls a = ccls b ↔ cGridSetoid a b`。← 方向是 §124 的 `ccls_eq_of_move`；→ 方向用 §124 的 `ccls_spec`（每个点与其代表同类）加 `cGridSetoid` 的对称与传递：`ccls a = ccls b` 把两个代表粘成同一点，于是 `a ~ rep ~ b`。这条定理把「分类器」与「轨道关系」接成等价，是 §124 `rep_class_injective`／`rep_class_surjective` 之外第三种刻画。
+2. `ccls_rep`：`ccls (crepV k) = k`。证明注意点：§124 `rep_class_injective` 的论域是 `fun i => ⟦crepV i⟧`（商类），不是 `ccls`；须先 `Quotient.sound (ccls_spec (crepV k))` 把 setoid 关系转成商相等，再喂给 `rep_class_injective`。
+3. `ccls_iff_supp_prod`：`ccls a = ccls b ↔ suppC (cgrid a) = suppC (cgrid b) ∧ (b'c' = bc ∨ b'c' = −(bc))`。由 1 接 §107 的 `suppC_move`（支撑是轨道不变量）与 §113 的 `cmove_iff_prod_supp`（等支撑下同轨 ⟺ `b'c' = ±bc`）。**这是本批的方法论要点**：判据从「存在 `z ≠ 0`」降为「两个可计算的等式（支撑的 `Finset` 相等 + 一个复数等式至多差号）」。
+4. `ccls_iff_tag`／`ccls_iff_tagC`：类相等 ⟺ `cgridTag` 相等 ⟺ `tagC (cgrid ·)` 相等。前者是 1 接 §121 的 `cgridTag_complete`（即 §117 `move_iff_tagC` 的网格拉回），后者只是 `cgridTag` 的定义体本身就是 `tagC ∘ cgrid`，故 `rfl` 收尾。
+5. `cgridTag_card`：`(univ.image cgridTag).card = 5`。不走内核：§121 `cgrid_card` 说「轨道数 = 标签像基数」，§124 `exact_cgrid_card` 说「轨道数 = 5」，两条一接即得。上一批 §124 的 `cimage_card` 是用 `decide` 直接判 `ccls` 的像，本批给出的是**标签侧**的同一个 5，两条路径互不依赖。
+6. `label_insufficient`：`signLabelC (cgrid (1,0)) = signLabelC (cgrid (0,1))` 而 `ccls (1,0) ≠ ccls (0,1)`。两个点的 `bc` 都是 `0`，标号都是 `⟦0⟧`，但支撑是 `{1}` 与 `{0}`。这条与 §122 的双侧支撑二分同源，用反例把「单靠符号不够、支撑不可省」固定在复网格上。
+
+### 125.3 判据
+
+结构判据（可直接算，无量词）：
+
+```
+ccls a = ccls b  ⟺  suppC (cgrid a) = suppC (cgrid b)
+                     ∧ ( (cgrid b).1 * (cgrid b).2 = (cgrid a).1 * (cgrid a).2
+                         ∨ (cgrid b).1 * (cgrid b).2 = -((cgrid a).1 * (cgrid a).2) )
+```
+
+标签判据（商层）：`ccls a = ccls b ⟺ tagC (cgrid a) = tagC (cgrid b)`。两条判据在 `{0,1,i}²` 上都与「5 类」逐点相容，且后者就是 §116 意义下「支撑 ⊕ 标号 = 完全不变量」在复网格上的实例。
+
+### 125.4 判决
+
+复侧的索引分类器 `ccls` 在 `{0,1,i}²` 上是 **(supp, ±bc) 的可计算代理**：它分出的 5 类，与结构标签分出的 5 类**是同一个划分**（双向等价，不是单侧包含）。因此 §124 的「5」有两种互不依赖的机检支撑——下标侧（`ccls` + `decide`）与结构侧（`cgrid_card` ∘ `exact_cgrid_card`）。
+
+同时，`ccls` 的「下标相等」写法被明确降级为**书写偶然**：`ccls_iff_supp_prod` 给出不依赖下标的替代判据，25 点网格只要给出 `(supp, ±bc)` 的显式分类表即可，不必再找一个「凭下标凑巧对」的 `ccls`。
+
+### 125.5 机检
+
+单文件 `lake env lean` 0 输出；单模块 `3180 jobs`（+1）；全库 **4025 jobs / 0 error / 10 warning**（历史 10 条位置不变，本批零新增 warning）；库根 `332` 行 / `309` imports（末行 `import MUFPFormalization.GridClassTagAgreement`）；模块 `511`（顶层 `502` + `SpectralBundle/` 9）；`src` 递归 `512`。
+
+### 125.6 踩坑
+
+- 本 toolchain 不认 `linter.unusedTactic`、`linter.unreachableTactic`、`linter.style.haveILetI`、`linter.style.longLine` 四个选项，写成 `set_option` 会让文件直接报 `Unknown option` 而不是警告；只保留 `unusedSimpArgs`／`unusedSectionVars`／`unusedVariables`／`unnecessarySimpa`。
+- 忘写 `import MUFPFormalization.ComplexExactOrbitCardinality` 时，报错形态是「unknown namespace `MUFPF.ComplexGridCounting`」加「`ccls` 未知、`autoImplicit` 把未知标识符当隐式变量」，容易被误读成命名空间拼错——先查 import 再查名字。
+- `rep_class_injective` 的论域是商类（`fun i => ⟦crepV i⟧`），不是 `ccls`；直接把 `ccls … = ccls …` 喂进去会报 application type mismatch，须 `Quotient.sound` 转换。
+- `decide` 不能判 `tagC`／`cgridTag` 的相等：§121 的 `instDecEqTagC` 是 `Classical.decEq`，归约卡在 `Classical.choice`；本批因此把标签计数改走 `cgrid_card ∘ exact_cgrid_card`，绕开内核的经典选择。
+
+### 125.7 遗留
+
+1. `label_insufficient` 只给反例，没有给「标号类数 3 vs 轨道数 5」的**计数定理**；补法需要把 `Quotient signSetoidC` 在网格上的像也算一遍（可用同一条 `cgrid_card` 手法）。
+2. 25 点网格（实 6／复 5）仍未做；`ccls_iff_supp_prod` 已把「下标」这一障碍移除，但 25 点的 `(supp, ±bc)` 分类表须逐点算（`bc` 取值 `{0, ±1, ±i, ±2}` 一类的两端值要单独处理）。
+3. `[Field K]` 泛化、两侧合并单一定理、`Fin n × Fin n` 参数化仍开（与 §124.7 同）。
+4. §120 的 `not_signRelC_one_I` 本批仍未调用（本批的「符号不足」用的是 `bc = 0` 反例，不涉及 `1` 与 `I` 的不可分）；若要写「复侧标号类 ⟂ 模长类」，才用得上它。
