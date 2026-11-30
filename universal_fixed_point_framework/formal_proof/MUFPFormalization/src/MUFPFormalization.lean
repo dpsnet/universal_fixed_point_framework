@@ -292,3 +292,4 @@ import MUFPFormalization.MixedDiscMonotoneAudit
 import MUFPFormalization.MixedThresholdLocalizeAudit
 import MUFPFormalization.MixedSecondOrderAudit
 import MUFPFormalization.MixedVertexInflectionAudit
+import MUFPFormalization.MixedInflectionSlopeAudit
