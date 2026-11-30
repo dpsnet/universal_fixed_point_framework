@@ -9520,3 +9520,52 @@ ccls a = ccls b  ⟺  suppC (cgrid a) = suppC (cgrid b)
 2. 25 点网格（实 6／复 5）仍未做；本批与 §125 已把工具备齐（结构判据 + 标号覆盖手法），剩 `(supp, ±bc)` 逐点分类表。
 3. `[Field K]` 泛化、两侧合并单一定理、`Fin n × Fin n` 参数化仍开。
 4. 实侧的标号-轨道对照（§120 已给实侧标号类 4 = 绝对值类 4）尚未与实侧轨道数 6 写成同一张纤维表。
+
+## §127 标号纤维表：像基数 3／2 与零标号纤维三轨（第 178 批）
+
+### 127.1 为什么排这一条
+
+§126.7 遗留第 1 项：标号侧只有「覆盖 + 三值互异 + 纤维分布」三条，**像基数**本身没写成基数等式；第 4 项：实侧标号（§120 的 4 类 = 绝对值类 4）与实侧轨道数（§123 的 4）从来没并到同一张表里。这一批把两侧的「标号数 vs 轨道数」并排固定，一处收掉两条遗留。
+
+### 127.2 定义与主干
+
+新模块 `LabelFiberTable.lean`（280 行 / 11207 字符 / 16 定理 / 0 定义 / 0 sorry），零新定义、零新数值常量：
+
+1. `image_labelR_eq`：实网格 `{−1,0,1}²` 上 `signLabel ∘ ptR` 的像是 `{⟦0⟧, ⟦1⟧}`。逐点归约靠 `cell_mem`（`cell i ∈ {−1,0,1}`）+ 三条乘积引理 `signLabel_eq_zero_of_prod`／`_one_of_prod`／`_one_of_prod_neg`（后者用 `±` 把 `−1` 认成 `1`）。
+2. `image_labelR_card`：`card = 2`（`Finset.card_pair` + 商形式不等式 `quot_zero_ne_one`）。
+3. `image_labelC_eq`／`image_labelC_card`：复侧像是 `{⟦0⟧, ⟦1⟧, ⟦i⟧}`、`card = 3`，右向由 `crepV 0/3/4` 三条代表直接给出，卡数靠 §126 的三条互异引理。
+4. `label_rep_zero_iff_low (k : Fin 5)`：代表点标号为零 $\iff k \in \{0,1,2\}$；`k = 3`／`k = 4` 两支用 §126 `label_rep_three`／`label_rep_four` 把假设化成 `⟦1⟧ = ⟦0⟧`、`⟦i⟧ = ⟦0⟧` 再反驳。
+5. `labelC_zero_iff_low (g : Fin 3 × Fin 3)`：一般点标号为零 $\iff$ `ccls g ∈ {0,1,2}`，用 `label_is_class_function` + `ccls_rep` 把一般点搬到代表点上，再交给上一条。
+6. `labelC_nonzero_class`／`labelR_nonzero_move`：非零点标号相同 ⟹ 同轨（复走 `tagC_inj`、实走 `tagR_inj`，两侧都先用 `supp*_univ_of_ne` 把支撑钉成 `univ`）。
+7. `label_fiber_table_verdict`：七合取（3／2／5／4／零纤维／复非零单轨／实非零单轨）。
+
+### 127.3 判据
+
+两侧都只有**一个**非单点纤维，且它恰是零纤维：
+- 实侧：标号 2 个、轨道 4 条，`⟦0⟧` 纤维含 3 条零型轨道（原点／`b` 轴／`c` 轴），`⟦1⟧` 纤维 1 条 —— $2 = 1 + 1$，$4 = 3 + 1$；
+- 复侧：标号 3 个、轨道 5 条，`⟦0⟧` 纤维 3 条，`⟦1⟧` 与 `⟦i⟧` 各 1 条 —— $3 = 1+1+1$，$5 = 3+1+1$。
+
+于是 `轨道数 − 标号数 = 2` 在两侧同时成立（`4−2`、`5−3`）。
+
+### 127.4 判决
+
+差值 2 与网格大小无关（实 9 点、复 9 点，两侧差数相同；§121／§124 已固定 25 点网格上也是 2 —— 实 6 轨／复 5 轨对同样两个标号数），它是 §122 双侧支撑二分的直接投影：`bc = 0` 时标号只剩一个 `⟦0⟧`，而支撑仍能分辨「哪一侧为零」，故零区三型在标号层必然坍缩成一条。换句话说，**标号不是「差一点的完全不变量」，而是「完全不变量去掉支撑分量的第一坐标」**；这个说法在两侧都成了定理，不需要再借数值脚本。
+
+### 127.5 机检
+
+单文件 `lake env lean` 0 输出；单模块 `3184 jobs`（+3）；全库 **4027 jobs / 0 error / 10 warning**（历史位置不变，零新增）；库根 `335` 行 / `311` imports（末行 `import MUFPFormalization.LabelFiberTable`）；模块 `513`（顶层 `504` + `SpectralBundle/` 9）；`src` 递归 `514`。
+
+### 127.6 踩坑
+
+- `Finset.card_insert_of_notMem` 存在（旧名 `card_insert_of_not_mem` 已废）；`Finset.card_pair` 要的是**商形式**不等式 `⟦0⟧ ≠ ⟦1⟧`，直接喂 `¬ signRel 0 1` 会报类型不匹配。
+- `first | exact Or.inl (… (by norm_num)) | …` 在「数值断言为假」的分支上不是 tactic 失败而是**未清子目标错误**，`first` 无法回退，于是九个点里凡乘积非零的四支全部报 `unsolved goals ⊢ False`。改为 `rcases cell_mem a <;> rcases cell_mem b` 显式九支、每支自己写对目标常数，才不会再触发错误。
+- `fin_cases k` 后 `dsimp only` 只清**目标**里的 beta-redex，假设里的 `(fun i => i) ⟨3, ⋯⟩` 仍在；须 `dsimp only at h ⊢`。
+- `Fin` 的 `OfNat` 形式（`(3 : Fin 5)`）与 `fin_cases` 给出的 `⟨3, ⋯⟩` 只**定义相等**、不**语法相等**，`rw [label_rep_three] at h` 匹配不上；须先 `change … (crepV 3) … at h` 把假设改写成 `OfNat` 形式再 `rw`。
+- 新加两个 `DecidableEq (Quotient signSetoid)`／`(Quotient signSetoidC)` 实例（`Classical.decEq`），专供 `Finset.image`；不加则 `Finset.univ.image` 的语句在陈述处就无法精化。
+
+### 127.7 遗留
+
+1. 25 点网格（实 6／复 5）仍未在 Lean 里做；本批与 §125 已把两侧所需工具全部备齐（结构判据 `ccls_iff_supp_prod`、标号覆盖、像基数沙袋法），剩 `(supp, ±bc)` 逐点分类表与 `Fin 5` 网格定义。
+2. `[Field K]` 泛化、两侧合并单一定理、`Fin n × Fin n` 参数化仍开。
+3. 「标号 = 完全不变量去掉支撑第一坐标」目前只是**判决级**表述（两侧各自成立），尚未写成一条统一的投影定理（需要标签空间的纤维积语言）。
+4. §120 的 `normSq_not_complete` 与 §127 的「标号差一个支撑分量」尚未并列写成同一条判词（前者说模长**错**、后者说标号**粗**，两者错法不同）。
