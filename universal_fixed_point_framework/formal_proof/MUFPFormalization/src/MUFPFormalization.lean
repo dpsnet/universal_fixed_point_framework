@@ -322,3 +322,4 @@ import MUFPFormalization.SignLabelQuotient
 import MUFPFormalization.LabelAxisDuality
 import MUFPFormalization.TagExactnessAudit
 import MUFPFormalization.OrbitTagEquiv
+import MUFPFormalization.CompleteInvariantUniqueness

@@ -8841,3 +8841,86 @@ cmove p q      ⟺  tagC p = tagC q        (复)
 4. `d` 内生未推；`[Field K]` 泛化未做；一般 `m+n` 分块未推；
 5. 两侧判词仍未并排改写正文（判据已并排，判词段落仍是分开叙述）；
 6. `tagR`／`tagC` 与 §105 `kindOfC` 的分派骨架关系仍未写进正文。
+
+
+## §118 完全不变量的一般判据与唯一性（第 169 批）
+
+### §118.1 为什么排这一条
+
+§114–§117 的链一路只在「`(supp, 标号)` 这一对具体映射」上做，结论是「这个映射恰好是轨道商」。
+但理论上真正该问的是：**这类映射有没有选择余地**？若换一个不变量（比如把 `±bc` 改成 `|bc|`），
+它是否也能当判据、值域是否与前者等势？本批把「完全不变量」抽成一般谓词并证明唯一性，
+于是 §117 的 `(supp, 标号)` 从「一种构造」升为「这一类构造的唯一形状（在同构意义下）」。
+
+### §118.2 数值核对
+
+脚本 `s125_num.py`（同 `§117` 口径：穷尽候选见证校验定义；复侧 ± 类、模长类分别计算）：
+
+| 网格 | 点对 | `(supp, ±bc)` 违例 | `(supp, |bc|)` 违例 | `±bc` 类数 | `|bc|` 类数 |
+|---|---|---|---|---|---|
+| 实 5×5 | 625 | **0** | **0** | 6 | 6 |
+| 复 5×5 | 625 | **0** | **128** | 5 | 4 |
+
+关键读数：**实侧 `(supp, |bc|)` 也是完全不变量**（两个不同的完全不变量，值域都 6 类 ⇒ 等势，
+唯一性的算术影子成立）；**复侧 `(supp, |bc|)` 不合格**——它把 `bc = 1` 与 `bc = i` 并成一类
+（两者模长同为 1，但 `cmove` 只能把 `bc` 送到 `±bc`，到不了 `i·bc`），128 对伪同轨。
+故复侧的完全性**必须**保留 ± 这一位，不能退成模长：唯一性定理在此处是紧的。
+
+首批反例：`((1,1),(1,1i))`、`((1,1),(1,-1i))`、`((1,1),(-1,1i))`。
+
+### §118.3 定义与主干
+
+- `IsComplete s f`（`def`）：`∀ a b, s a b ↔ f a = f b`；
+- `complete_iff`：`IsComplete s f ↔ (在类上恒定) ∧ (把类分开)`；
+- `quotToRange`（`noncomputable def`）：商 → `{y // ∃ a, f a = y}`（第二分量由 `Quot.ind` 给见证）；
+- `quotToRange_injective`：`congrArg Subtype.val` + `Quot.ind` 两次 + `Quot.sound`；
+- `quotToRange_surjective`：`rintro ⟨y, a, ha⟩`，取 `mk a`，`Subtype.ext` 后喂 `ha`；
+- `quotRangeEquiv`：`Equiv.ofBijective`；
+- `quot_range_card`：`Nat.card_congr`；
+- ★★ `complete_invariant_unique`：`(quotRangeEquiv f).symm.trans (quotRangeEquiv g)`；
+- `quot_range_card_finite_note`：`Nat.card` 在无穷载体退化为 `0`，在有限载体即真计数（本批如实标注）；
+- `tagR_complete`／`tagC_complete`：`fun _ _ => move_iff_tagR`（§117 直接实例化）；
+- `tagR_quot_range_card`／`tagC_quot_range_card`；
+- `complete_invariant_verdict`：七合取。
+
+### §118.4 判据
+
+**一般判据**：`f` 是 `s` 的完全不变量 ⟺ 它在每个 `s`-类上取常值、且在不同类上取不同值。
+
+**唯一性**：任意两个完全不变量 `f : α → β`、`g : α → γ` 满足
+`{y // ∃ a, f a = y} ≃ {z // ∃ a, g a = z}`——值域等势。
+
+**实例**：`IsComplete orbitSetoidR tagR`、`IsComplete orbitSetoidC tagC`。
+
+### §118.5 判决
+
+1. §117 的判据不是「一个碰巧好用的口径」，而是完全不变量这一类的代表元；换任何一个完全性等价的
+   不变量，其值域必与标签值域等势（数值：实侧 6=6）。
+2. 复侧「把 ± 退成模长」直接在数值层证伪（128 对伪同轨、类数 5→4）：模长只是**不变量**不是
+   **完全不变量**，故判据的 ± 位不可省。这给 §113「sign 支 = c 反号」与 §114「商 ±」一个反向支撑。
+3. `Nat.card` 口径的基数等式在连续载体上退化为 `0 = 0`（已在 `quot_range_card_finite_note` 中明写），
+   真正的有限计数仍需 `Fintype` 工具链（§116.7-2 / §117.7-1 顺延，未闭合）。
+4. `B = 15` 四道门不变；本批零新数值常量。
+
+### §118.6 机检与踩坑
+
+- `CompleteInvariantUniqueness.lean`：**163 行 / 6636 字符 / 11 定理 / 3 定义 / 0 sorry**（LF）；
+- 单文件 `lake env lean` 0 输出（**一次通过**，本批未踩编译坑）；单模块 `3175 jobs`；
+- 全库 `4018 jobs` / **0 error** / **10 warning**（新模块 0 命中）；
+- 库根 **326 行（LF 325）／`ROOT_IMPORTS = 302`**，末行 `CompleteInvariantUniqueness`；
+- 模块 **504**（顶层 495 + `SpectralBundle/` 9；`src` 递归 `.lean` **505**）；
+- 笔记 §0–§118。
+
+本批**唯一**的坑在数值侧：第一版把复侧不变量一律写成「相位归一」，与 §117 同源的错法
+（已在该批登记为第 4 次）。本批直接按定义写 ± 类与模长两类，违例与类数才说得通。
+
+### §118.7 遗留
+
+1. **有限计数未闭合**（§116.7-2／§117.7-1 顺延）：`Fintype` 口径「轨道数 = 标签数」需
+   `Fintype (Quotient s)` 实例（实测 Lean 无内置实例，`inferInstance` 失败），须用
+   `Fintype.ofSurjective (Quotient.mk s)` + `Classical.decEq` 自建，再用 `Fintype.card_congr`；
+2. **完全不变量的分类未做**：本批只证「值域等势」，未刻画「所有完全不变量在何种商意义下同一」
+   （`range` 等势不是同构的充分刻画）；
+3. §114.7-1（标号类数公式）仍未给：`s125` 的「类数 6/5」是网格影子，不是定理；
+4. `d` 内生未推；`[Field K]` 泛化未做；一般 `m+n` 分块未推；
+5. 两侧判词仍未并排改写正文；`tagR`／`tagC` 与 §105 `kindOfC` 的分派骨架关系仍未写进正文。
