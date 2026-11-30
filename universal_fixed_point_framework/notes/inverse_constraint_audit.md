@@ -7956,3 +7956,106 @@ noncomputable def suppC (p : ℂ × ℂ) : Finset (Fin 2) :=
 6. **代表集与商两种口径未并排改写**：同 §105.7-5。
 7. **上层判决不变**：`B = 15` 四道门、§93／§94 否定结论、「读数非零」判据的最终形态仍待用户裁决；本批不构成对未决问题①的新证据。
 8. **本条闭合登记**：§100.7-3／§102.7-4／§105.7-2 三条同一点闭合到「维数 → 计数」层（余 `d` 内生一项，见第 3 条）。
+
+## §107 支撑集是轨道不变量 + 三型与三支撑的显式等价（第 158 批）
+
+### §107.1 为什么排这一条
+
+§106 留下两条：支撑对移动关系是否不变（§106.7-4）、`kindToSupp` 只给了满射加等基数得到的 `Nonempty (≃)`（§106.7-1）。这两条不补，「支撑集」就只是**分类函数**，不是**不变量**——分类函数可以在同一轨道上乱跳，而不变量不会。
+
+本批要证两件事：
+
+1. `cmove`（复载体上的 `b' = ±z·b ∧ c' = c/z`，`z ≠ 0`）保支撑：支撑是**轨道不变量**；
+2. 三型与三支撑之间存在**显式**双向等价（两个方向都给映射，两条 round trip 都机检）。
+
+顺带把「支撑是坐标零性的逐位编码」写成成员资格引理，使「支撑相等 ⟺ 零性图样相同」成为可用的判据（对**非零点也成立**）。
+
+### §107.2 数值核对
+
+`s114_num.py`（精确有理数复数对，`5×5` 整点网格 `re, im ∈ [−2,2]`，`z` 取 10 个非零高斯整数 `{1, −1, i, −i, 1+i, 1−i, −1+i, 2+i, 1+2i, 3−2i}`，两支符号）：
+
+| 项目 | 值 |
+|---|---|
+| 网格点数 | 25 |
+| `z` 个数 | 10 |
+| 受检点对（含 `±` 两支） | 500 |
+| 支撑违例 | **0** |
+| `b` 侧成员资格违例 | 0 |
+| `c` 侧成员资格违例 | 0 |
+| 三型对应三支撑互不相同 | 是 |
+
+- `c' = c/z` 用 `c·conj(z)/|z|²` 精确计算，没有浮点，所以「`c ≠ 0 → c/z ≠ 0`」不是近似结论。
+- `500` 条全过，说明「支撑在 `cmove` 下不变」在整数子格上无例伪；这不是证明，只是与机检结论一致的抽样。
+
+### §107.3 定义与主干
+
+模块 `SupportOrbitInvariantAudit.lean`（namespace `MUFPF.SupportOrbitInvariantAudit`），`open` 了 §106 的 `suppC` 全套与 §103 的 `cmove`。
+
+**成员资格（逐位编码）**：`mem_suppC_zero`（`(0 : Fin 2) ∈ suppC p ↔ p.1 ≠ 0`）、`mem_suppC_one`（`↔ p.2 ≠ 0`）。两条都是「`unfold suppC` 后按 `b`、`c` 是否为零分四支、`simp [hb, hc]`」。两条都标 `@[simp]`——理由见 §107.6-2。
+
+**完全不变量**：`suppC_eq_iff`（★）：
+
+```
+suppC p = suppC q ↔ (p.1 ≠ 0 ↔ q.1 ≠ 0) ∧ (p.2 ≠ 0 ↔ q.2 ≠ 0)
+```
+
+正向用 `Finset.ext_iff.mp h 0` / `… 1` 拿到两条成员资格等价，再 `simpa` 换成零性等价；反向 `Finset.ext` + `fin_cases` + `simpa`。这条**对非零点也成立**，比 §106 只在零类上给的 `kindOfC_eq_of_supp_eq` 更宽——它说明支撑把「零性图样」压成 4 个值，且一一对应。
+
+**轨道不变量**：`suppC_move`（★★★）：`cmove p.1 p.2 q.1 q.2 → suppC p = suppC q`。结构是 `refine (suppC_eq_iff p q).mpr ⟨?_, ?_⟩`，然后对 `∃ z, z ≠ 0 ∧ (两支 ∨ 两支)` 分四支（`z`/`-z` 各两支），`b` 侧用 `mul_ne_zero`、`neg_eq_zero`、`mul_eq_zero`，`c` 侧用 `div_ne_zero`、`div_eq_zero_iff`。四条子证明的共同骨架是：**`z ≠ 0` 时「乘 `z`」「除以 `z`」都是零性的双射**。
+
+**三条互斥**（从 §106 的合取拆出，便于 `simp` 直接用）：`empty_ne_singleton_zero`、`empty_ne_singleton_one`、`singleton_zero_ne_singleton_one`。
+
+**投影值（`@[simp]`）**：`kindToSupp_origin_val`、`kindToSupp_bAxis_val`、`kindToSupp_cAxis_val`（三条都是 `rfl`——`kindToSupp` 按构造子 match，投影后就是三个字面值）。
+
+**逆映射**：`suppToKind`（`noncomputable def`，`if S.1 = ∅ then origin else if S.1 = {0} then bAxis else cAxis`）。用 `if` 链而不是 `match`，是因为这里要判的是**集合等于哪个字面值**，不是构造子。
+
+**两条 round trip**：
+- `suppToKind_kindToSupp`（★★★）：`cases k <;> simp [suppToKind, kindToSupp, 三条互斥]`；
+- `kindToSupp_suppToKind`（★★★）：`nonfull_supp_cases` 三分，每支 `rw [show S = ⟨字面值, 该支的 ≠ 证明⟩ from Subtype.ext h]` 再 `simp [suppToKind, kindToSupp, 必要互斥]`。
+
+**显式等价**：`kindSuppEquiv : ZeroKind ≃ {S // S ≠ univ}`（`toFun := kindToSupp`、`invFun := suppToKind`、`left_inv`/`right_inv` 即两条 round trip）。
+
+**verdict**（`support_orbit_verdict`，七合取）：两条成员资格 / `suppC_eq_iff` / `cmove` 保支撑 / 两条 round trip / 存在等价。
+
+### §107.4 判据
+
+本批闭合的判据是：
+
+1. **不变量性**必须对**关系本身**成立（`cmove` 的四支全覆盖），不是对代表成立；
+2. **等价必须双向显式**：两个方向都有可计算映射，两条 round trip 都机检——只有 `Nonempty` 不算；
+3. **完全性**必须能判非零点：支撑相等 ⟺ 零性图样相同（`suppC_eq_iff` 覆盖全空间，不只 `bc = 0`）；
+4. **成员资格逐位可查**：`0 ∈ suppC p ↔ b ≠ 0`、`1 ∈ suppC p ↔ c ≠ 0`——这两条使「支撑」不再是黑箱，而是两比特的编码。
+
+### §107.5 判决
+
+1. **支撑是型层面的轨道不变量，不是完整标号**。`cmove` 保支撑（§107.3），所以支撑在商上有定义；但支撑只有 4 个值（零类 3 个 + 非零 1 个），非零侧把 36 个复轨道压成 1 个——丢的正是 `±bc` 的符号与模。这与 §103／§104 的判决完全一致：**完整标号必须带 `bc` 的类**，支撑只能承担「哪几个坐标非零」这一层。
+2. **§106.7-1 闭合**：`kindSuppEquiv` 给了显式等价，两条 round trip 都过；`Nonempty` 的说法作废。
+3. **§106.7-4 闭合（复载体口径）**：`suppC_move` 对 `cmove` 四支全覆盖；实载体的 `mixedMove` 侧本批未做（见 §107.7-2）。
+4. **支撑把「型」与「坐标零性」彻底解耦**：`suppC_eq_iff` 说明支撑不是「型的别名」，而是「零性图样的编码」；型只是零性图样在 `d = 2` 上的三个非满值。这一点比 §106 的表述更硬——§106 是从零类点推型，本批是从**任意点**推零性。
+5. **`B = 15` 四道门不变**：本批不触碰零迹窗口、次数/三次项、`(bc)² ≤ 0.293556`、四根上界 `0.141747`；`d = 4 → 15` 仍只是算术巧合。
+
+### §107.6 机检与踩坑
+
+- 单文件 `lake env lean src\MUFPFormalization\SupportOrbitInvariantAudit.lean`：**0 输出**。
+- 单模块 `lake build MUFPFormalization.SupportOrbitInvariantAudit`：**`3164 jobs`**，0 error。
+- 全库 `lake build MUFPFormalization`：**`4007 jobs`** / 0 error / **10 warning**（新模块 0 命中；10 条仍在历史模块）。
+- 库根 `MUFPFormalization.lean`：**315 行（LF 314）/ 291 imports**，末行 `import MUFPFormalization.SupportOrbitInvariantAudit`。
+- 模块计数：**493**（顶层 484 + `SpectralBundle/` 9）；`src` 递归 `.lean` **494**（1 库根 + 493）。
+- 规模：**160 行 / 6459 字符 / 13 定理（含 3 条 `@[simp]`）/ 2 定义 / 0 sorry**，无 CRLF。
+- 踩坑：
+  1. **`rcases` 的括号位置**：`h : ∃ z : ℂ, z ≠ 0 ∧ ((A ∧ B) ∨ (A' ∧ B'))` 时，写成 `obtain ⟨z, hz, hb, hc⟩ | ⟨z, hz, hb, hc⟩ := h` 是**错的**——`|` 被当成「匹配 `∃` 的两个构造子」，elaborator 于是去匹配 `∃` 的谓词函数本身，报出荒谬的类型 `property✝ : ∀ ε > 0, ∃ i, ∀ j ≥ i, |z j − z i| < ε`（把 `ℂ → Prop` 的谓词误显示成 Cauchy 条件）。正解 `obtain ⟨z, hz, ⟨hb, hc⟩ | ⟨hb, hc⟩⟩ := h`。这个错误信息极具误导性，容易被误判成「`cmove` 定义被别的定理覆盖」。
+  2. **成员资格引理必须 `@[simp]`**：直接 `rw [mem_suppC_zero p]` 在 `fin_cases` 后的目标里会失败——目标中的 `(0 : Fin 2)` 被显示成 `(fun i => i) ⟨0, ⋯⟩`，与引理 LHS 的 `OfNat` 形态不同，`rw` 找不到 pattern；`simpa` 走 simp 的匹配（模 defeq）才能命中。
+  3. **`↔` 的两支 intro 顺序**：`(p.1 ≠ 0 ↔ q.1 ≠ 0)` 的 mp 是 `p.1 ≠ 0 → q.1 ≠ 0`；把 `intro hq hp` 当 mp 用会导致 `hq : p.1 ≠ 0`、`hp : q.1 = 0`，后续 `hb.symm.trans hq` 类型全反。
+  4. `mul_ne_zero`、`div_ne_zero`、`neg_eq_zero`、`div_eq_zero_iff` 都可以直接当函数用（`exact (mul_ne_zero hz hr) (hb.symm.trans hq)`），比 `have` 再 `exact` 短。
+  5. `kindToSupp_*_val` 用 `rfl` 成立，是因为 `kindToSupp` 是「按构造子 match」的 `def`，投影是**可约的**；换成 `if` 链就必须 `simp`。
+
+### §107.7 遗留
+
+1. **`Cardinal` 基数未做**：`kindSuppEquiv` 是有限侧的双射，连续统侧的 `Quot signSetoid` 仍缺 `Cardinal` 等式（同 §102.7-2／§105.7-1／§106.7-2）。
+2. **实载体 `mixedMove` 侧的支撑不变性未做**：本批只证复载体 `cmove`；`mixedMove`（§90）在 `ℝ × ℝ` 上的对应命题需要另立模块（`suppR`）。
+3. **`d` 的来源未内生**：仍只证「给定 `d`，非满支撑 `2^d − 1`」，`d = 2` 来自 §92／§94 的块结构。
+4. **支撑与商标号未并排改写**：§103／§104／§105 正文里的「标号 = `±bc` 的类」与「支撑 = 零性图样」两种说法还没在同一处并排陈述。
+5. **全空间 `ℂ/±`（含 `0` 的 `±` 类）未立商**：同 §104.7-5／§105.7-4／§106.7-5。
+6. **同支撑不同轨的判词未机检**：§103／§104 给的是数值（同模不同轨 21248 对），支撑口径下的「同支撑必同轨（零类）」与「同支撑可不同轨（非零）」未各自立定理。
+7. **上层判决不变**：`B = 15` 四道门、§93／§94 否定结论、「读数非零」判据的最终形态仍待用户裁决。
+8. **本条闭合登记**：§106.7-1 闭合；§106.7-4 在复载体口径闭合（实载体待办）。
