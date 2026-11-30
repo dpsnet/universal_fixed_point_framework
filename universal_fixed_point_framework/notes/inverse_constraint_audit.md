@@ -9084,3 +9084,89 @@ theorem normSq_not_complete : ¬ IsComplete signSetoidC (fun z : ℂ => Complex.
 3. 支撑层两侧（`suppR` / `suppC`）的并排合写仍未做（§110.7／§111.7）。
 4. `[Field K]` 泛化：本批只覆盖 `ℝ`／`ℂ`，一般域上 `abs` 与 `normSq` 都没有对应物，须另立结构。
 5. §119 的单向性警告同样适用：不得由「标号类数 = 绝对值类数」反推任何完备性结论。
+
+## §121 复侧计数实例：`±bc` 标号给出轨道数、模长在同一网格上坍缩（第 172 批）
+
+### §121.1 为什么排这一条
+
+§120 把复侧「模长型公式」判成定理级不可能，但同时留下两条并排缺口：§120.7-2「复侧正确的标号类数公式未形式化」、§119.7-5「复侧网格实例未建」。二者其实是同一件事的两面——**否决一个错误公式之后必须给出可用公式**，否则「模长不行」只是判词而不是替代方案。本批把 §119 的计数定理原样拉到复侧：用 `cmove` 的拉回网格得到 `轨道数 = 标签值域大小`，再把 §120 的否定落到**同一张网格的具体点对**上，使「`±bc` 对」与「模长错」在同一载体内并排可比较，而不是一处抽象否定、一处数值违例。
+
+### §121.2 数值核对
+
+口径照 Lean 定义抄：`cmove b c b' c'` 两支（`z` 与 `−z`）穷尽，见证必须满足 `z ≠ 0`；标签 = `(supp, ±bc)`。全流程用精确高斯有理数（`Fraction` 对）而非浮点，避免 `−0.0`／虚部舍入导致的类分裂。
+
+| 载体 | 点数 | 轨道 | `±bc` 标号类 | 模长类 | 同标号异轨 | 同模长异轨 |
+|---|---|---|---|---|---|---|
+| `{0,1,i}²` | 9 | 5 | 5 | 2 | 0 | 12 |
+| `{0,1,i,−1,−i}²` | 25 | 5 | 5 | 2 | 0 | 88 |
+
+`{0,1,i}²` 上 5 个轨道对模长的扇入是 `0 ↦ [1,2,2]`、`1 ↦ [2,2]`：模长把 5 类压成 2 类。两个方向都查了——`同标号 ⇒ 同轨` 违例 0（标签完备），`同模长 ⇏ 同轨` 有 12／88 对（模长不完备）。25 点网格的 88 = 156 − 68 可逐项对上：同模长对 36（`bc = 0` 的 9 点）+ 120（其余 16 点），同轨对 0 + 12 + 56（轨道大小 `1,4,4,8,8`，与 §119 的分布一致）。
+
+显式反例对 `(1,1)` vs `(1,I)`：`modSq` 都是 1，`cmove` 为假，标签不同（`±1` 与 `±i`）。这条就是 Lean 侧 `cprodNorm_witness` 的数值影子。
+
+### §121.3 定义与主干
+
+网格与标签全部由既有 API 拉回，不新造关系：
+
+```
+def cval (i : Fin 3) : ℂ := ![0, 1, Complex.I] i
+def cgrid (g : Fin 3 × Fin 3) : ℂ × ℂ := (cval g.1, cval g.2)
+noncomputable instance instDecEqTagC : DecidableEq (Finset (Fin 2) × Quotient signSetoidC)
+
+def cGridSetoid : Setoid (Fin 3 × Fin 3) where
+  r a b := cmove (cgrid a).1 (cgrid a).2 (cgrid b).1 (cgrid b).2
+  iseqv := ⟨… cmove_refl …, … cmove_symm …, … cmove_trans …⟩
+
+noncomputable def cgridTag (g : Fin 3 × Fin 3) : Finset (Fin 2) × Quotient signSetoidC
+  := tagC (cgrid g)
+```
+
+四条主干：
+
+```
+theorem cgridTag_complete : IsComplete cGridSetoid cgridTag
+  := fun _ _ => move_iff_tagC
+
+theorem cgrid_card : Fintype.card (Quotient cGridSetoid) = (Finset.univ.image cgridTag).card
+  -- complete_iff 取 hres/hinj，交 §119 quotient_card_eq_image
+
+theorem not_cmove_one_one_one_I : ¬ cmove (1 : ℂ) 1 1 Complex.I
+  -- 两支分别逼 z = 1 与 z = −1，再以 Complex.re 否定
+
+theorem cprodNorm_not_complete : ¬ IsComplete cGridSetoid cprodNorm
+  -- cprodNorm g := Complex.normSq ((cgrid g).1 * (cgrid g).2)
+  -- 取 (1,1) 与 (1,2)（即 bc 为 1 与 I），模长相等而 s 不成立
+```
+
+`cgrid_card` 与 §119 的 `grid_card` 完全同形：实侧 `gridTag = tagR ∘ ptR`，复侧 `cgridTag = tagC ∘ cgrid`，两侧都是「§117 无条件判据 + §119 计数定理」的直接实例，没有为复数另立机制。
+
+### §121.4 判据
+
+- **复侧正确公式**：`Quotient cGridSetoid` 的基数 = `(suppC, ±bc)` 像的基数。这与实侧 `(suppR, ±bc)` 逐项同构——两侧的唯一差别是 `±bc` 中 `bc` 取值域从 `ℝ` 变成 `ℂ`，公式形式不变。
+- **模长不是「更粗的近似」而是错的**：它把不同轨道并类，且并类发生在**同一张网格**上，可用显式点对指认。因此不存在「复侧用模长替代 `±bc`、只损失分辨率」的中间立场。
+- **两条否定的独立性**：§120 是抽象层面的 `¬ IsComplete signSetoidC normSq`（任意 `ℂ` 点），本批是同网格点对层面的 `¬ IsComplete cGridSetoid cprodNorm`。二者互不推出对方（前者不涉及 `suppC`，后者限定在 9 点载体上），构成抽象／实例两证。
+
+### §121.5 判决
+
+1. §120.7-2 **闭合**：复侧计数公式形式化为 `cgrid_card`，不再停留在否定命题。
+2. §119.7-5 **闭合**：复侧网格实例 `cGridSetoid`／`cgridTag` 建立，`(supp, ±bc)` 在复侧同样是完全不变量。
+3. §120 的否定**升格为同载体定理**：`cprodNorm_not_complete` + `cprodNorm_witness`，反例对 `(1,1)`／`(1,I)` 由机检固定。
+4. 未闭合项如实保留：具体类数（3 点网格 5、实侧 4）仍无**可求值**计数，`cgrid_card` 只是等式结构——该缺口由 §119.7-1 继承，现在实／复两侧并列。
+
+### §121.6 机检与踩坑
+
+探针先行，三处确认后才写模块：
+
+- `![0, 1, Complex.I] i` 对 `i = 0,1,2` 的取值都是 `rfl` 可归约，故 `cval` 三个 `@[simp]` 引理全用 `rfl`；
+- `¬ cmove 1 1 1 I` 的两支：第一支 `hb : 1 = z * 1` 直接 `simpa` 得 `z = 1`；第二支 `hb : 1 = -(z * 1)` **不能**先插中间式 `have h3 : -(z*1) = -(1:ℂ)`——`simpa` 会把两边都归约成 `z = ±1` 而类型不匹配（本批踩一次），正解是 `congrArg Neg.neg hb.symm` 之后 `simp only [mul_one, neg_neg]` 一步到 `z = −1`；
+- `simp at hc` 把 `I = 1/1` 归约成 `I = 1` 后**不会自动闭合目标**，须显式 `congrArg Complex.re` + `simp at hr` 才把 `0 = 1` 变成矛盾。
+
+记录：单文件 0 输出；单模块 `3178 jobs`；全库 **`4021 jobs`** / 0 error / **10 warning**（全部历史模块，位置不变）。库根 328 行（LF 328）/ **305 imports**；模块 **507**（顶层 498 + `SpectralBundle/` 9）；`src` 递归 `.lean` 508。
+
+### §121.7 遗留
+
+1. **具体类数的可求值计数**未做：`cgrid_card` 给等式不给数值，需给 `cGridSetoid` 可判定性 + `Finset` 枚举（或 `native_decide`）。实侧 4、复侧 5 目前仍是数值侧结论（§119.7-1 同一缺口）。
+2. **支撑层两侧并排合写**仍未做（§110.7／§111.7）：本批只并排了标号层与计数层，`suppR`／`suppC` 的合并叙述仍分处两节。
+3. **`[Field K]` 泛化**未做：`abs` 与 `normSq` 在一般域上无对应物，需另立结构；本批仍只覆盖 `ℝ`／`ℂ`。
+4. **5 点复网格的 Lean 实例**未建：数值侧 `{0,1,i,−1,−i}²` 的 5 = 5 已核，但机检只有 3 点网格。
+5. **单向性警告沿用**：`cgrid_card` 是等式，常数标签同样能给等式，不得由计数相等反推 `IsComplete`。
