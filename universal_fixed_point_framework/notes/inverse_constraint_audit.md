@@ -7406,3 +7406,109 @@ LF、无 CRLF、末尾单换行。机检三档：
 5. **复系数版**：由 §99 `mixedMoveC ⟺ mixedMove` 直接搬运即可（`Quot` 建在 `zeroSet` 上，
    关系换成 `mixedMoveC` 后 `kindOf_respects` 的输入不变），本批未重复机检。
 6. **上层判决不变**：`B = 15` 门数四道、§93/§94 的否定结论不受影响。
+
+## §101 非零类轨道商：`Quot nzSetoid ≃ {t : ℝ // 0 < t}`（第 152 批）
+
+### §101.1 为什么排这一条
+
+§100 只把零类（`bc = 0`）的轨道做成了商，§100.7-1 明确留了另一半：非零类
+`bc ≠ 0` 的轨道从未成为对象。§90 的 `mixedMove_complete` 已经给出非零类上的
+判据（`mixedMove ↔ (bc)² 相等`），但那是**关系**层面的等价——「轨道个数」
+在非零类上根本不是一个有限数，所以更需要商对象，而不是再数一遍。
+
+这条也把 §90.7-1 彻底关上：§90 的三分定理只覆盖零类，非零类那一侧一直悬空；
+本批给出它与连续参数的显式等价，于是「全空间轨道账」两侧都有对象。
+
+### §101.2 数值核对
+
+`s108_num.py`（pyenv 3.11.8）四组：
+
+1. **轨道数 = 不同 `|bc|` 值**（非零点网格，`N=3/5/7/10`）：
+   非零点 36 / 100 / 196 / 400，轨道 6 / 14 / 25 / 42，不同 `|bc|` 值同为
+   6 / 14 / 25 / 42；三个数字逐档一致。逐轨检查「每轨恰一个 `|bc|`」全部通过。
+   作为对照，同网格的**线性**（`bc = 0` 的点数）是 42 / 110 / 210 / 420。
+2. **代表读数**：`(t, 1)` 的读数 `√((t*1)²)` 对 `t = 0.5 / 1.0 / 0.2 / 7.3`
+   分别为 0.5 / 1 / 0.2 / 7.3（误差 < 1e-12）。
+3. **零类隔离**：11×11 网格上「零类点到非零类点被判同轨」**0** 例。
+4. **轨道数随网格增长**：`N = 2/4/8/16` 时不同 `|bc|` 值 3 / 9 / 30 / 97——
+   随 `N` 单调增长、没有上界，这就是「非零类没有有限轨道账」的数值证据。
+
+### §101.3 定义与主干
+
+模块 `NonzeroOrbitQuotient.lean`，namespace `MUFPF.NonzeroOrbitQuotient`，
+import `MixedZeroOrbitAudit` + `Mathlib.Tactic`。
+
+- `nzSet := {p : ℝ × ℝ // p.1 * p.2 ≠ 0}`（非零类子类型）；
+- `nmove p q := mixedMove p.1.1 p.1.2 q.1.1 q.1.2`；`nzSetoid` 用
+  `mixedMove_refl/_symm/_trans` 填 `iseqv`；
+- `absProd p := ⟨√((bc)²), √((bc)²) > 0⟩`，正值由 `bc ≠ 0` 经
+  `mul_self_pos.mpr` 与 `Real.sqrt_pos_of_pos` 给出（`pow_two` 把 `x²` 拆成 `x*x`）；
+- `absProd_respects`：同轨 ⟹ 同读数，`mixedMove_sound` 给 `(bc)² = (b'c')²`，
+  再 `rw` 进 `√` 里；
+- `nzQuotFun := Quot.lift absProd …`，配计算引理 `nzQuotFun_mk`（`exact Quot.lift_mk …`）；
+- `nzWitness t := ⟨(t.1, 1), t.1 ≠ 0⟩`（`ne_of_gt t.2` + `simpa`）；
+- `absProd_witness`：`√((t*1)²) = t`（`mul_one` + `Real.sqrt_sq (le_of_lt t.2)`）；
+- `witness_move`：任意非零点与它的读数代表同轨——`mixedMove_complete` 的
+  前提 `√((bc)²) * 1 ≠ 0` 由 `Real.sqrt_pos_of_pos` 给出，平方相等用
+  `Real.sq_sqrt (sq_nonneg _)`；
+- `nzEquiv : Quot nzSetoid ≃ {t // 0 < t}`：`toFun = nzQuotFun`，
+  `invFun = Quot.mk ∘ nzWitness`；`left_inv` 走 `Quot.ind` + `congrArg` + `Quot.sound`，
+  `right_inv` 走 `nzQuotFun_mk` `.trans` `absProd_witness`；
+- `nz_orbits_distinct`：不同 `t` 给不同类——对假设 `congrArg nzQuotFun`，
+  两侧各改写两次（`nzQuotFun_mk`、`absProd_witness`），即得 `s = t`；
+- `zero_not_in_nonzero`：`mixedMove_preserves_zero` 直接搬运；
+- `nonzero_orbit_quotient_verdict`：四项合取（商非空、读数计算式、参数单射、零类隔离）。
+
+### §101.4 判据
+
+`nzEquiv` 是**显式双射**，不是基数断言：读数是 `√((bc)²)` 这个连续量，
+反向给 `(t,1)`。`nz_orbits_distinct` 说明这个参数化没有塌缩；`zero_not_in_nonzero`
+说明两个商是两块不交的拼图。于是「全空间轨道」= 零类 3 个 + 非零类连续多条，
+前者是有限账（§98/§100），后者只能写成参数族。
+
+### §101.5 判决
+
+1. **§100.7-1 与 §90.7-1 闭合**：零类 3 轨（§100）、非零类与 `ℝ_{>0}` 等基数
+   （本批）；「轨道商」这条线两侧都有了对象。
+2. **轨道计数分域**：任何「轨道个数 = n」的说法只在零类成立。§98 的 `3 + #P`
+   是零类账，不能外推到非零类；非零类一侧是连续统。
+3. **不改上层判决**：`B = 15` 门数仍四道；本批只补商对象，不动常量层。
+4. **新增一条形式事实**：非零类的轨道标号必须携带连续参数，任何有限枚举
+   （包括 §100 的三元素 `ZeroKind`）都无法覆盖。
+
+### §101.6 机检与踩坑
+
+模块 **156 行 / 5344 字符 / 7 定理 / 7 定义 / 零 sorry**，LF、无 CRLF、末尾单换行。
+
+| 档 | 命令 | 结果 |
+|---|---|---|
+| 单文件 | `lake env lean src\MUFPFormalization\NonzeroOrbitQuotient.lean` | 0 输出 |
+| 单模块 | `lake build MUFPFormalization.NonzeroOrbitQuotient` | `3159 jobs`，0-0 |
+| 全库 | `lake build MUFPFormalization` | `4001 jobs`，0 error / 10 warning（新模块 0 命中，命中计数 0 是因缓存已命中、日志无该行） |
+
+库根 **308 行 / 285 imports**，末行 `import MUFPFormalization.NonzeroOrbitQuotient`；
+模块 **487**（顶层 478 + `SpectralBundle/` 9），`src` 下 `.lean` **488**（487 + 库根）。
+
+踩坑（本批）：
+
+1. **`≃` 不能进 `∧`**：判决里第一项写成 `(Quot nzSetoid ≃ {t // 0 < t}) ∧ …` 直接报
+   `Application type mismatch: … has type Type of sort Type 1 but is expected to have
+   type Prop`。`And` 的两个操作数都必须是 `Prop`；要写成 `Nonempty (Quot nzSetoid ≃ …)`。
+2. `absProd` 的正值证明：`0 < (b*c)^2` 要先 `rw [pow_two]` 变成 `0 < (b*c)*(b*c)`，
+   才能用 `mul_self_pos.mpr p.2`；直接对 `^2` 用会因 `pow` 未展开而卡住。
+3. `witness_move` 里 `mixedMove_complete` 的前提是 `√((bc)²) * 1 ≠ 0`，用
+   `by simpa using ne_of_gt hpos`（`mul_one` 由 `simpa` 归一）。
+4. `left_inv` 与 §100 同一套路：`Quot.ind` 的 case 名是 `mk`；`Quot.lift` 的计算用
+   独立引理 + `congrArg`，不用 `rw [Quot.lift_mk]`（否则留元变量）。
+
+### §101.7 遗留
+
+1. **全空间商未做**：`zeroSet` 与 `nzSet` 的并上还没有单一商对象；
+   「整块 ≃ `ZeroKind ⊕ {t // 0 < t}`」是自然的下一条，但需要把两个 `Setoid`
+   拼成不相交并（`Sum` 上的 `Setoid`），并把 §90 三分定理与 `mixedMove_sound`
+   同时接到求和类型上。
+2. **读数等价未上主链**：`√((bc)²) = |bc|`（`Real.sqrt_sq_eq_abs`）只是记录；
+   若后续要用 `|bc|` 作标号，需要显式改写。
+3. **复载体未碰**：`b,c : ℂ` 时非零类的读数应是 `|bc|` 的模，参数族变成
+   `ℝ_{>0}` 仍成立但 `mixedMoveC` 的完备性未机检（§99 只覆盖实像）。
+4. **一般退化轴未做**：与 §98.7-4 / §100.7-4 同一条——三轴代表写死。
