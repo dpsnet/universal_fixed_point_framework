@@ -7270,3 +7270,139 @@ mixedMoveC b c b' c' := ∃ z : ℂ, z ≠ 0 ∧
 3. **未构造商空间**：计数仍走 §98 的代表集路线，`Quot` / `Setoid` 口径仍未做（§98.7-1 仍开）。
 4. **`hPsq` 的复系数版本**：`P` 的「无相反数对」条件在复载体下该怎么表述（`±` 是否被 `z = i` 吸收）没有答案，只登记。
 5. **对判决①②的约束不变**：若「读数非零」升格，被排除集仍须按型给出；本批既没有放宽也没有收紧这条，§98 的「`0 ∉ P` + `hPsq`」仍是前置。
+
+## §100 零类轨道商恰三元素：`Quot zeroSetoid ≃ ZeroKind`（第 151 批）
+
+### §100.1 为什么排这一条
+
+§90.7-1 与 §98.7-1 是同一条空缺的两次出现：零类「恰三轨」先后被写成**关系**陈述
+（`zero_class_exactly_three_orbits`：封闭 ∨ 互斥 ∨ 穷尽）和**有限集**陈述
+（`zero_class_orbit_card`：`(repSet P).card = P.card + 3`），但两处都没有**商对象**。
+「轨道个数」始终是一个被数出来的量；没有类型 `Quot zeroSetoid`，就没有「类」这个
+对象。这条空缺不是表述问题：它决定了「轨道计数」是编译期可判的类型事实，还是
+只能在证明里手工枚举的算术。
+
+本批把它补成 `Quot`：零类点收成子类型 → 用 `mixedMove` 建 `Setoid` → 取商 → 商与
+三元素归纳类型给显式 `Equiv` → 基数由 `Fintype.card_congr` 转到 `3`。
+
+### §100.2 数值核对
+
+`s107_num.py`（pyenv 3.11.8）三组独立核对：
+
+1. **轨道数**：`N=5` 的 11×11 网格上 `bc = 0` 的点共 **21** 个，并查集口径的轨道数
+   **3**；三条轨道大小 **1 / 10 / 10**（原点 1；`b` 轴 10 个、`c` 轴 10 个）。
+2. **标号 ⟺ 同轨**：全部 7260 个网格点对里，「同标号却不同轨」**5608** 对，
+   「不同标号却同轨」**0** 对。把论域限到零类内部（Lean 定理的实际论域），
+   210 个点对的矛盾数 **0**。
+3. **两个口径同数**：手写代表集 `{(0,0),(1,0),(0,1)}` 基数 **3**，商基数 **3**；
+   三个代表各自覆盖的零类网格点数是 1 / 10 / 10，未覆盖点 **0**。
+
+第 2 组的 5608 是本批最重要的一条数值事实：`kindOf` 在**非零类**上不是轨道标号，
+只是粗标号（所有 `b ≠ 0 ∧ c ≠ 0` 的点都落到 `bAxis`，但它们按 `|bc|` 分成无穷多轨）。
+所以 `kindOf_eq_iff` 的论域必须严格限制在零类；离开零类它本身就是假命题。
+
+### §100.3 定义与主干
+
+模块 `ZeroOrbitQuotient.lean`，namespace `MUFPF.ZeroOrbitQuotient`，
+import `MixedZeroOrbitAudit` + `Mathlib.Tactic`。
+
+- `zeroSet := {p : ℝ × ℝ // p.1 * p.2 = 0}`（子类型，零类）；
+- `inductive ZeroKind | origin | bAxis | cAxis`，只 `deriving DecidableEq`；
+  `Fintype` 实例手写（`elems := {origin, bAxis, cAxis}`，`complete` 用 `cases <;> simp`），
+  `card_kind : Fintype.card ZeroKind = 3` 由 `decide` 收口；
+- `kindOf p`：`if` 链三支（`b=c=0 → origin`；`b=0 → cAxis`；否则 `bAxis`），
+  `noncomputable`（依赖 `DecidableEq ℝ`）；三条前向引理 `kindOf_origin/_cAxis/_bAxis`
+  用 `ite_eq_left` / `ite_eq_right`，不用已弃用的 `if_pos` / `if_neg`；
+- 三条反向读出 `kindOf_eq_origin_iff` / `_bAxis_iff` / `_cAxis_iff`，一律先对
+  `zero_trichotomy` 三分 `rcases`，再用前向引理把假设改写成假等式，`absurd` 收口；
+- `zmove p q := mixedMove p.1.1 p.1.2 q.1.1 q.1.2`；`zeroSetoid` 用
+  `mixedMove_refl/_symm/_trans` 直接填 `iseqv`；
+- `kindOf_respects`：同轨 ⟹ 同标号，`zero_class_exactly_three_orbits … |>.1` 给三分式，
+  三支各 `rw` 两条前向引理；
+- `witness : ZeroKind → zeroSet`（`(0,0)/(1,0)/(0,1)`，证明项 `by norm_num`）；
+  `witness_kindOf_move`：代表与原点同轨，三分后分别用 `mixedMove_refl`、
+  `b_axis_single_orbit 1 0 b 0 …`、`c_axis_single_orbit 0 1 0 c …`；
+- `kindOf_eq_iff`：同标号 ⟺ 同轨；正向按 `kindOf p` 三分（`cases hkp`），
+  反向条件用 `hk.symm`（`cases` 已把 `kindOf p` 代换成具体构造子，假设方向翻了）；
+  原点支先 `unfold zmove` 再 `rw` 四个坐标，否则投影找不到；
+- `kindQuotFun := Quot.lift kindOf (fun p q h => kindOf_respects p q h)` 单列成 `def`，
+  配计算引理 `kindQuotFun_mk`（`exact Quot.lift_mk …`，直接作为项给，不 `rw`）；
+- `kindEquiv : Quot zeroSetoid ≃ ZeroKind`：`toFun = kindQuotFun`，`invFun = Quot.mk ∘ witness`；
+  `left_inv` 走 `Quot.ind`（case 名是 **`mk`**）后
+  `congrArg (Quot.mk ∘ witness) (kindQuotFun_mk p) |>.trans (Quot.sound …)`；
+  `right_inv` 三分，各 `(kindQuotFun_mk …).trans (kindOf_…)`；
+- `noncomputable instance : Fintype (Quot zeroSetoid) := Fintype.ofEquiv ZeroKind kindEquiv.symm`；
+- `zero_quot_card : Fintype.card (Quot zeroSetoid) = 3` 由 `Fintype.card_congr kindEquiv` + `card_kind`；
+- `zero_orbit_quotient_verdict` 三项合取：基数 3、`kindOf_eq_iff`、`kindEquiv.right_inv`。
+
+### §100.4 判据
+
+`zero_quot_card` 是类型级事实：`Fintype.card (Quot zeroSetoid) = 3`，`decide` 不可判
+（商不可枚举），必须经 `card_congr` 走等价。`kindOf_eq_iff` 是分类与关系的双向桥：
+标号是**函数**（可计算判定），轨道是**关系**（存在量词），二者在零类上等价。
+`zero_orbit_quotient_verdict` 把「商 ≃ 三标号」「基数 3」「同标号 ⟺ 同轨」捆成一条，
+使它成为可被后续模块 `open` 的单一入口。
+
+### §100.5 判决
+
+1. **商口径闭合**：§90.7-1 与 §98.7-1 的「没有商空间」补上。三轨现在是
+   `Quot zeroSetoid` 的基数 3；`kindEquiv` 是显式等价，不是存在性断言。
+2. **两口径互证**：§98 数代表（`3 + #P`）、本批数类（3），零类上同数；
+   两条路线第一次同时存在，且都不是另一条的推论。
+3. **不改上层判决**：`B = 15` 的门数仍四道（§66 上界、§92 零迹窗口、§93 次数、§94 三门冻结）；
+   本批只换计数的形式化口径，不动常量层。
+4. **新增一条边界（数值给出的）**：`kindOf` 只在零类是轨道标号；非零类上
+   7260 个网格点对里 5608 对「同标号不同轨」。任何后续把 `kindOf` 当全局轨道标号
+   的写法都是错的。
+
+### §100.6 机检与踩坑
+
+模块 **263 行 / 8950 字符 / 13 定理 / 7 定义 + 1 归纳类型 / 2 实例 / 零 sorry**，
+LF、无 CRLF、末尾单换行。机检三档：
+
+| 档 | 命令 | 结果 |
+|---|---|---|
+| 单文件 | `lake env lean src\MUFPFormalization\ZeroOrbitQuotient.lean` | 0 输出 |
+| 单模块 | `lake build MUFPFormalization.ZeroOrbitQuotient` | `3159 jobs`，0 error 0 warning |
+| 全库 | `lake build MUFPFormalization` | `4000 jobs`，0 error / 10 warning（新模块命中 0，仅 `✔ Built` 行） |
+
+库根 **307 行 / 284 imports**，末行 `import MUFPFormalization.ZeroOrbitQuotient`；模块
+**486**（顶层 477 + `SpectralBundle/` 9），`src` 下 `.lean` **487**（486 + 库根）。
+
+踩坑（本批新踩，均已定位）：
+
+1. **`deriving Fintype` 直接失败**：报
+   `Application type mismatch: ZeroKind.enumList_nodup has type ZeroKind.enumList.Nodup
+   but expected (↑ZeroKind.enumList).Nodup`，并连带把后续 `simp [kindOf, …]` 的目标
+   污染成 `Finset` 成员式（`x✝ : ZeroKind ⊢ x✝ ∈ {val := ↑ZeroKind.enumList, …}`）。
+   改为手写 `Fintype` 实例后，`kindOf` 的 `simp` 系列问题一并消失。
+2. **`if_pos` / `if_neg` 已弃用**（warning 级，但违反零 warning）：改
+   `ite_eq_left` / `ite_eq_right`，参数形状不变。
+3. **`rw [Quot.lift_mk]` 会留元变量**：目标变成
+   `⊢ ∀ a₁ a₂ : zeroSet, ?m a₁ a₂ → kindOf a₁ = kindOf a₂` 加一条 `zeroSet → zeroSet → Prop`。
+   原因是 `rw` 在 `Quot.lift f ?h …` 上展开时把证明参数留成洞。改法：把
+   `Quot.lift_mk f h a` 作为**项**写进独立计算引理（`exact Quot.lift_mk …`），
+   再用 `congrArg` / `.trans` 拼，完全不用 `rw`。
+4. **`Quot.ind` 的 case 名是 `mk` 不是 `h`**：`| h p =>` 报
+   `Invalid alternative name h: Expected mk` + `Alternative mk has not been provided`。
+5. `kindQuotFun` / `kindEquiv` / `kindOf` / `Fintype (Quot …)` 全部要 `noncomputable`。
+6. `cases hkp : kindOf p` 会把 `kindOf p` 在上下文里代换成构造子，假设方向翻转，
+   反向条件必须写 `hk.symm`；原点支的 `zmove` 是 `def`，`rw` 四个坐标前要先 `unfold zmove`。
+7. `witness` 的坐标证明用 `by norm_num`，`kindOf_origin (witness k) …` 的副条件用
+   `by simp [witness]`（只有投影，不触发 `Fintype`）。
+
+### §100.7 遗留
+
+1. **非零类的商未构造**：本批只做 `bc = 0`。非零类的轨道按 `(bc)²` 分（§90 完备性要求
+   `bc ≠ 0`），商对象应形如 `Quot (fun p q => (p.1*p.2)^2 = (q.1*q.2)^2 ∧ …)`，
+   其基数不是有限数（连续统），要写成「按 `(bc)²` 的纤维」而非 `Fintype`。
+2. **`kindOf` 不是全局轨道标号**：数值 5608 对反例已定界；若要做全局版，标号必须携带
+   `(bc)²` 这个连续参数，`ZeroKind` 的三元素枚举不够。
+3. **「三」的来源**：`ZeroKind` 是手写枚举，基数 3 由 `decide` 得；它来自 §90 的三分定理，
+   不是从载体结构里新推出来的。若要「三」成为定理，需把三分定理的证明重构成
+   「零类点集 = 三条轨道之并」的类型级分解（当前无）。
+4. **三轴代表写死**（原点 / `b` 轴 / `c` 轴）：与 §98.7-4 同一条——若 `A` 或 `D` 也退化，
+   三轴可能合并或分裂，一般性未做。
+5. **复系数版**：由 §99 `mixedMoveC ⟺ mixedMove` 直接搬运即可（`Quot` 建在 `zeroSet` 上，
+   关系换成 `mixedMoveC` 后 `kindOf_respects` 的输入不变），本批未重复机检。
+6. **上层判决不变**：`B = 15` 门数四道、§93/§94 的否定结论不受影响。
