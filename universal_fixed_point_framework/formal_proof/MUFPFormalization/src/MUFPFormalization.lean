@@ -324,3 +324,4 @@ import MUFPFormalization.TagExactnessAudit
 import MUFPFormalization.OrbitTagEquiv
 import MUFPFormalization.CompleteInvariantUniqueness
 import MUFPFormalization.FiniteOrbitCount
+import MUFPFormalization.SignLabelAbsFactorization

@@ -9009,3 +9009,78 @@ theorem quotient_card_eq_image [Fintype α] [DecidableEq β] (s : Setoid α) (f 
 4. `[Field K]` 泛化、一般 `m+n` 分块、`d` 内生推导三者仍空。
 5. 两侧（实 `tagR` / 复 `tagC`）的判词在本批只实例化了实侧网格；复侧 `gridSetoidC`/`gridTagC` 实例未建（数值侧已核对 5 = 5）。
 6. `Nat.card` 与 `Fintype.card` 的桥（`Fintype.card = Nat.card` 在有限情形）未显式引用，正文只按需展开。
+
+## §120 标号商 ℝ/± 的绝对值分解：实侧公式闭合、复侧被证伪（第 171 批）
+
+### §120.1 为什么排这一条
+
+§114.7-1 一路登记「标号类数公式未给」：§114 把 `±bc` 升格成商类型 `ℝ/±`、`ℂ/±`，§115 把完备区切成零区／非零区，§116/§117 把判据升到类型级，§118 证完全不变量唯一，§119 把有限载体上的计数变成等式——但**标号空间自身的计数公式**始终没有，`4`（实）、`3`（复）只是网格影子。
+
+本批检验一个自然的候选公式：「标号类 = 绝对值类」，即 `x ≈ y ⇔ |x| = |y|`。实侧它成立（`abs_eq_abs` 直言 `x = y ∨ x = −y ⇔ |x| = |y|`）；复侧同一候选以 `normSq` 形式出现时**不成立**。两侧同题异答，正是本批要机检的东西。
+
+### §120.2 数值核对
+
+脚本 `s127_num.py`：
+
+| 载体 | 标号类数 | 绝对值/normSq 类数 | 相等 | 逐对违例 |
+|---|---|---|---|---|
+| 实 `{-2..2}²`（625 对） | 4 | 4（`{0,1,2,4}`） | ✅ | 0 |
+| 复 `{0,1,1i,−1,−1i}²`（625 对） | 3 | 2 | ❌ | 64 |
+
+复侧首批反例：`((1,1),(1,1i))`、`((1,1),(1,−1i))`、`((1,1),(1i,1))`——`bc` 分别为 `1`、`i`，`normSq` 都是 1，但 `±1` 与 `±i` 是不同标号类。这与 §118 数值侧「模长违例 128 对、类数 5→4」同源，但在不同的复网格（本批 `{0,1,1i,−1,−1i}` 得 3／2）上重演，说明**不是网格伪影**。
+
+### §120.3 定义与主干
+
+`SignLabelAbsFactorization.lean`（88 行 / 3255 字符 / 8 定理 / 0 定义 / 0 sorry / LF）。
+
+实侧四件：
+
+```
+theorem signRel_iff_abs (x y : ℝ) : signRel x y ↔ |x| = |y| := abs_eq_abs.symm
+theorem signAbs_complete : IsComplete signSetoid (fun x : ℝ => |x|) := fun x y => signRel_iff_abs x y
+theorem signQuotEquivAbs : Nonempty (Quotient signSetoid ≃ {y : ℝ // ∃ x : ℝ, |x| = y})
+theorem signLabel_eq_iff_abs (x y : ℝ) :
+    Quotient.mk signSetoid x = Quotient.mk signSetoid y ↔ |x| = |y| :=
+  (signRel_iff_quot x y).symm.trans (signRel_iff_abs x y)
+```
+
+`signQuotEquivAbs` 不是新构造：`complete_iff` 取出 `hres`/`hinj` 后直接交 §118 的 `quotRangeEquiv`。复侧三件：
+
+```
+theorem normSq_one_I : Complex.normSq (1 : ℂ) = Complex.normSq Complex.I   -- simp [Complex.normSq]
+theorem not_signRelC_one_I : ¬ signRelC (1 : ℂ) Complex.I                  -- congrArg Complex.re
+theorem normSq_not_complete : ¬ IsComplete signSetoidC (fun z : ℂ => Complex.normSq z)
+```
+
+`normSq_not_complete` 的证明只有一行：取 `h 1 Complex.I` 的 `.mpr` 作用到 `normSq_one_I` 得 `signRelC 1 I`，与 `not_signRelC_one_I` 矛盾。`abs_factorization_verdict` 五合取收口。
+
+### §120.4 判据
+
+- **实侧公式成立**：`signSetoid` 的商 = 绝对值像（`IsComplete` + `quotRangeEquiv`）。于是 §119 的计数定理可原样接到标号空间上：`Fintype.card (Quotient signSetoid) = |image ( fun x => |x| )|`（在有限载体上）。这就是 §114.7-1 的实侧答案——标号类数不是新公理，而是**绝对值像的基数**。
+- **复侧公式不成立**：`normSq` 把 `±1` 与 `±i` 并类（它们同 `normSq = 1` 但不同标号类），所以 `ℂ/±` **不能**退化为「模长」商；复侧标号类数必须按 `±v` 定义计数，不能用 `|v|` 或 `normSq` 代替。这与 §118「模长不是完全不变量」是同一条不可能性的两种陈述：那里是数值反例，这里是 Lean 否定命题。
+- **不可推广**：任何把 `ℂ` 的 `±` 层压成标量模长层的「降维」方案在本判据下都被否决。这条否决只涉及**标号层**，不触及 §110/§111 的支撑层结论。
+
+### §120.5 判决
+
+1. 实侧标号类数公式**闭合**：`Quotient signSetoid ≃ 绝对值像`，计数由 §119 承接。
+2. 复侧**定理级否决**「模长型标号类公式」；此前 §118 的 128 对数值违例由此获得机检身份。
+3. 两侧判词在本批**并排**给出（§119.7-5 登记的两侧并排缺口，在标号层先行闭合；支撑层两侧并排仍待 §110/§111 的合写）。
+4. 本批不触及 `d` 内生、`[Field K]` 泛化、一般 `m+n` 分块三项结构遗留。
+
+### §120.6 机检与踩坑
+
+本批**一次通过**（单文件 0 输出），三处探针先行确认：
+
+- `@abs_eq_abs : ∀ {α} [AddGroup α] [LinearOrder α] {a b}, |a| = |b| ↔ a = b ∨ a = -b` —— 与 `signRel` 定义的 `x = y ∨ x = −y` 逐字对得上，`.symm` 即得目标（`signRel` 是 reducible def，defeq 直接吃）。
+- `Complex.normSq : ℂ →*₀ ℝ`（是 `MonoidWithZeroHom` 而非普通函数），`simp [Complex.normSq]` 可把 `normSq 1` 与 `normSq I` 都算成 `1`。
+- `Complex.re (1 : ℂ)` 与 `Complex.I.re` 都是 `rfl` 可归约的（`show … from rfl` 可用），`(1 : ℂ) ≠ -Complex.I` 则靠 `simp at hr` 一次闭合。
+
+记录：单文件 0 输出；单模块 `3176 jobs`；全库 **`4020 jobs`** / 0 error / **10 warning**（全部历史模块，位置不变）。库根 328 行（LF 327）/ 304 imports；模块 497（顶层 488 + `SpectralBundle/` 9）；`src` 递归 `.lean` 507。
+
+### §120.7 遗留
+
+1. 实侧公式已能接 §119 计数，但**具体类数**（4）仍要靠有限载体上的可求值计数（§119.7-1 同一缺口）。
+2. 复侧只证「`normSq` 不是完全不变量」；**复侧正确的标号类数公式**（按 `±v` 计数）尚未形式化为 `Finset` 计数定理。
+3. 支撑层两侧（`suppR` / `suppC`）的并排合写仍未做（§110.7／§111.7）。
+4. `[Field K]` 泛化：本批只覆盖 `ℝ`／`ℂ`，一般域上 `abs` 与 `normSq` 都没有对应物，须另立结构。
+5. §119 的单向性警告同样适用：不得由「标号类数 = 绝对值类数」反推任何完备性结论。
