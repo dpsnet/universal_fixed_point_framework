@@ -9476,3 +9476,47 @@ ccls a = ccls b  ⟺  suppC (cgrid a) = suppC (cgrid b)
 2. 25 点网格（实 6／复 5）仍未做；`ccls_iff_supp_prod` 已把「下标」这一障碍移除，但 25 点的 `(supp, ±bc)` 分类表须逐点算（`bc` 取值 `{0, ±1, ±i, ±2}` 一类的两端值要单独处理）。
 3. `[Field K]` 泛化、两侧合并单一定理、`Fin n × Fin n` 参数化仍开（与 §124.7 同）。
 4. §120 的 `not_signRelC_one_I` 本批仍未调用（本批的「符号不足」用的是 `bc = 0` 反例，不涉及 `1` 与 `I` 的不可分）；若要写「复侧标号类 ⟂ 模长类」，才用得上它。
+
+## §126 复网格：标号 3 类 vs 轨道 5 类（第 177 批）
+
+### 126.1 为什么排这一条
+
+§125.7 遗留第 1 项：`label_insufficient` 只给了一个反例（`(1,0)` 与 `(0,1)` 标号同为 `⟦0⟧` 而不同轨），没有给出「标号类数 3 vs 轨道数 5」的**计数陈述**；同时 §120 的 `not_signRelC_one_I` 从 §120 起一直未被任何模块调用（§124 的遗留也点了这条）。这一批把两件事合并做掉：标号在 `{0,1,i}²` 上只取 3 个值、轨道有 5 条，差出的 2 条全部落在零标号纤维里。
+
+### 126.2 定义与主干
+
+新模块 `ComplexLabelRefinement.lean`（165 行 / 6430 字符 / 16 定理 / 0 定义 / 0 sorry），零新定义：
+
+1. `label_is_class_function`：同类 ⟹ 同标号。走 §116 `tagC_respects`（`cmove ⟹ tagC 相等`）再取 `Prod.snd`；`cmove` 由 §125 `ccls_iff_move` 从类相等得到。
+2. `not_signRelC_zero_one`／`not_signRelC_zero_I`：`⟦0⟧ ≠ ⟦1⟧`、`⟦0⟧ ≠ ⟦i⟧`。后者不能用 `norm_num` 一把关（会留 `¬0 = I`），须 `rcases` 两支后对 `∣` 与 `−i` 分支各取 `congrArg Complex.im` 再 `norm_num`。
+3. `label_zero_ne_one`／`label_zero_ne_I`／`label_one_ne_I`：三条的商形式，由 §114 `signRelC_iff_quot` 的 `mpr` 方向转回 `signRelC`。**`label_one_ne_I` 首次调用 §120 `not_signRelC_one_I`**（至此 §120 的全部定理都已被下游用到）。
+4. `label_rep_zero_one`／`label_rep_zero_two`／`label_rep_three`／`label_rep_four`：五个代表的标号逐一算出（`crepV 0/1/2` 都是 `⟦0⟧`，`crepV 3` 是 `⟦1⟧`，`crepV 4` 是 `⟦i⟧`），全部 `simp [cgrid, crepV, cval, signLabelC]` 一步。
+5. `label_rep_three_ne_four`（非零区两类可分）、`label_rep_zero_ne_three`、`label_rep_zero_ne_four`：把上面的值代入商不等式。
+6. `label_coverage`：任意点的标号必为三值之一。`decide` 在这里**不可用**（`signLabelC` 相等落到 `Quotient` 的经典 `DecidableEq`，归约卡在 `Classical.choice`），改走 `generalize hcg : ccls g = k at hlab` 后 `fin_cases k` 五支，前两支用 `label_rep_zero_*` 转接、后两支直接给出。
+7. `zero_label_fiber`：`crepV 1`／`crepV 2` 与 `crepV 0` 标号相同、而 `ccls (crepV 0) ≠ ccls (crepV 1)`（`rw [ccls_rep, ccls_rep]; decide`）。
+
+### 126.3 判据
+
+标号判据：`signLabelC p = ⟦p.1 · p.2⟧`。在网格上 `bc` 只取 `{0, 1, i, −1}`，而 `signRelC` 把 `x` 与 `−x` 认同，于是像只有 `{⟦0⟧, ⟦1⟧, ⟦i⟧}` 三个元素 —— 这就是「3」的来源，与轨道数的「5」是两个不同粒度上的同一关系。
+
+### 126.4 判决
+
+复侧 `3 = 3 + 0`／`5 = 3 + 2` 的两级结构：标号层把零区三型（原点、`b` 轴、`c` 轴）压成**一个** `⟦0⟧`（因为 `bc = 0` 看不见哪一侧为零，§122 的双侧支撑二分），非零区的两类（`±bc = ±1` 与 `±bc = ±i`）在标号层仍然可分（`1 ≁ i`，靠 §120 `not_signRelC_one_I`）。因此「标号 3 类」不是计数错误，而是**粗化**：`⟦0⟧` 纤维 = 3 条轨道，`⟦1⟧` 纤维 = 1 条，`⟦i⟧` 纤维 = 1 条，3 + 1 + 1 = 5。
+
+### 126.5 机检
+
+单文件 `lake env lean` 0 输出；单模块 `3181 jobs`（+1）；全库 **4026 jobs / 0 error / 10 warning**（历史位置不变，零新增）；库根 `333` 行 / `310` imports（末行 `import MUFPFormalization.ComplexLabelRefinement`）；模块 `512`（顶层 `503` + `SpectralBundle/` 9）；`src` 递归 `513`。
+
+### 126.6 踩坑
+
+- `ccls_rep` 定义在 §125 的 `GridClassTagAgreement`，不在 `ComplexExactOrbitCardinality`；`open ... (ccls_rep)` 写错模块会报 `unknown constant`。
+- §114 `signRelC_iff_quot` 的 `mp`／`mpr` 方向与直觉相反：`mp` 从 `signRelC` 到商相等，从商相等回到 `signRelC` 要用 `mpr`。
+- `¬ signRelC (0 : ℂ) Complex.I` 不能交给 `norm_num [signRelC]`（只化到 `¬0 = I` 就停），必须取 `Complex.im` 分量。
+- 涉及 `Quotient` 相等的 `decide` 一律失败（经典 `DecidableEq`），计数类证明要走 `fin_cases` 或「两条已证定理合成」的路线。
+
+### 126.7 遗留
+
+1. 标号侧的**像基数**（`(univ.image (fun g => signLabelC (cgrid g))).card = 3`）仍未作为一条基数定理写出；本批给的是「覆盖 + 三值互异 + 纤维分布」，等价但形式不同。若要写成基数等式，需绕开 `Quotient` 的经典 `DecidableEq`（可仿 §125 `cgridTag_card` 的合成路线）。
+2. 25 点网格（实 6／复 5）仍未做；本批与 §125 已把工具备齐（结构判据 + 标号覆盖手法），剩 `(supp, ±bc)` 逐点分类表。
+3. `[Field K]` 泛化、两侧合并单一定理、`Fin n × Fin n` 参数化仍开。
+4. 实侧的标号-轨道对照（§120 已给实侧标号类 4 = 绝对值类 4）尚未与实侧轨道数 6 写成同一张纤维表。
