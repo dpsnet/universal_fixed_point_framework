@@ -7769,3 +7769,78 @@ import `ZeroOrbitQuotient` + `NonzeroOrbitQuotient` + `Mathlib.Tactic`。
 4. **移动变体未查**：只查 `b' = ±z·b ∧ c' = c/z`；`c' = c·z`、允许 `z = 0` 等变体下的商是否仍同构，未做（同 §103.7-4）。
 5. **`0` 不进 `signSet` 是对的**：`0 ~ −0` 会把零点折进 `±` 类，语义上与零类（三侧）冲突；所以 `signSet` 取 `w ≠ 0` 的子类型，而不是 `ℂ/±` 全空间。若要全空间版，须另立「零点单列」的商。
 6. **上层判决不变**：`B = 15` 四道门、§93/§94 否定结论、「读数非零」判据的最终形态仍待用户裁决。
+
+## §105 复载体全空间商的对象：`Quot cSetoid ≃ ZeroKind ⊕ Quot signSetoid`（第 156 批）
+
+### §105.1 为什么排这一条
+
+§104 只把**非零那一半**做成了具名商对象，`Quot cSetoid ≃ ZeroKind ⊕ Quot signSetoid` 里的零侧与 `Sum` 分派仍只是**写法**（§103.7-1／§104.7-1 同一个开口，§102.7-1 也挂在这里）。本批补零侧，把整体拼成一个等价。
+
+另外两件顺带事：① 把「三轴代表写死」从判词升为**证明**——新引理 `zeroRep_move` 覆盖**一般退化轴**（`b` 轴任意非零点、`c` 轴任意非零点），不只是三个写死的点，这直接回答 §98.7-4／§100.7-4／§101.7-4／§103.7-3／§104.7-3 反复登记的同一句；② 把「分类器是否**完备**」第一次摆到数值上验（见 §105.2 的 reflects 一项），因为 `fullEquiv` 的存在性在 Lean 侧只保证「商到值域单射」，不保证「值域到商满射是同一个判据」。
+
+### §105.2 数值核对
+
+脚本 `s112_num.py`（pyenv 3.11.8，高斯整数全用 `Fraction`，无浮点、无 `repr` 计数）：
+
+- 网格：25 个高斯整数（`a,b ∈ [-2,2]`）逐个配成点对 → **625 点**。
+- **respects**：`cmove ⟹ 同像`，违例 **0 / 390625**。
+- **reflects**：`同像 ⟹ cmove`，违例 **0 / 390625**。即分类器是**完备不变量**：同像是同轨的充要条件（不止单向）。
+- 像的基数 **39** = 零侧 **3**（`origin`/`b` 轴/`c` 轴）+ 非零 **36**（`±bc` 类）。
+- 类大小分布 `{1: 1, 8: 8, 16: 22, 24: 6, 32: 2}`：其中 `24` 档的 6 个里有 **4 个非零类 + 2 个退化轴类**（`b` 轴 24 点、`c` 轴 24 点），`1` 档就是原点。合计 **49 + 576 = 625**，与 §104 的零/非零切分逐项对齐。
+- 逆映射 round trip：对每个像取 `bwdFull` 的代表（`(0,0)`/`(1,0)`/`(0,1)`/`(w,1)`），代表性 `image(rep) = 像` 且 `cmove(rep, 该类每点)` 全部成立，违例 **0**。
+- 零/非零不塌的数值对照：`image(1,1)` 落 `Sum.inr` 侧、`image(1,0)` 落 `Sum.inl` 侧（对应 `nonzero_not_zero_class`）。
+
+口径教训（非计划）：脚本第一版把「点对」误写成「25 个高斯整数两两配对」的**整数对**（25 点而非 625 点），于是像只剩 6 个、被基数账一眼顶出来。凡网格类核对，先把**点数**与理论值（`N²`）对齐再跑结论。
+
+### §105.3 定义与主干
+
+- `kindOfC b c`：`b = 0 ∧ c = 0 → origin`，否则 `b = 0 → cAxis`，否则 `bAxis`；三条分支引理 `kindOfC_origin/_cAxis/_bAxis`（`ite_eq_left`／`ite_eq_right` 两条 `rw` 叠用），`kindOfC_congr`（只依赖「哪一侧为零」的双向 `iff`）。
+- `fullFun p`：`p.1 * p.2 = 0` 走 `Sum.inl (kindOfC p.1 p.2)`，否则走 `Sum.inr (Quot.mk signSetoid ⟨p.1*p.2, h⟩)`；`h` 是 `dite` 的 else 分支唯一可用的非零证据。
+- `fullFun_zero` / `fullFun_ne`：`unfold fullFun; split`，正支 `rfl`、负支 `absurd`；`fullFun_ne` 的 RHS 用给定 `hn` 做子类型证明，靠 `Quot.sound (Or.inl rfl)` 对齐两个只差证明项的子类型。
+- `fullFun_respects`：零支 `cmove_prod_zero_iff.mpr` + `cmove_zero_left_iff`/`cmove_zero_right_iff` + `kindOfC_congr`；非零支 `cmove_prod_sign` 两支，`Or.inl hh.symm` / `Or.inr`（带 `show` + `ring`）。全程 `Eq.trans` 链，不在目标里 `rw` `fullFun`。
+- `kindRep`（`origin→(0,0)`、`bAxis→(1,0)`、`cAxis→(0,1)`）+ 三条 `@[simp]` + `kindRep_prod` + `kindOfC_kindRep`。
+- `zeroRep_move`：任意零类点移到它自己那一型的代表——`origin` 用 `cmove_refl 0 0`；`cAxis` 取 `z = p.2`；`bAxis` 取 `z = 1/p.1`（`one_div_ne_zero` + `div_mul_cancel₀`）。
+- `nonzeroRep_move`：取 `z = p.2`，`b' = p.2*p.1 = bc`、`c' = p.2/p.2 = 1`。
+- `fwdFull := Quot.lift fullFun fullFun_respects` + `fwdFull_mk`；`bwdKind k`、`bwdSignFun w`（`w.1 = w.1*1` 的 `±` 类）、`bwdSignFun_respects`（`z = 1`，两支）、`bwdSignQ`、`bwdSignQ_mk`、`bwdFull`、`bwdFull_inl`/`bwdFull_inr`（均 `rfl`）。
+- `bwd_fwd_Full`（`Quot.ind (β := …)` + `by_cases` + 两条 `calc`）与 `fwd_bwd_Full`（`rcases y with k | r`，`inr` 支再 `Quot.ind`），`fullEquiv` 四项齐全。
+- `nonzero_not_zero_class`：`(1,1) ≠ (1,0)`（商层），靠 `fullFun_ne`/`fullFun_zero` 把 `Sum.inr` 与 `Sum.inl` 冲突，末 `cases heq` 收口。
+- `complex_full_quotient_verdict`：七合取（等价存在 / `fullFun_zero` / `fullFun_ne` / `fullFun_respects` / `bwd_fwd_Full` / `fwd_bwd_Full` / `nonzero_not_zero_class`）。
+
+### §105.4 判据
+
+- **全空间同轨的判据是一张二维表**：零侧只看「哪一侧为零」（原点／`b` 轴／`c` 轴，三取一），非零侧只看 `bc` 的 `±` 类（不是模、不是 `|bc|`）。
+- 两半**互不干扰**：`Sum` 分派在商上非平凡（`(1,1)` 与 `(1,0)` 不同类，机检），所以「零类三轨 ⊕ 非零 `±` 类」不是一个可以互相折算的并，而是一个真正的和不交并。
+- 代表选择：零侧三点、非零侧 `(w,1)`；并且**任意**点（无论是否退化、是否落在轴上）都能移到它那一类的代表——这一点比「三个写死的代表」强，因为它对整类成立而不只对样板点成立。
+
+### §105.5 判决
+
+1. **整体商对象已构造，不是存在性**：`fullEquiv` 的正反两向都是显式函数，两条 round trip 分别落在 `zeroRep_move`（一般退化轴）与 `nonzeroRep_move`（`z = c`）上。§103.7-1／§104.7-1／§102.7-1 的同一句「整体 `Sum` 分派未机检」到此闭合。
+2. **分类器是完备不变量**（数值侧 0 违例）：同像 ⟺ 同轨。这比「`fwdFull` 存在」更强一档——它说明值域 `3 + 36` 与商是**同一个划分**的两种写法，而不是商的一个粗化。
+3. **「三轴代表写死」在零侧已被解掉**（`zeroRep_move` 对一般退化轴成立）；但**「三」本身仍是手写枚举**（`ZeroKind` 三个构造子），「为什么恰是三型」依旧不是结构定理——这一条与 §100.7-3／§102.7-4 是同一个未决点，本批没有推进。
+4. **口径不与 §101 混淆**：§101 的非零商是 `≃ {t // 0 < t}`（实载体、模压平），§104 是 `≃ Quot signSetoid`（保符号），§105 再把零侧接上。三者不可互换引用；`B = 15` 的读数约束仍是「只能用 `bc ≠ 0`，含符号位」。
+5. **`B = 15` 四道门不变**：本批只在「商对象的拼装」上工作，未触碰零迹窗口、次数/三次项、`(bc)² ≤ 0.293556`、四根上界 `0.141747`；未决问题①的最终形态仍待裁决。
+
+### §105.6 机检与踩坑
+
+- 单文件 `lake env lean src\MUFPFormalization\ComplexFullQuotient.lean`：**0 输出**（首轮 2 条错误，均为 `Quot.sound` 的 Setoid 参数未钉死）。
+- 单模块 `lake build MUFPFormalization.ComplexFullQuotient`：**`3162 jobs`**，0 error。
+- 全库 `lake build MUFPFormalization`：**`4005 jobs`** / 0 error / **10 warning**（新模块 0 命中，10 条全在历史模块：`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170）。
+- 库根 `MUFPFormalization.lean`：**313 行（LF 312）/ 289 imports**，末行 `import MUFPFormalization.ComplexFullQuotient`。
+- 模块计数：**491**（顶层 482 + `SpectralBundle/` 9）；`src` 下 `.lean` **492**（= 1 库根 + 491）。
+- 规模：**308 行 / 11607 字符 / 24 定理（含 3 条 `@[simp]` 计 21 条 `^theorem`）/ 9 定义 / 0 sorry**，namespace `MUFPF.ComplexFullQuotient`。
+- 踩坑：
+  1. **`Quot.sound` 的 Setoid 参数名是 `r`，不是 `s`**。计划里写的 `(s := cSetoid)` 是错的；不写显式参数时，elaborator 会把关系 `cmove p.1 p.2` 本身当 Setoid 用，报「`Quot.mk (cmove p.1 p.2) …` 与 `Quot.mk ⇑cSetoid …` 类型不符」。正解 `Quot.sound (r := cSetoid) h`（`Quot.mk` 的对应参数同样按名传）。
+  2. `unfold fullFun; split` 是绕过 `dif_pos`/`dif_neg` 弃用的正解；但 `split` 的第二个分支里 `rename_i h` 拿到的是**条件为真**，与给定的 `h0`/`hn` 冲突，只能用 `absurd`，不能 `rfl`。
+  3. 依赖证明项的子类型 `⟨p.1*p.2, h0⟩` 出现在 RHS 时，`rw [fullFun_ne p h0]` 会把目标改成含 `h0` 的项，后续 `rfl` 会因证明项不一致而失败；本批改用 `calc` 把「商 `±` 类 → 裸对 `((p.1*p.2,1) : ℂ×ℂ)`」单列一步（两者 defeq，`rfl` 成立），再单独接 `Quot.sound`。
+  4. `Quot.ind` 的 motive 仍是**隐式首参**，须 `Quot.ind (β := fun x => …)`（同 §104.6-1）。
+  5. `Quot.lift_mk` 仍只能当项写进独立引理（`fwdFull_mk`/`bwdSignQ_mk`），不能进 `rw`（同 §104.6-2）。
+
+### §105.7 遗留
+
+1. **基数账目未做**：`Quot signSetoid`（以及整体商）的基数是连续统，「3 + 连续统」仍只是写法，未做 `Cardinal` 等式（同 §102.7-2／§103.7-2／§104.7-2）。
+2. **`ZeroKind` 的「三」仍是手写枚举**：三个构造子是给定的，不是导出的；「为什么恰是三型」未成结构定理（同 §100.7-3／§102.7-4）。
+3. **移动变体未查**：只查 `b' = ±z·b ∧ c' = c/z`；`c' = c·z`、允许 `z = 0` 等变体下的商是否仍同构，未做（同 §103.7-4／§104.7-4）。
+4. **全空间 `ℂ/±`（含 `0` 的 `±` 类）未立商**：本批的零侧是单列的 `ZeroKind`，不是 `ℂ/±` 的一部分；若要「含零的全空间 `±` 商」，须另立商并与 `ZeroKind` 对照（同 §104.7-5）。
+5. **代表集与商两种口径未并排改写**：`zeroRep_move` 已对一般退化轴成立，但 §98–§104 正文里的「三轴代表写死」表述还没就地并排改写。
+6. **上层判决不变**：`B = 15` 四道门、§93/§94 否定结论、「读数非零」判据的最终形态仍待用户裁决。
+7. **本条闭合登记**：§104.7-1 闭合（整体 `Sum` 分派）；§103.7-1／§102.7-1 闭合；§104.7-3 部分闭合（一般退化轴已做，正文并排待办）。
