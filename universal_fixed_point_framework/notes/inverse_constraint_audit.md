@@ -8650,3 +8650,99 @@ mixedMove p q  ↔  (p.1·p.2 = 0 ∧ supp p = supp q)
 4. 零区 48/81 的**类内计数**（三型 `1/4/4` 的轨道大小）已有 §100 的 1/10/10（11×11 网格），
    本批 5×5 网格对应 `1/4/4`，两套口径未并排写进正文；
 5. 两侧判词未并排改写正文（§110／§111 与本批三处「区域」表述仍在不同章节各自表述）。
+
+
+## §116 标签空间的精确性：轨道商与「(支撑, 标号)」成双射（第 167 批）
+
+### §116.1 为什么排这一条
+
+§114 的判据是 `↔`，§115 把 `↔` 拆成区域分派。但两者都是**命题级**陈述：说的是「两个点何时同轨」。
+命题级 `↔` 只保证「判据不骗人」，不保证「判据的量刚好等于轨道的量」——若标签空间比轨道商更细，
+`↔` 仍可成立（只在两侧同时收窄时），判据就只是「够用的口径」而非「轨道空间的一个模型」。
+本批把判据升到**类型级**：把 `mixedMove`／`cmove` 立成 `Setoid` 取商，再证标签映射在商上**单射**
+且**满射到点标签像**，于是「轨道 ⇔ 可实现标签」是双射，标签空间 `Finset (Fin 2) × ℝ/±`（实）／
+`Finset (Fin 2) × ℂ/±`（复）就是轨道商的**具体表示**。只有这样，§114／§115 的判决才能从
+「判据正确」升级为「判据穷尽」——数值上 6 = 6（实）、5 = 5（复）正是这一条的算术影子。
+
+### §116.2 数值核对
+
+脚本 `s123_num.py`（`Fraction` 精确算术，并查集求轨道、集合求标签）：
+
+| 网格 | 点数 | 轨道数 | 标签数 | 轨道→标签单射 | 标签→轨道满射 | 轨道大小 |
+|---|---|---|---|---|---|---|
+| 实 5×5（`{-2,-1,0,1,2}`） | 25 | **6** | **6** | ✓ | ✓ | `1,4,4,4,4,8` |
+| 复 高斯 5 值（`0,±1,±i`） | 25 | **5** | **5** | ✓ | ✓ | `1,4,4,8,8` |
+
+实侧 6 个标签 `(supp, bc 的 ± 类)`：`(∅,0)`、`({0},0)`、`({0,1},1)`、`({0,1},2)`、`({0,1},4)`、`({1},0)`
+——三条零区标签（`∅`／`{0}`／`{1}` 各配标号 `0`）+ 三条非零标签（`supp = {0,1}` 配标号 `1/2/4`）。
+这正是 §115 的区域分工在计数上的显影：零区三型 × 一个标号类、非零区一个支撑 × 三个标号类。
+
+### §116.3 定义与主干
+
+- `orbitSetoidR`／`orbitSetoidC`：`Setoid (ℝ×ℝ)`／`Setoid (ℂ×ℂ)`，关系取 `mixedMove`／`cmove`，
+  三律由 §90 的 `mixedMove_refl/_symm/_trans` 与 §103 的 `cmove_refl/_symm/_trans` 直接供给；
+- `tagR`／`tagC`（`noncomputable def`，因依赖 `suppR`／`suppC`）：点 → `(supp, 标号)`；
+- `tagR_respects`／`tagC_respects`：同轨 ⇒ 标签相同（`supp` 由 `suppR_move`，标号由
+  `mixed_iff_label`／`cmove_iff_label` 的 `mp` 取反）；
+- `tagR_inj`／`tagC_inj`：标签相同 ⇒ 同轨（**用 §115 的区域分派**：零区靠 `supp` 相等 + 逼 `q` 落零区、
+  非零区靠标号相等 + 逼 `q` 非零）；
+- `tagRClass`／`tagCClass`：`Quotient.lift tagR tagR_respects`，商 → 标签空间；
+- `tagRClass_injective`／`tagCClass_injective`：`Function.Injective`（`Quot.ind` 双重归纳 + `Quot.sound`）；
+- `tagRClass_range`／`tagCClass_range`：每商类落在某个点标签上（`Quot.ind` 一步）；
+- ★★ `tagR_class_unique`／`tagC_class_unique`：**每个点标签恰对应唯一一条轨道**（`∃!`）；
+- `tag_exactness_verdict`：十合取。
+
+### §116.4 判据
+
+**精确性判据**：对每个点 `p`，
+
+```
+∃! q ∈ Quot (mixedMove),  tagClass q = tag p
+```
+
+且 `tagClass` 单射、像 = 点标签集。等价说法：`Quot orbitSetoidR ≃ {t // ∃ p, tag p = t}`
+（本批以 `∃!` + 单射 + 像满三条等价形式给出，避免引入 `Equiv` 与 `Subtype` 的额外构造）。
+
+### §116.5 判决
+
+1. §114／§115 的 `↔` 在**类型层**是双射：标签空间不是「够用的粗不变量」而是**轨道商的一个模型**
+   （精确到同构）。
+2. 这解释了 §115 的区域分工为何是「恰好」而非「碰巧」：零区的标签只带零区信息（三型共享 `0`），
+   非零区的标签只带标号信息（`supp` 恒 `univ`）；两区拼起来基数正好等于轨道数，多一条会细分、
+   少一条会并类。
+3. 于是「判据可否再化简」这一问在类型层有了封闭答案：**不能**。任何更粗的标签都会把至少两条
+   轨道并成一类（§115 的两处反例即见证），任何更细的标签都不是轨道的函数（`tagR_respects` 的反向）。
+4. `B = 15` 四道门不变；本批零新数值常量。
+
+### §116.6 机检与踩坑
+
+- `TagExactnessAudit.lean`：**228 行 / 8650 字符 / 11 定理 / 6 定义 / 0 sorry**（LF）；
+- 单文件 `lake env lean` 0 输出；单模块 `3173 jobs`；
+- 全库 `4016 jobs` / **0 error** / **10 warning**（新模块 0 命中）；
+- 库根 **324 行（LF 323）／`ROOT_IMPORTS = 300`**，末行 `TagExactnessAudit`；
+- 模块 **502**（顶层 493 + `SpectralBundle/` 9；`src` 递归 `.lean` **503**）；
+- 笔记 §0–§116。
+
+四处坑：
+
+1. `suppC` 实挂在 `MUFPF.ZeroTypeCountingAudit`（§109 的 `UniformSupportAudit` 只是 `suppK`），
+   写成 `MUFPF.SupportOrbitInvariantAudit.suppC` 报 unknown constant——**第三次**踩「外部定义认 namespace」；
+2. `Setoid.iseqv` 的 `symm`／`trans` 字段带**隐式**参数（`∀ {x y}, r x y → r y x`），
+   写成 `fun p q h => …` 会被「隐式 lambda」机制塞进命题位置，报
+   `Invalid projection … propositional type`；正解 `fun {p q} (h : …) => …` 显式标注隐式 binder；
+3. `noncomputable`：`tagR`／`tagC` 依赖 `suppR`／`suppC`（`noncomputable`），`tagRClass`／`tagCClass`
+   又依赖它们，四处都要标（`Quotient.lift` 本身可计算，但被参数拖累）；
+4. `Quot.ind` 的 case 名必须是 `mk`，写 `| h p =>` 报 `Invalid alternative name 'h'`；
+   `induction a using Quot.ind` 双重归纳后 `h` 在 **defeq** 层面就是 `tagR p = tagR q`，可直接喂 `tagR_inj`。
+
+### §116.7 遗留
+
+1. **`Equiv` 显式化未做**：本批用 `∃!` + 单射 + 像满替代，未构造
+   `Quot orbitSetoidR ≃ {t // ∃ p, tag p = t}`；若要用于后续「轨道计数 = 标签计数」的一般定理，
+   须补 `Equiv`（依赖 `Subtype` 与 `Classical.choose`）；
+2. **一般基数定理未做**：`Fintype` 口径下「轨道数 = 标签数」仍未证（网格数值 6=6／5=5 只是影子），
+   需要 `Fintype (Quot …)` 与 `Finset` 计数两条工具链；
+3. `d` 内生未推；`[Field K]` 泛化未做；一般 `m+n` 分块未推；
+4. §114.7-1（标号类数公式）仍未给——本批证明了「标签是轨道的模型」，但**没有**证明「标签本身的
+   类数可用 `bc` 的取值域算出」；
+5. 两侧判词未并排改写正文；`tagR`／`tagC` 与 §105 的 `kindOfC` 分派骨架关系未写进正文。
