@@ -9324,3 +9324,100 @@ theorem support_dichotomy_both :
 4. 「支撑 ⊕ 标号 = 完全不变量」的**两侧合并单一定理**仍分散在 §116／§117／§118 三节，未收成一条。
 5. `cls` 只对 `Fin 3 × Fin 3` 成立，尚未参数化为 `Fin n × Fin n`；参数化后 §106 的 `2^d − 1` 才能与本批的
    基数定理合成一个通式（届时「4 = 3 + 1」升级为「`card = (2^d − 1) + k`」）。
+
+## §124 精确轨道基数（复侧）：`{0,1,i}²` 的 5 条轨道（第 175 批）
+
+### §124.1 为什么排这一条
+
+§123.7-1 的原话是「复侧 `{0,1,i}²` 的 5 未做同款基数定理」。§121 的 `cgrid_card` 只给
+`card = 像基数`，`5` 这个数字仍然只活在 `s128_num.py` 的输出里；§123 把实侧的 `4` 落成了常数，
+复侧没跟上，于是「两侧都是精确基数」这句话仍有一半是人手填的。
+
+复侧比实侧难的地方也在这里：实侧两个满支撑类的支撑相同、`±bc` 也只有 `±1` 一个类，单射靠
+`suppR` 互异就够；复侧满支撑有**两类**（`bc = ±1` 与 `bc = ±i`），支撑全同，单射必须动 `bc`。
+所以这一条同时是两个东西：复侧的基数定理，以及 §123.7-2（25 点网格，实 6／复 5，非零区分三类）
+所必需的那套「支撑之后还要看 `±bc`」的模板。
+
+### §124.2 数值核对
+
+新写 `s132_num.py`（精确 Gauss 整数 `(re, im)`，不用浮点）：直接照 Lean 的 `cmove` 两条分支判定
+（`b' = z b ∧ c' = c/z` 与 `b' = −z b ∧ c' = c/z`，候选 `z ∈ {1,−1,i,−i}`），先验对称性与传递性闭合，
+再用并查集分类。输出：**9 点 / 5 轨**；类大小 `1,2,2,2,2`（原点、`b` 轴、`c` 轴、`bc = ±i`、`bc = ±1`）；
+零区 5 点 3 轨、非零区 4 点 2 轨；`normSq` 只有 2 个值、同模长异轨违例 **12**（与 §121 的 12 一致）；
+`±bc` 类 3 个——因为它把 `bc = 0` 的三个轨道并成一类，所以 `±bc` 类数**不等于**轨道数。
+
+首版脚本把两条分支混写成一条（只查 `b' = z b`，靠 `z` 取 `−z` 顶替），得 6 轨，把 `(1,1)` 与 `(i,i)`
+错误分开。按 Lean 定义拆成两支后回到 5——这正是「数值侧口径必须照 Lean 抄」的第 8 次复现。
+
+### §124.3 定义与主干
+
+- `crepV : Fin 5 → Fin 3 × Fin 3`，`match i.val with | 0 => (0,0) | 1 => (0,1) | 2 => (1,0) | 3 => (1,1) | _ => (1,2)`。
+  沿用 §123 的 `.val` 写法（§124.6 记录本批对 `Fin` 构造子模式匹配的再次证伪）。
+- `supp_crep_zero…four`：五代表支撑 `∅`／`{1}`／`{0}`／`univ`／`univ`，`norm_num [crepV, cgrid, suppC]` 一步算穿。
+- `not_cGridSetoid_three_four`：两个满支撑代表不同轨。走 §113 的 `cmove_iff_prod_supp`（先把
+  `suppC_move` 的支撑相等喂进去），得 `bc` 至多差一个符号，再 `congrArg Complex.re` 与 `norm_num`
+  把 `I = ±1` 判死。反方向由 `cGridSetoid.symm` 直接给出（`not_cGridSetoid_four_three`）。
+- `ccls : Fin 3 × Fin 3 → Fin 5`：`if g.1.val = 0 then (if g.2.val = 0 then 0 else 1) else if g.2.val = 0 then 2 else if g.1.val = g.2.val then 3 else 4`。
+  纯 `.val` 指标函数，可计算、不取商。注意第三个分支「下标相等」等价于「`bc ∈ {±1}`」是**本网格的巧合**
+  （`1·1 = 1`、`i·i = −1`），不是一般规律，§124.7 记为遗留。
+- `ccls_spec`：九点穷举，每支先 `show cmove …` 把 `cgrid` 的 ℂ 值显式化，再给见证：恒等支用
+  `cmove_refl`，其余 `z = I` 或 `z = −I`，只有 `(i,i)` 一支走 `Or.inr`（`b' = −(z b)`）。
+- `rep_class_injective`：`Quotient.exact` → `fin_cases` 两侧 + `dsimp only at hc` → `first` 四支：
+  `rfl`（对角）、`not_cGridSetoid_three_four`、`not_cGridSetoid_four_three`、以及支撑矛盾支。
+- `rep_class_surjective`：`Quotient.inductionOn` + `Quotient.sound (ccls_spec g)`。
+- `exact_cgrid_card`：`Fintype.card_le_of_injective`（下界）+ `Fintype.card_le_of_surjective`（上界）+ `omega`。
+
+### §124.4 判据
+
+三条并列，与 §123.4 逐条对应：
+
+1. 基数定理：`Fintype.card (Quotient cGridSetoid) = 5`；
+2. 可求值：`(Finset.univ.image ccls).card = 5`，`decide` 直接判定；
+3. 二者相等：`ccls` 是轨道不变量（`ccls_eq_of_move`），单射把「同类」反推成「同代表」。
+
+第 1 条现在不依赖任何数值脚本：`5` 是被证明的，不是被填的。
+
+### §124.5 判决
+
+复侧 `5 = 3 + 2`：零区三型（§106 的 `2^d − 1`，`d = 2`）加非零区**两类**。
+
+与实侧 §123 的 `4 = 3 + 1` 对比，两网格都是 9 点、零区都是 3 类，差的唯一一项是非零区：
+实侧 `bc ∈ {±1}` 一个 `±` 类，复侧 `bc ∈ {±1, ±i}` 两个 `±` 类。所以「复侧多一类」不是网格变大
+造成的，而是 `bc` 的取值域从 `ℝ` 的 `{±1}` 扩到 `ℂ` 的 `{±1, ±i}` 造成的。这与 §120 的负面结论
+互为表里：模长把 `1` 与 `i` 并成一类（`normSq` 只 2 类、违例 12），`±bc` 把它们分开（5 类）——
+**判据的强度差别恰好等于网格上的轨道差别**，不是两套无关的说法。
+
+### §124.6 机检与踩坑
+
+1. **`Fin` 构造子模式匹配不归约（第二次证伪）**：首版写
+   `def crepV : Fin 5 → Fin 3 × Fin 3 | ⟨0, _⟩ => … | ⟨1, _⟩ => …`，目标里残留
+   `match 0 with | ⟨0, isLt⟩ => …`，`norm_num` 完全不动。改 `match i.val` 后全通——与 §123 的
+   `Matrix.vecCons` 坑同源，但这次连 `match` 都中招，说明根源是「`Fin` 的证明项不参与定义相等」。
+2. **`fin_cases` 留 `(fun i => i)` beta-redex**：`fin_cases i <;> fin_cases j` 后，`hc` 与目标里
+   出现 `crepV ((fun i => i) ⟨0, ⋯⟩)`，`match i.val` 的归约在此停住。必须 `dsimp only at hc`（或 `at hc ⊢`）
+   先 beta 归约。`ccls_spec` 里 (2,0)/(2,1)/(2,2) 三支首次失败就是这个原因——`show` 因 defeq 不成立
+   而报错，目标裸露成 `cGridSetoid (crepV (ccls …)) …`。
+3. **`dsimp only at hc ⊢` 会顺手关掉对角支**：它把 `⟨k,⋯⟩ = ⟨k,⋯⟩` 直接证掉，于是 `first | rfl` 报
+   "No goals to be solved"。折中是只在 `hc` 上 dsimp，让 `rfl` 仍有活干。
+4. **`norm_num … at hs` 的两种收场**：有时直接把目标关掉（`exact absurd` 随即报 no goals），
+   有时只留 `⊢ False`（`∅ = univ` 这类）。定式是 `try exact absurd hs (by decide)`——`try` 把
+   「no goals」当失败吃掉，两条路径都能过。
+5. **`exact rep_class_injective (by rw […])` 会撞 beta-redex**：目标里是
+   `(fun i => ⟦crepV i⟧) (ccls a)`，`rw [ha]` 找不到 `⟦crepV (ccls a)⟧`。正解是先
+   `show Quotient.mk cGridSetoid (crepV (ccls a)) = Quotient.mk cGridSetoid (crepV (ccls b))` 再 `rw`。
+6. **ℂ 算术可以整包交给 `norm_num [Complex.ext_iff, Complex.div_re, Complex.div_im]`**：`1/(−I) = I`、
+   `I/I = 1`、`I = −((−I)·1)`、`1 = I·(−I)` 全部一步过。动手前先跑了 10 条探针确认，不是碰运气。
+7. **全库这次 0 warning 是增量构建的假象**：历史 10 条 warning 所在模块（`ICVerification` 等）本轮未重建，
+   不是警告消失。基线仍按「全库 10 条、位置不变」记录。
+
+### §124.7 遗留
+
+1. 复侧 `signSetoidC` 与 `ccls` 的关系**没有**写成定理。本批分离两个满支撑类只用了 `±bc`（经
+   `cmove_iff_prod_supp`），§120 的 `not_signRelC_one_I` 至今未被本链用上。补法是给 `ccls` 加一条
+   `ccls_eq_iff_signRelC`——但 `ccls` 是 `Fin 5` 值，得先把它与 `tagC` 的第二分量对齐。
+2. `ccls` 第三分支用「下标相等」代替「`bc` 的 `±` 类」，在本网格成立纯属巧合（`1·1 = 1`、`i·i = −1`）。
+   25 点网格（`{−2..2}²`）上必然失效，须改成真正读 `bc` 的写法。
+3. 25 点网格（实 6／复 5）仍未做，代表数 6/5、非零区三类，工作量约本批 1.5 倍。
+4. `[Field K]` 泛化仍未做（`supp` 只需 `MulZeroClass`，`move` 需除法结构）。
+5. 「支撑 ⊕ 标号 = 完全不变量」的两侧合并单一定理仍分散在 §116／§117／§118。
+6. `ccls`／`cls` 仍未参数化为 `Fin n × Fin n`，故 §106 的 `2^d − 1` 与本批的 `3 + k` 尚未合成通式。
