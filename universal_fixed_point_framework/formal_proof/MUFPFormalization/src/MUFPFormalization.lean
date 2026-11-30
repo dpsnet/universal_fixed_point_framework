@@ -316,3 +316,4 @@ import MUFPFormalization.RealSupportOrbitAudit
 import MUFPFormalization.UniformSupportAudit
 import MUFPFormalization.SupportOrbitSeparationAudit
 import MUFPFormalization.ComplexSupportOrbitSeparation
+import MUFPFormalization.MoveSignBranchAudit
