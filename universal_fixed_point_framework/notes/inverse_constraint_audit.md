@@ -8137,3 +8137,78 @@ suppC p = suppC q ↔ (p.1 ≠ 0 ↔ q.1 ≠ 0) ∧ (p.2 ≠ 0 ↔ q.2 ≠ 0)
 6. **支撑与商标号未并排改写**：§103–§107 正文的两种说法仍未在同一处并排陈述。
 7. **上层判决不变**：`B = 15` 四道门、§93／§94 否定结论、「读数非零」判据的最终形态仍待用户裁决。
 8. **本条闭合登记**：§107.7-2 闭合（实载体口径）。
+
+## §109 支撑集的域无关抽象：`suppK` 与两侧一致性（第 160 批）
+
+### §109.1 为什么排这一条
+
+§108 的判决第 1 条写的是「支撑的组合结构与标量域无关」，但当时的证据只有两件事：两份代码逐字同形、两份数值都过。这在 Lean 里等于**两份副本**——`suppC : ℂ × ℂ → Finset (Fin 2)` 与 `suppR : ℝ × ℝ → Finset (Fin 2)` 各自展开，没有一条定理说明它们是同一个定义在两类标量上的取值。§108.7-1 把这条登记为待办。
+
+本批把它做成定理：定义一个只依赖 `[Zero K] [DecidableEq K]` 的 `suppK`，再证 `suppK` 在 `ℂ × ℂ` 与 `ℝ × ℝ` 上**定义相等**于 `suppC` 与 `suppR`（`rfl`）。于是「域无关」不再是观察，而是 `rfl` 级的恒等；`§106`／`§107`／`§108` 的三型计数、轨道不变性随之成为同一条定理族的两个实例。
+
+### §109.2 数值核对
+
+`s116_num.py`（三个域 × 同一 `5×5` 网格 `b, c ∈ [−2,2]`；`λ` 取 `{1, −1, 2, −2, 1/2, −1/3, 0.5, 1+i}`）：
+
+| 域 | 点数 | 零点 | 零类支撑种数 | 非零类支撑种数 |
+|---|---|---|---|---|
+| `ℚ`（`Fraction`） | 25 | 9 | 3 | 1 |
+| `ℝ`（`float`） | 25 | 9 | 3 | 1 |
+| `ℂ`（`complex`） | 25 | 9 | 3 | 1 |
+
+- 支撑对 `mixedMove`／`cmove` 两支的受检点对 **1200** 条，违例 **0**。
+- 三域的零类支撑种数同为 3、非零类同为 1 —— 与 §106／§107／§108 的表完全对齐，说明定义层的「同形」不是巧合而是同一规约。
+- 注意：`rules` 只判「坐标是否为零」，与域上的除法、符号、模全无关；`λ` 只要非零即保零性。这正是 `suppK` 只要求 `[Zero] [DecidableEq]` 的原因。
+
+### §109.3 定义与主干
+
+模块 `UniformSupportAudit.lean`（namespace `MUFPF.UniformSupportAudit`）。
+
+- `suppK {K} [Zero K] [DecidableEq K] (p : K × K) : Finset (Fin 2)`：四支定义（两支皆零→`∅`、`b=0`→`{1}`、`c=0`→`{0}`、否则 `univ`）。**可计算定义**（不需要 `noncomputable`：只用 `DecidableEq` 与 `Finset` 字面值）。
+- `mem_suppK_zero` / `mem_suppK_one`（`@[simp]`）：`(0 : Fin 2) ∈ suppK p ↔ p.1 ≠ 0`、`(1 : Fin 2) ∈ suppK p ↔ p.2 ≠ 0`。证明只有 `unfold suppK` + 两次 `by_cases` + `simp [hb, hc]`——**域无关的证明，无一处用到域运算**。
+- `suppK_eq_iff`（★★）：`suppK p = suppK q ↔ (p.1 ≠ 0 ↔ q.1 ≠ 0) ∧ (p.2 ≠ 0 ↔ q.2 ≠ 0)`。与 §107／§108 的同一手法（`Finset.ext_iff.mp h 0/1` 正向、`Finset.ext` + `fin_cases` 反向）。
+- `suppK_complex`（★★★）：`∀ p : ℂ × ℂ, suppK p = suppC p`，证法 `rfl`——两份定义在展开后逐字相同，`DecidableEq ℂ` 的实例判定也是同一路径。
+- `suppK_real`（★★★）：`∀ p : ℝ × ℝ, suppK p = suppR p`，同样 `rfl`。
+- `nonfull_support_value_set`：非满支撑恰三值，直接引用 §106 的 `nonfull_supp_cases`（只依赖 `Finset (Fin 2)`）。
+- `uniform_support_verdict`（五合取）：两侧定义相等 ×2、成员资格域无关、`suppK_eq_iff` 域无关、`Fintype.card {S // S ≠ univ} = 3`。
+
+### §109.4 判据
+
+1. **抽象层不得携带域运算**：`suppK` 的签名里出现 `DivisionRing`／`Mul`／`Neg` 就说明抽象过头了——支撑只读零性，域只需 `Zero` 与可判等。
+2. **一致性必须是 `rfl`，不是 `simp` 化简**:若需要 `simp [suppK, suppC]` 才能相等，说明两份定义已经出现细节分岔（例如字面值顺序、`if` 的嵌套方向），「同形」判断就不牢。
+3. **两侧的定理必须能由通用版直接推出**：`mem_suppC_zero` / `mem_suppR_zero` 应当是 `mem_suppK_zero` 在两个实例上的改写，而非独立证明（本批未改写旧模块，只在 verdict 里给等价陈述）。
+4. **计数必须仍与 `d` 绑定**：`2^d − 1` 只依赖 `Finset (Fin d)`，不依赖 `K`；`d = 2 → 3` 在三个域上同值。
+
+### §109.5 判决
+
+1. **域无关性升级为定理**：`suppK_complex`、`suppK_real` 都是 `rfl`，说明 `suppC`／`suppR` 是同一个定义的两个实例，而非两份并行代码。§108.7-1 闭合。
+2. **`suppK` 的最小签名是 `[Zero K] [DecidableEq K]`**：`Zero` 用于写 `p.1 = 0`，`DecidableEq` 用于 `if` 与 `Finset` 字面值的成员判定。**不需要** `Mul`、`Neg`、`Inv`。这解释了为什么 `mixedMove` 与 `cmove` 的符号差异（`-lam * b` vs `-(z * b)`）不影响支撑结论——支撑根本不看乘法。
+3. **旧模块无需改动**：`suppC`／`suppR` 保持原样，`suppK` 作为抽象层并在 verdict 里声明一致性；这样既不动 §106–§108 的既有名字与笔记引用，又拿到定理级统一。
+4. **`suppK` 不能替代轨道判据**：支撑仍把非零侧压成 `univ`；完整标号仍是 §101／§102 的 `{t // 0 < t}` 与 §103 的 `±bc` 类。抽象只统一了「零性读法」，不统一「比值读法」。
+5. **`B = 15` 四道门不变**：本批纯结构层，不触碰任何常数。
+
+### §109.6 机检与踩坑
+
+- 单文件 `lake env lean src\MUFPFormalization\UniformSupportAudit.lean`：**0 输出**。
+- 单模块 `lake build MUFPFormalization.UniformSupportAudit`：**`3166 jobs`**（比 §108 的 3159 大：本模块同时 import `SupportOrbitInvariantAudit` 与 `RealSupportOrbitAudit`，闭包是两支之并）。
+- 全库 `lake build MUFPFormalization`：**`4009 jobs`** / 0 error / **10 warning**（新模块 0 命中）。
+- 库根 `MUFPFormalization.lean`：**317 行（LF 316）/ 293 imports**，末行 `import MUFPFormalization.UniformSupportAudit`。
+- 模块计数：**495**（顶层 486 + `SpectralBundle/` 9）；`src` 递归 `.lean` **496**（1 库根 + 495）。
+- 规模：**96 行 / 3635 字符 / 7 定理（含 2 条 `@[simp]`）/ 1 定义 / 0 sorry**，无 CRLF。
+- 踩坑：
+  1. **`open` 必须认准 namespace**：`suppC` 与 `card_nonfull_supports_two`／`nonfull_supp_cases` 在 `MUFPF.ZeroTypeCountingAudit`，而 `mem_suppC_zero`／`mem_suppC_one`／`suppC_eq_iff` 在 `MUFPF.SupportOrbitInvariantAudit`。一次 `open` 把五个名字都挂到 `ZeroTypeCountingAudit` 上，直接报 `Unknown constant MUFPF.ZeroTypeCountingAudit.mem_suppC_zero`；更隐蔽的是 `suppC` 因此变成 `autoImplicit` 的未知变量，报出「Function expected at suppC」这种完全跑偏的错误。
+  2. **`rfl` 能过是因为定义逐字相同**：`suppK` 的 `if` 嵌套顺序必须与 `suppC`／`suppR` 完全一致（先 `b` 后 `c`、`∅`／`{1}`／`{0}`／`univ` 的顺序）。若为了「可读」把 `univ` 放前面，`rfl` 立刻失败。
+  3. **泛型 `variable` 与显式绑定的冲突**：`suppK` 用了 `variable {K} [Zero K] [DecidableEq K]`，所以 `suppK_complex` 里的 `suppK p` 会自动把 `K` 解成 `ℂ`；但 verdict 里对任意 `K` 的条目必须重新显式写 `{K : Type*} [Zero K] [DecidableEq K]`，否则 `K` 被前面的 `variable` 钉死成某个具体类型。本批靠显式量词避开。
+  4. **不要用 `decide` 证子类型基数**：首稿曾想用 `decide` 证「非满支撑 ⊆ 三值集」，`Finset (Fin 2)` 的子类型枚举在 `decide` 下不可判（缺 `Fintype` 派生）；改用 §106 已有的 `nonfull_supp_cases`（`fin_cases` 型）一次通过。
+
+### §109.7 遗留
+
+1. **旧模块未改写为实例**：`mem_suppC_zero`／`mem_suppR_zero` 等仍是各自独立证明；理想形态是 `by simpa [suppK_complex] using mem_suppK_zero p`。未做（会改 §106–§108 的既有证明与笔记引用）。
+2. **`Cardinal` 基数仍未做**：同 §102.7-2／§104.7-②／§105.7-1／§106.7-2／§107.7-1／§108.7-2（本批仍未触及）。
+3. **`d` 的来源未内生**：`suppK` 的 `Fin 2` 是写死的两层坐标；`d` 一般化仍只有计数公式。
+4. **比值层未抽象**：`suppK` 只统一零性读法；`{t // 0 < t}`（§101／§102）与 `±bc` 类（§103）在 `ℝ`／`ℂ` 上仍是两套，未找到像 `suppK` 这样只依赖 `[Zero] [DecidableEq]` 的抽象（比值需要域运算与序或模，签名会重得多）。
+5. **两侧支撑不写跨域直接等式**：verdict 只给「分别等于 `suppK`」；`suppC p = suppR q` 这种跨域直接相等不成立也无意义（`ℂ × ℂ` 与 `ℝ × ℝ` 是不同类型），笔记里须明示这一点，避免被误读成「两侧支撑可以直接互等」。
+6. **同支撑不同轨判词未各自立定理**：同 §107.7-4／§108.7-4。
+7. **全空间 `ℂ/±`（含 `0` 的 `±` 类）未立商**：同前。
+8. **上层判决不变**：`B = 15` 四道门、§93／§94 否定结论、「读数非零」判据形态仍待用户裁决。
+9. **本条闭合登记**：§108.7-1 闭合（域无关性升为定理）。
