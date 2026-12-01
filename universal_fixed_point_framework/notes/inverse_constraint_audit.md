@@ -10472,3 +10472,142 @@ Lean（toolchain `leanprover/lean4:v4.34.0-rc2`）：
    （`2 × 1/2 = 1` 等），故 `NZfull` 列对这两行天然为 `–`：
    这是域截断的伪影，不是等号刻画的失效——两行 `EQ` 仍为 `<`，与 `DEGfull = Y ∧ NZfull = –` 一致，
    双向断言照旧成立。
+
+## §137 类型级可读分解：轨道空间 ≃ 命中退化点 ⊔ 命中非零 ± 类（第 188 批）
+
+### 137.1 问题
+
+§135 的 `orbitSplit` 把轨道空间劈成 `↥(degPart K S) ⊕ ↥(nzPart K S)`，§136 又把「两片何时同时取满」做成充要式（`orbit_card_eq_full_iff`）。但两片至今仍是**标签**：`degPart` 的元素形如 `(j, q)`，`j : Fin 3`、`q : Quotient (sqSetoid K)`；`nzPart` 的元素形如 `(⟨1⟩, q)`，第一坐标恒 `1`（§135 `nzPart_fst_one`）。也就是说，「轨道数 = 3 + k」这句话的两个加数一直停在 `gtag` 的像口径，无法与「命中了哪几个退化点」「命中了哪几个 `±` 类」这类外行可读的量直接对齐。
+
+本批要把这一步补上，即可读化：
+
+  `Quotient (msSub K S) ≃ ↥(degSet K S) ⊕ ↥(nzClassSet K S)`
+
+右端两项 `degSet ⊆ Fin 3`、`nzClassSet ⊆ Quotient (neSetoid K) = K*/±` 都是「对象集合」而非「标签集合」。这一步不是装饰：只有换到可读对象上，§136 的「取满」才等价于「`degSet = univ` 且 `nzClassSet = univ`」，而 §128 记录的实 25 点 6 轨、复 25 点 5 轨也才能逐轨读出「3 个退化点 + 3／2 个 `±` 类」。
+
+### 137.2 做法
+
+三块，套路统一为「单射 + `Classical.choose` 取原像」，把「`Finset` 的像」与「原像集合」两个子类型接起来。模块 `ReadableOrbitSplit.lean`，`namespace MUFPF.ReadableOrbitSplit`，`import MUFPFormalization.SubsetOrbitFull` + `Mathlib.Tactic`，六条 `set_option`，`universe u`，`open` 六个既有 namespace（`FieldOrbitComplete`／`GridTagCount`／`GridOrbitCount`／`NonzeroParamSpace`／`OrbitImageDecomposition`／`SubsetOrbitSplit`）。
+
+**（1）退化片 `↥(degPart) ≃ ↥(degSet)`。**
+
+`degSet K S = (degPart K S).image Prod.fst`（§135 定义）。
+
+- `degPart_snd`：`t ∈ degPart K S → t.2 = sq0 K`——就是 `mem_filter` 的第二分量（`degPart` 的谓词是 `t.2 = sq0 K`）。
+- `degPre y := ⟨Classical.choose (Finset.mem_image.mp y.2), (Classical.choose_spec ...).1⟩`：从 `y.1 ∈ degSet` 取回一个二元组。
+- `degPre_fst`：`(degPre y).1.1 = y.1`，即 `choose_spec` 的第二分量。
+- ★★★★ `degPartEquiv : ↥(degPart K S) ≃ ↥(degSet K S)`：`toFun t = ⟨t.1.1, mem_image.mpr ⟨t.1, t.2, rfl⟩⟩`；`left_inv` 靠 `Subtype.ext` + `Prod.ext`——第一坐标用 `degPre_fst`，第二坐标两边都等于 `sq0`（`degPart_snd` 的两条传递）；`right_inv` 靠 `Subtype.ext` + `degPre_fst`。
+
+**关键结构性事实**：`degPartEquiv` 能成立，全靠退化片第二坐标恒为 `sq0`（`degPart_snd`）。若退化片允许携带非 `sq0` 的第二坐标，`Prod.fst` 就不是单射，这个同构立刻失效。换言之，**退化信息完全由第一坐标（`Fin 3`）承担**——这正是 §131 能把三条退化标签写成 `tag0/tag1/tag2` 的机制说明。
+
+**（2）非零片 `↥(nzPart) ≃ ↥(nzClassSet)`。**
+
+- `nzOfPart t := nzToNe K ⟨t.1.2, (Finset.mem_filter.mp t.2).2⟩`（`t : ↥(nzPart K S)`）：把非零片元素的可读标签取出，`mem_filter` 的第二分量正是 `t.1.1 ≠ 0 ∧ t.1.2 ≠ 0`，这里只用到第二分量。
+- `nzOfPart_injective`：`= nzLabel_injective K S`（§135）——非零标签第一坐标恒 `1`，故只需比第二坐标。
+- `mem_nzClassSet_iff`：`q ∈ nzClassSet K S ↔ ∃ t : ↥(nzPart K S), nzOfPart K S t = q`。证明 `rw [nzClassSet, Finset.mem_image]` 后手工拆两个方向：正向 `rintro ⟨u, _, hu⟩`（`attach` 的成员性是平凡的，直接丢），反向 `rintro ⟨t, ht⟩` 用 `Finset.mem_attach` 补出成员性。
+- `nzPre q := Classical.choose ((mem_nzClassSet_iff K S).mp q.2)`；`nzPre_spec`：`nzOfPart (nzPre q) = q.1`（即 `choose_spec`）。
+- ★★★★ `nzPartEquiv : ↥(nzPart K S) ≃ ↥(nzClassSet K S)`：`toFun t = ⟨nzOfPart t, (mem_nzClassSet_iff K S).mpr ⟨t, rfl⟩⟩`；`left_inv` **直接**用 `nzOfPart_injective (nzPre_spec ...)`（子类型等式，中间不能 `Subtype.ext`）；`right_inv` 才要 `Subtype.ext` + `nzPre_spec`。
+
+**（3）主定理。**
+
+`orbitReadableSplit := (orbitSplit K S).trans (Equiv.sumCongr (degPartEquiv K S) (nzPartEquiv K S))`，即
+
+  ★★★★ `Quotient (msSub K S) ≃ ↥(degSet K S) ⊕ ↥(nzClassSet K S)`
+
+推论 ★★★ `orbit_card_readable`：`#轨道 = #(degSet K S) + #(nzClassSet K S)`，走 `Fintype.card_congr` + `card_sum` + 两次 `Fintype.card_coe`。这条把 §135 的 `orbit_card_deg_add_nzClass` 用**可读对象**重述了一遍，两条式子数值上必然一致（数值脚本 A1 项即针对此）。
+
+### 137.3 结果表
+
+| # | 声明 | 级别 | 内容 |
+|---|---|---|---|
+| 1 | `degPart_snd` | ★ | 退化片第二坐标恒 `sq0` |
+| 2 | `degPre` | — | 命中退化点的原像（`Classical.choose`） |
+| 3 | `degPre_fst` | ★ | `(degPre y).1.1 = y.1` |
+| 4 | `degPartEquiv` | ★★★★ | `↥(degPart) ≃ ↥(degSet)` |
+| 5 | `nzOfPart` | — | 非零片的可读标签 `↥(nzPart) → K*/±` |
+| 6 | `nzOfPart_injective` | ★★ | `= nzLabel_injective`（§135） |
+| 7 | `mem_nzClassSet_iff` | ★★ | `q ∈ nzClassSet ↔ ∃ t, nzOfPart t = q` |
+| 8 | `nzPre` | — | 命中 `±` 类的原像 |
+| 9 | `nzPre_spec` | ★ | `nzOfPart (nzPre q) = q.1` |
+| 10 | `nzPartEquiv` | ★★★★ | `↥(nzPart) ≃ ↥(nzClassSet)` |
+| 11 | `orbitReadableSplit` | ★★★★ | `Quotient (msSub K S) ≃ ↥(degSet) ⊕ ↥(nzClassSet)` |
+| 12 | `orbit_card_readable` | ★★★ | `#轨道 = #(degSet) + #(nzClassSet)` |
+| 13 | `readable_split_verdict` | — | 判决合取（同构存在性 ∧ 基数式） |
+
+模块规模：**182 行 / 6677 字符**（LF，CR 0），`theorem` 7 条 + `noncomputable def` 6 条 = 13 个声明，**0 sorry**。
+
+### 137.4 判决
+
+1. **「3 + k」两端的口径至此闭合。** 左端 `Quotient (msSub K S)`（轨道），右端 `↥(degSet) ⊕ ↥(nzClassSet)`（命中退化点 ⊔ 命中 `±` 类），中间不再经过 `gtag`。§133 的「直和」形式与 §136 的「取满」充要条件，现在共用同一对可读对象：取满就是右端两块分别等于 `Fin 3` 与 `Quotient (neSetoid K)` 的全集。
+
+2. **两个加数的性质分居两侧，且这是结构性的。** 退化侧只有三个可能取值，上限是域级常数 `3`（§129 的 `ztag` 给的三值）；非零侧随 `S` 变，且由 `±` 类完全决定。§128 判词「轨道数 = 3 + 非零伪模类数」在可读口径下不再是散文化表述，而是 `orbit_card_readable` 的直接读法。
+
+3. **`gtag` 的第二坐标在退化侧是冗余的**，非零侧的第一坐标是冗余的（恒 `1`）。两侧各丢一个冗余坐标，正好得到可读对象——这就是 `degPart_snd` 与 §135 `nzPart_fst_one` 这两条「形状引理」的实际作用：它们不是记账，而是两个 `Equiv` 的成立理由。
+
+4. **可读化把「标签集形状」问题变成纯集合问题。** §136 的 `tag_shape` 断言标签只能是 `(j, sq0)` 或 `(1, q≠sq0)` 两种形状；换成可读对象后，同一个二分读作「右端的点要么在 `degSet`，要么在 `nzClassSet`，不存在第三类」——形状二分从标签语言搬到集合语言，语义未变而可以直接与 §128 的逐轨表对接。
+
+5. **诚实边界（不掩盖）**：仍是类型级同构，**没有** `MulAction`／轨道-稳定子；两向映射经 `Classical.choose`，`noncomputable`；全空间闭式 `#(Quotient (ms K)) = 3 + #(K*/±)` 本批**未做**（§136.7-2 的路线仍待执行，需 `bcClassSet K univ = univ` 作桥）；`[DecidableEq K]` 仍是前提。
+
+### 137.5 机检
+
+**单文件**：`lake env lean src\MUFPFormalization\ReadableOrbitSplit.lean` → 0 输出 / 0 warning / 0 sorry。
+
+**单模块**：`lake build MUFPFormalization.ReadableOrbitSplit` → `✔ [3185/3185] Built ... (23s)` / `Build completed successfully (3185 jobs)`。
+
+**全库**：`lake build MUFPFormalization` → **`Build completed successfully (4037 jobs)`**，`^error:` 0 条，`^warning:` **10** 条。Δ(§136 → §137) = **+1 job**。10 条警告位置与 §136 基线逐条一致：
+
+`ICVerification` 82:8 / 86:10、`SignatureFiber` 342:48、`RAP4_silence_strictification` 123:2 / 124:2、`RAP5a_explicit_adjunction` 413:2、`SpectralBundle/Core` 69:2、`SpectralBundle/PinchTopology` 389:4 / 492:2、`HallEmergence` 1170:2 —— 全部是既有的 `Try this:`／`<;>` 风格提示，与 §137 无关。
+
+**库根**：`src\MUFPFormalization.lean` → **344 行 / 321 imports / LF / CR 0**，末行 `import MUFPFormalization.ReadableOrbitSplit`。
+
+**规模**：`src` 递归 **524** 个 `.lean`（1 库根 + 514 顶层 + 9 `SpectralBundle/`），库内模块 **523**。
+
+**数值对照**（`s145_num.py`，30 组全 PASS）。四列断言：A1 分解恒等式 `#轨道 = #(degSet) + #(nzClassSet)`；A2 `degSet ⊆ {0,1,2}`；A3 `nzClassSet` 与非零片乘积 `bc` 的 `±` 类集合**逐一相等**；A4 全网格上 `degSet = {0,1,2} ⟺ V` 同时含 `0`、非零 `b`、非零 `c`；A6 与 §123／§124／§128 已发表轨道数对齐。
+
+| 域 | 点集 | \|S\| | #轨道 | #degSet | #nzClassSet | A1 | A4 | A6 |
+|---|---|---|---|---|---|---|---|---|
+| ℝ | V={0,1,2,3} | 16 | 9 | 3 | 6 | ✓ | ✓ | – |
+| ℝ | V={0,1,2} | 9 | 6 | 3 | 3 | ✓ | ✓ | – |
+| ℝ | V={1,2}（无 0） | 4 | 3 | 0 | 3 | ✓ | ✓ | – |
+| ℝ | 三退化点 | 3 | 3 | 3 | 0 | ✓ | – | – |
+| ℝ | 四非零点（含 `±`） | 4 | 2 | 0 | 2 | ✓ | – | – |
+| ℝ | 随机 7 点 ×2 | 7 | 6 | 3 | 3 | ✓ | – | – |
+| ℝ | V={0..4} | 25 | 12 | 3 | 9 | ✓ | ✓ | – |
+| ℝ | **{−2..2}²（§128 口径）** | 25 | **6** | 3 | 3 | ✓ | ✓ | ✓ |
+| ℝ | **{−1,0,1}²（§123 口径）** | 9 | **4** | 3 | 1 | ✓ | ✓ | ✓ |
+| ℂ | V={0,1,i,1+i} | 16 | 8 | 3 | 5 | ✓ | ✓ | – |
+| ℂ | V={0,1,i}（§124 口径） | 9 | **5** | 3 | 2 | ✓ | ✓ | ✓ |
+| ℂ | **{0,±1,±i}²（§128 口径）** | 25 | **5** | 3 | 2 | ✓ | ✓ | ✓ |
+| ℂ | 四非零点 | 4 | 3 | 0 | 3 | ✓ | – | – |
+| ℂ | 随机 9 点 | 9 | 5 | 2 | 3 | ✓ | – | – |
+| GF(2) | 全空间 | 4 | 4 | 3 | 1 | ✓ | ✓ | A5 ✓ |
+| GF(3) | 全空间 | 9 | 4 | 3 | 1 | ✓ | ✓ | A5 ✓ |
+| GF(5) | 全空间 | 25 | 5 | 3 | 2 | ✓ | ✓ | A5 ✓ |
+| GF(7) | 全空间 | 49 | 6 | 3 | 3 | ✓ | ✓ | A5 ✓ |
+| GF(11) | 全空间 | 121 | 8 | 3 | 5 | ✓ | ✓ | A5 ✓ |
+| GF(p) ×3 | 全空间去原点（p=2,3,5,7,11） | −1 | 3/3/4/5/7 | 2 | 1/1/2/3/5 | ✓ | ✓ | – |
+| GF(p) ×3 | b 轴含原点 | p+1 | 2 | 2 | 0 | ✓ | ✓ | – |
+
+三点值得记：
+
+- **与已发表数字全部对上**：ℝ `{−2..2}²` 25 点 6 轨、ℝ `{−1,0,1}²` 9 点 4 轨、ℂ `{0,±1,±i}²` 25 点 5 轨、ℂ `{0,1,i}` 9 点 5 轨，与 §128／§123／§124 的机检结果一致。可读口径没有改变任何计数，只改变了「怎么读」。
+- **A5 为「全域闭式」的数值影子**：GF(p) 全空间 `#轨道 = 3 + #(K*/±)`，实测 GF(2)=4、GF(3)=4、GF(5)=5、GF(7)=6、GF(11)=8，与 §134 表逐一对上（`p` 奇时 `3+(p−1)/2`，`p=2` 时 `3+1`）。
+- **`V` 不含 `0` 时 `degSet = ∅`**：`#轨道 = 0 + #(nzClassSet)`，右端两项一项为空——这是 `orbit_card_readable` 的直接见证，也说明「3」不是恒加项，而是「命中退化点个数」的上界。
+- ℝ `V={0..4}`（25 点）得 12 轨而非 6 轨：这是点集口径差异（§128 用的是 `{−2..2}²`，`±` 对称故乘积只落 3 个 `±` 类；`{0..4}` 无对称故落 9 类）。A1 与点集无关，A6 只对已发表口径断言，两者不冲突。
+
+### 137.6 踩坑
+
+1. **`Finset.image` 的 `[DecidableEq β]` 在语句层面就要**，`classical` 写进证明体救不了。首版把「命中 `±` 类 = `nzOfPart` 的像」写成定理 `nzClassSet_eq_image : nzClassSet K S = (nzPart K S).attach.image (nzOfPart K S)`，编译报 `failed to synthesize DecidableEq (Quotient (neSetoid K))`，错误位置指向该定理的**语句行**（不是证明体）。`Quotient` 上没有全局 `DecidableEq` 实例，`classical` 只影响证明体内的 tactic 状态，管不到语句 elaboration。**修法**：整条定理删掉，改成不提 `image` 的成员判定 `mem_nzClassSet_iff`（`q ∈ nzClassSet ↔ ∃ t, nzOfPart t = q`），`decide`-free，语句里没有 `image`，于是不需要那个实例；证明体里再 `classical` + `rw [nzClassSet, Finset.mem_image]` 手工拆双向。
+   - **教训**：凡「在某商类型上取 `Finset.image`」的**等式**陈述，要么加 `[DecidableEq (Quotient …)]` 前提并在使用处 `haveI := Classical.decEq _`，要么换成成员判定式。成员判定式更省事，也是本批实际选的路线。
+2. **`apply Subtype.ext` 会把子类型等式目标改成载体等式**，此后不能再 `exact` 一条子类型等式的引理。首版 `nzPartEquiv.left_inv` 写成 `by apply Subtype.ext; exact nzOfPart_injective K S (nzPre_spec ...)`，编译报类型不匹配：`nzOfPart_injective` 的结论是 `nzPre … = t`（`↥(nzPart)` 里的等式），而 `Subtype.ext` 之后目标是 `↑(nzPre …) = ↑t`。**修法**：去掉 `apply Subtype.ext`，让 `nzOfPart_injective` 的结论直接对上目标。对照：同一定义的 `right_inv` 目标是 `↑(nzOfPart (nzPre q)) = ↑q.1`（载体等式），此时必须留 `Subtype.ext`。
+   - **判据**：`toFun`／`invFun` 复合出的目标若两侧都是「`↑` 包裹」形态就 `Subtype.ext`；若两侧是子类型元素本身就直接 `exact`。
+3. **首错会连带出「声明 uses sorry」假警告**：`nzClassSet_eq_image` 语句失败后，依赖它的 `mem_nzClassSet_iff` 以 `sorry` 收尾，于是 `nzPre` 之后的声明全部继承。修掉根因后两条警告同时消失——遇到「uses sorry」而证明体里没有 `sorry`，先怀疑上游语句错误。
+4. **`rw [nzClassSet]` 能直接展开 `def`**（与「`rw` 不展开 `def`」的印象相反）：`nzClassSet` 的定义体是 `Finset.image`，`rw` 用它的等式引理可以展开，展开后 `Finset.mem_image` 才接得上。这里不需要 `unfold` 或 `simp only [...]`。
+
+### 137.7 遗留
+
+1. **全空间闭式**（§136.7-2 / 本批 5-3）：`Fintype.card (Quotient (ms K)) = 3 + Fintype.card (Quotient (neSetoid K))`。路线已在手：从 §132 `grid_orbit_card_three K univ …` 得 `#轨道 = 3 + #(bcClassSet K univ \ {sq0})`；再证 `bcClassSet K univ = univ`（每个平方类由 `sqClass K (Quotient.out q) = q` 且 `out q ∈ univ` 实现）；再算 `#(univ \ {sq0}) = Fintype.card {q // q ≠ sq0}`；最后 `Fintype.card_congr (nonzeroParamEquiv K)` 换到 `Quotient (neSetoid K)`。待验细节：`Fintype.card_subtype` 的实际形态、`univ \ {sq0}` 的基数引理是否一条到位。**下一批做。**
+2. **`MulAction`／轨道-稳定子未形式化**（§132.7-b 起挂账）：本批两个 `Equiv` 都是「集合层面的分裂」，不是群作用的轨道分解。要做群作用，得先把 `K* × {±1}` 的作用写成 `MulAction` 再作 `orbitRel`，与现有 `msSub` 商的关系需另证。当前无路线。
+3. **`±` 类侧仍经 `Quotient.out` 的经典选择**：`nzPre`／`degPre` 都 `noncomputable`，不能算出「第几个点」。若要可计算版本，需给 `degSet`／`nzClassSet` 排序或用 `Finset.max'` 之类，代价是额外的 `LinearOrder` 假设。当前判：不值得，类型级同构已够用。
+4. **`[DecidableEq K]` 前提未去**：来自 `Finset` 全套操作。若要脱掉，需换成 `Fintype` + 不可判定集合论框架，工作量大于收益。
+5. **`degSet`／`nzClassSet` 的「逐轨读出」未做表**：本批只证同构与基数式，未把 §128 的 6 轨／5 轨逐条写成「第 i 轨 ↔ 第 j 个可读对象」的对应表。数值侧已对上（A6 列），Lean 侧留待需要时再补。
