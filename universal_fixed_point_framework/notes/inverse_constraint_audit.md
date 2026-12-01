@@ -9701,3 +9701,97 @@ zeroClassEquivFin3 K : Quotient (zs K) ≃ Fin 3
 4. **`[DecidableEq K]` 未去掉**：`ztag` 用 `if` 定义而需要可判定相等；可改为局部 `Decidable` 或在 `Classical` 下把 def 变 `noncomputable`，本批未做。
 5. **参数化计数定理未写**：§128.7-1 的「轨道数 = 3 + |值集去 0 按 ± 取商|」仍只是一句判词；本批只把其中的 `3` 闭合，右项的参数化（值集类型 + 乘性闭合 + `±` 模作用）仍开。
 6. **宇宙／实例风格未统一**：判词钉在 `Type u`，其余定理仍是 `Type*`；`zeroClass` 的显式 `K` 参数写法与 §119／§121 的网格写法（`Fin n × Fin n` 直接参数化）风格不一致，后续若合并需统一。
+
+## §130 全局完全不变量：零区三型 × 非零伪模类（第 181 批）
+
+### 130.1 问题：`ztag` 只在零类上是不变量
+
+§129 把「零区恰三轨」做成了域级定理：`zero_class_moveK_iff_ztag` 与 `Quotient (zs K) ≃ Fin 3` 的假设只有 `[Field K]`。但同节判词与诚实边界 2 同时留了一句话：`ztag` 在非零类上**恒取 `1`**，所以它把整个非零区压成一点，不是全局不变量。§129.7-2 因此把「全局标签应是三值零点型 × 伪模类」登记为下一批。
+
+另有一句悬着的话：§127 判词说「标号 = 完全不变量去掉支撑第一坐标」，但 §116 的 `tagR`／`tagC`（支撑 + 符号标号）只是逐点表上的编码，从没被写成一条全域判据。§129.7-1 又把「非零类域级完全性」列为未做，并给了理由：需要「平方根存在」类假设。三处指向同一件事——把零区与非零区的不变量拼起来，且拼的过程不能引入序、范数、开方。
+
+### 130.2 做法：符号类，不是模长
+
+非零区的不变量取 `bc` 的**符号类**：
+
+```
+sqRel a b := a = b ∨ a = -b
+sqSetoid K := ⟨sqRel, refl, symm, trans⟩
+sqClass K x := Quotient.mk (sqSetoid K) x
+```
+
+理由是移动的形状：`(b, c) ↦ (z·b, c/z)` 使 `bc ↦ bc`，符号支 `(b, c) ↦ (-(z·b), c/z)` 使 `bc ↦ -(bc)`。故 `bc` 在 `±` 内的准确定义了非零类的可达范围。全局标签取
+
+```
+gtag K p := (⟨ztag p, ztag_lt_three p⟩ : Fin 3, sqClass K (p.1 * p.2))
+```
+
+主定理 `moveK_iff_ztag_and_sq` 断言：**任意域上、零类非零类一起**，
+`moveK b c b' c' ⟺ (ztag (b,c) = ztag (b',c') ∧ sqRel (b'c') (bc))`。
+
+证明的关键是「不加假设」也能走通。若 `bc = 0`，`sqRel (b'c') 0` 退化为 `b'c' = 0`，判据只剩 `ztag`，可移动由 `z = 1` 或 `z = c/c'` 显式给出；若 `bc ≠ 0`，则 `b ≠ 0 ∧ c ≠ 0`，而 `sqRel (b'c') (bc)` 立刻把 `b'c'` 钉在非零（否则 `0 = ±bc ≠ 0`），于是 `b' ≠ 0`、`c' ≠ 0` 也可除，`z = b'/b`（正支）或 `z = -(b'/b)`（符号支）直接构造。§129.7-1 以为需要开方，是因为当时想从 `(bc)²` 相等推出 `bc = ±b'c'`——那一步用的是「差积分解 + 无零因子」，与开方无关：
+
+```
+sqRel a b ⟺ a ^ 2 = b ^ 2      -- (a−b)(a+b) = a² − b² = 0 ⟹ a = b ∨ a = −b
+```
+
+于是非零类的完全性**是免费的**：`moveK ⟺ (b'c')² = (bc)²`（`moveK_iff_sq_of_ne`），不需要任何域附加结构。
+
+### 130.3 结果（15 条定理 / 6 定义 / 0 sorry / 333 行 / 11752 字符）
+
+1. 符号类层：`sqRel`、`sqRel_refl`／`sqRel_symm`／`sqRel_trans`、`sqSetoid`、`sqClass`、`sqClass_eq_iff`（`= Quotient.eq`）、`sqRel_iff_sq`（⟺ 平方相等）。
+2. ★ 移动对 `bc` 的作用：`moveK_prod`（`sqRel (b'c') (bc)`）。
+3. ★★ 非零类反向：`moveK_of_sqRel_of_ne`（`b, c ≠ 0` 且 `b'c' = ±bc ⟹ 可移动`，`z` 由除法给出，符号支带 `neg_mul`／`neg_neg` 两步）。
+4. ★★ 标签保持：`moveK_ztag`（**零类与非零类一起**；§129 只在零类上证过，本批补上非零支，靠 `ztag_eq_one_iff`）。
+5. ★★★ `moveK_iff_ztag_and_sq`：全局完全判据，无附加假设。
+6. ★★ `sq_blind_on_zero`：零类上 `sqRel` 恒真，判据退化为纯 `ztag`——§129 与 §130 的接缝。
+7. ★★★★ `gtag`／`moveK_iff_gtag`：`gtag` 是全域完全不变量（两个方向分别用 `Fin.ext`＋`Prod.ext` 与 `congrArg Prod.fst`／`Prod.snd`）。
+8. `ms`（`K × K` 上的轨道等价关系）／`ms_iff_gtag`。
+9. ★★★ `orbitLabel`（`Quotient (ms K) → Fin 3 × Quotient (sqSetoid K)`，经 `Quotient.liftOn`）／`orbitLabel_injective`：不同轨道取不同标签。
+10. ★★★ `moveK_iff_sq_of_ne`：非零类上 `moveK ⟺ (b'c')² = (bc)²`。
+11. `global_invariant_verdict`：六合取判词。
+
+### 130.4 判决
+
+1. **完全不变量是「三点 × `±` 类」，不是「支撑 × 符号」**：`gtag` 的两个坐标分别吃零区（`ztag`，三值）与非零区（`sqClass`，`bc` 的 `±` 类）。§116 的 `tagR`／`tagC` 是同一结构的**加粗**编码：支撑四支（`∅／{1}／{0}／univ`）把 `ztag` 三支并成「含零／不含零」的粗判别，符号标号 `signLabel` 再把 `±` 类按值取商。故 §127 的「标号 = 完全不变量去掉支撑第一坐标」应改写为：**标号是 `gtag` 经过「三值 → 是否含零」与「`±` 类 → 值类」两次加粗后的像**。
+2. **`±` 类不是模长**：`sqRel` 把 `bc` 与 `-bc` 并成一类、把 `bc` 与 `2bc` 分成两类。§120 的 `normSq_not_complete`（模长作为不变量**失效**）由此得到结构解释——模长恰好反着做：它把 `bc` 与 `-bc` 分开、把 `bc` 与 `-bc` 之外的等模点并起来，而移动允许的正是符号翻转。
+3. **拼接点在 `bc = 0`**：`sq_blind_on_zero` 说明零类上第二坐标不携带任何信息，故 §129 的零区三轨是全局判据在 `bc = 0` 上的**退化**，不是另一条定理。§128 的「轨道数 = 3 + 非零伪模类数」是 `gtag` 像的基数公式的定性版：加号前的 `3` 由 `ztag` 给（域级、与网格无关），加号后的项由 `sqClass` 在值集上的像给。
+4. **非零类完全性免费**：`moveK_iff_sq_of_ne` 只用域除法与无零因子，不用序、不用共轭、不用开方。§129.7-1 的「需要平方根存在假设」被证伪——那条假设是把「`(bc)²` 相等」误当成需要开方的结果，实际用差积分解即可。
+
+### 130.5 机检
+
+单文件 `lake env lean src\MUFPFormalization\FieldOrbitComplete.lean` 0 输出（首轮 10 处错误，两轮修完）。库根 `src\MUFPFormalization.lean` 追加第 314 条 import（`import MUFPFormalization.FieldOrbitComplete`，337 行 / 338 段 / LF 337 / CR 0）。全库 `lake build MUFPFormalization`：**4030 jobs / 0 error**（增量只重编 `FieldOrbitComplete` 与库根两模块，历史 10 条 warning 位于未重编模块，本次日志未复现）。
+
+数值证伪（`s138_num.py`，pyenv 3.11.8，`Fraction` 精确有理数，网格 `V = {−2, −1, −1/2, 0, 1/2, 1, 2}`、`V × V` 共 49 点、2401 点对）：
+
+| 检验 | 结果 |
+| --- | --- |
+| `moveK ⟺ (ztag 相等 ∧ sqRel)` 违例 | 0 / 2401 |
+| 零类上 `sqRel` 盲性违例 | 0 |
+| `sqRel ⟺ 平方相等` 违例 | 0 |
+| 非零类 `(bc)²` 判据违例 | 0 |
+| `gtag` 像大小 | 8 |
+| `ztag` 分布（0 / 1 / 2） | 1 / 42 / 6 |
+
+### 130.6 本次踩坑（可复用）
+
+1. **函数应用左结合吃掉 `Prod.ext` 的第二个参数**：`Prod.ext (Fin.ext h1) (sqClass_eq_iff K _ _).mpr h2` 被解析成 `(Prod.ext … ).mpr` 再作用 `h2`，报「argument has type `sqRel … → …` but expected `?m = ?m`」。定式：**整串加括号**，并按目标方向补 `.symm`：`Prod.ext (Fin.ext h1) (((sqClass_eq_iff K (b' * c') (b * c)).mpr h2).symm)`。
+2. **`rw [← Quotient.out_eq a] at h` 在 `Quotient.liftOn` 里改不动**：`orbitLabel K a` 展开后是 `a.liftOn (gtag K) ⋯`，`a` 是 `liftOn` 的**第一个显式参数**，`rw` 给出的痕迹是 `a.liftOn … = b.liftOn …`，`simpa [orbitLabel]` 收不到 `gtag a.out`。定式：改成两半等式 + `conv`：
+   ```
+   have h1 : gtag K (Quotient.out a) = orbitLabel K a := by
+     conv_rhs => rw [← Quotient.out_eq a]; rfl
+   ```
+   再 `rw [h1, h2]; exact hab`。
+3. **`fun => …` 非法（第二次踩）**：`unexpected token '=>'; expected '[', '{', '|', '⦃' or term`。合取判词里写实例绑定要写全：`fun {K'} [Field K'] [DecidableEq K'] => orbitLabel_injective K'`；`fun _ => …` 也不行（实例是隐式的）。
+4. **§129 的引理带 `[DecidableEq K]`，`moveK` 不带**：`moveK_refl`／`moveK_symm`／`moveK_trans`／`ztag_eq_*` 的签名里 `[DecidableEq K]` 来自 §129 文件的 section 变量，调用时必须提供。定式：把纯代数部分（`sqRel` 一族、`moveK_prod`、`moveK_of_sqRel_of_ne`）留在 `[Field K]` 下，其余包进 `section … variable [DecidableEq K] … end`，判词放在 `end` 之后显式量化。
+5. **`eq_neg_of_add_eq_zero_right` 的方向是 `b + a = 0`**：差积分解得 `h1 : a + b = 0`，与该名要求的参数顺序相反，直接报类型不符；改用 `linear_combination h1`（目标 `a = -b`）一步收口。
+6. **分支闭合后多写 `ring`／`field_simp` 会报 "No goals"**：`moveK_prod` 符号支 `field_simp` 已把目标闭合成 `True` 之外的空目标；tactic 顺序要先写完再看是否需要补，不要「保险起见再 `ring` 一次」。
+
+### 130.7 遗留
+
+1. **`gtag` 的像未刻画**：本批只证单射（`orbitLabel_injective`），不给 `gtag` 像的显式描述。真实的像是 `Fin 3 × Quotient` 的子集：`ztag = 0` 或 `2` 只能配 `sqClass 0`，`ztag = 1` 才能配任意非零 `±` 类。写成定理需要「零类的 `bc` 值必然为 `0`」与「非零类 `bc` 值必非零」两条像约束，属下一批。
+2. **无 `MulAction`／稳定子**：`z ↦ (z·b, c/z)` 的作用、稳定子、轨道-稳定子定理均未做；`ms` 只是等价关系，不是群作用商（§129.7-3 同一遗留）。
+3. **参数化计数未写**：`Fin n × Fin n` 上「轨道数 = 3 + `sqClass` 像基数减 1」仍未参数化；本批只给判据不给计数（§128.7-1／-2 同一遗留）。
+4. **`[DecidableEq K]` 仍是技术前提**：`ztag` 用 `if` 定义需要可判定相等；`gtag`／`ms`／`orbitLabel` 均继承此前提，`Classical` 化解未做（§129.7-4 同一遗留）。
+5. **§127 判词未回改**：「标号 = 完全不变量去掉支撑第一坐标」在 §130.4-1 已给出更准确的口径（两次加粗），但 §127.4 正文尚未就地订正。
+6. **与 `tagR`／`tagC` 的关系未写成定理**：`gtag` 到 `tagR`／`tagC` 的加粗映射只是判决级表述，没有 `tagR = coarse ∘ gtag` 形式的等式链，也没有「`tagR` 商与 `gtag` 商之间的满射」定理。
