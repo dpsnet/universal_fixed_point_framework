@@ -10072,3 +10072,102 @@ quotToSum  q = tagToSum (gtag q.out)            -- 取代表元，良定义靠 m
 3. **`{q // q ≠ sq0}` 未进一步刻画成 `(K∖{0})/±` 的子类型同构**：需要 `sqSetoid` 在 `↥{x // x ≠ 0}` 上的限制与它等势，本批没有做。
 4. **`[DecidableEq K]` 仍是前提**（`sqSetoid` 的商、`if` 的判定、`Fintype` 都要）。§130 的纯代数组已剥到 `[Field K]`，本批的类型级同构仍在 `[DecidableEq K]` 层。
 5. **`quotToSum` 依赖 `Classical.choice`（经 `Quotient.out`），非可计算**。若要可计算实现，须回到 `Quotient.lift` 并处理 133.6-1 的透明性——路线已在踩坑记录里。
+
+## §134 非零参数空间 = `K*/±`（第 185 批）
+
+### 134.1 问题：§133 判决 ③ 的右端第二项还不是 `K*/±`
+
+§133 把轨道空间拆成
+
+```
+Quotient (ms K) ≃ Fin 3 ⊕ {q : Quotient (sqSetoid K) // q ≠ sq0 K}
+```
+
+并在判决 ③ 写下「完全不变量收束为 `Quotient (ms K) ≃ Fin 3 ⊕ (K*/±)`」。但右端第二项是 `sqSetoid`（**载体是整个 `K`**）的商类型去掉零类，并不是「`K∖{0}` 模 `±`」；§133.7-2 已把这一格登记为遗留。连带的后果是：§131 的 `k = #(非零伪模类数)` 里那个 `k` 到底该读作「`K*` 的 `±` 类数」还是「乘积像里的 `±` 类数」，一直没有类型级依据（两者在网格上可以不等，例如 `V = {−2,…,2}`：`K*` 侧 2 类、乘积像侧 3 类）。
+
+本批补这一格：把右端换成真正的 `K*/±`。
+
+### 134.2 做法：在子类型上直接定义 `±`，两向都走 `Quotient.out`
+
+不在 `K` 上做 `Setoid.comap`（那要额外处理限制与 `Quotient` 的相容性），直接在子类型 `{x : K // x ≠ 0}` 上定义等价关系：
+
+```
+neRel    a b := (a : K) = (b : K) ∨ (a : K) = -(b : K)
+neSetoid     := ⟨neRel, refl, symm, trans⟩        -- 传递用 neg_neg
+neClass  a   := Quotient.mk (neSetoid) a          -- K*/± 的元素
+```
+
+三条引理把「`±` 类」换成「平方值」：`neRel_iff_sq`（沿用 §130 `sqRel_iff_sq` 的 `(a−b)(a+b) = a²−b²` 分解，**不开方**）、`neClass_sq_eq`、以及 `neClass_eq_iff`（`Quotient.eq`）。
+
+两向映射：
+
+```
+classOfNe a = ⟨sqClass K a, _⟩          -- K* 的元素 ↦ 非零 ± 类
+neOfClass u = ⟨Quotient.out u.1, _⟩     -- 非零 ± 类 ↦ K* 的代表元
+outNe   v   = Quotient.out v            -- K*/± 的代表元
+nzToNe u    = neClass (neOfClass u)     -- 非零 ± 类空间 → K*/±
+neToNz v    = classOfNe (outNe v)       -- K*/± → 非零 ± 类空间
+```
+
+非零约束的搬运全靠 `sqClass_zero_eq_iff`（`sqClass x = sq0 ↔ x = 0`）：`classOfNe` 用 `.mp` 把 `sqClass x = sq0` 变成 `x = 0`，与 `a.2` 冲突；`neOfClass` 用另一方向把 `out = 0` 变成 `sqClass out = sq0`，与 `u.2` 冲突。取代表元不改变类由 `sqClass_out`（`sqClass K (Quotient.out q) = q`）承担。
+
+主定理用两条互逆加 `Equiv.sumCongr` 拼：`orbit_space_equiv_three_plus`（§133）∘ `(refl (Fin 3) ⊕ nonzeroParamEquiv)`。
+
+### 134.3 结果（14 定理 + 10 定义，236 行 / 8482 字符 / 0 sorry）
+
+1. `neRel`／`neRel_refl`／`neRel_symm`／`neRel_trans`／`neSetoid`／`neClass`／`neClass_eq_iff`：`K*/±` 的等价关系与其商。
+2. `neRel_iff_sq`／`neClass_sq_eq`：`±` 类 ⟺ 平方值相等（无零因子分解，不开方）。
+3. `sqClass_out`：`sqClass K (Quotient.out q) = q`——取代表元不改类，本批新补的公共引理。
+4. `outNe`／`neOfClass`／`classOfNe`／`neOfClass_val`／`classOfNe_val`：四个映射件与两条 `rfl` 化简。
+5. `neClass_out`：`neClass K (outNe K (neClass K a)) = neClass K a`。
+6. `nzToNe`／`neToNz`／`neToNz_apply`：两向映射与 `rfl` 取值式。
+7. ★★★ `neToNz_nzToNe`（右逆）、★★★ `nzToNe_neToNz`（左逆）。
+8. ★★★★ `nonzeroParamEquiv`：`{q : Quotient (sqSetoid K) // q ≠ sq0 K} ≃ Quotient (neSetoid K)`。
+9. ★★★★ `orbit_space_equiv_three_plus_ne`：`Quotient (ms K) ≃ Fin 3 ⊕ Quotient (neSetoid K)`。
+10. `orbit_space_ne_verdict`：判决合取。
+
+### 134.4 判决
+
+1. **§133 判决 ③ 从散文变成机检**：右端第二项不再是「`K` 的 `±` 商去掉零类」，而是 `Quotient (neSetoid K)` = `K*/±` 本身；§133.7-2 关闭。向右再进一步，「完全不变量」整条链现在是 `Quotient (ms K) ≃ Fin 3 ⊕ K*/±`（两个 `Equiv` 的复合，无中间散文）。
+2. **`k` 的两种读法不可混用**：`{q // q ≠ sq0}` ≃ `K*/±` 是**全域**类型级同构；网格上的「非零伪模类数」是 `bc` 乘积像的 `±` 类数，一般**小于** `#(K*/±)`（`V = {−2,…,2}`：2 vs 3）。§131 `tagSet_card_three` 的左项 3 与右项 `k` 分别对应这两件事：左项是三条退化轨（全域），右项是像。§128 的网格判决 `轨道数 = 3 + 非零伪模类数` 因此只在「像」口径成立，不能改写成「`3 + #(K*/±)`」。
+3. **`±` 类 = 平方值类**：`neClass_sq_eq` 把右端等价地读作 `K*` 的平方值空间，这解释了 §130 全程不需要开方——判据一直是「乘积的平方相等」，而不是「乘积的类相等」。
+4. **有限域上的计数影子（数值，未机检基数）**：`#(Quotient (neSetoid K)) = (p−1)/2`（`p` 奇）、`= 1`（`p = 2`，此时 `−1 = 1`），故 `#轨道 = 3 + (p−1)/2`、`p = 2` 时 `= 4 = p²`（四条轨道铺满）。
+
+### 134.5 机检
+
+- 单文件 `lake env lean src/MUFPFormalization/NonzeroParamSpace.lean`：**0 输出**（0 error / 0 warning / 0 sorry）。
+- 单模块 `lake build MUFPFormalization.NonzeroParamSpace`：`3165 jobs`，19 s，0 warning。
+- 全库 `lake build MUFPFormalization`：**4034 jobs / 0 error / 10 warning**（Δ = +1：仅新增 `NonzeroParamSpace` 一个编译目标；10 条 warning 位置与 §133 基线逐条一致）。
+- 库根 `src/MUFPFormalization.lean`：341 行 / 318 imports / LF / CR 0，末行 `import MUFPFormalization.NonzeroParamSpace`。
+- 数值 `s142_num.py`：有限域 `GF(p)`，`p ∈ {2,3,5,7,11,13,17,19,23}` 九组，逐点枚举 `(b,c)` 计 `gtag` 标签集，与「`3 + #(K*/±)`」及「类→平方值单射」双重核对，全 PASS：
+
+| `p` | 点数 | 轨道 | `3 + #(K*/±)` | 退化标签 | 平方值 | 类→平方单射 |
+|---|---|---|---|---|---|---|
+| 2 | 4 | 4 | 3 + 1 = 4 | 3 | 1 | ✓ |
+| 3 | 9 | 4 | 3 + 1 = 4 | 3 | 1 | ✓ |
+| 5 | 25 | 5 | 3 + 2 = 5 | 3 | 2 | ✓ |
+| 7 | 49 | 6 | 3 + 3 = 6 | 3 | 3 | ✓ |
+| 11 | 121 | 8 | 3 + 5 = 8 | 3 | 5 | ✓ |
+| 13 | 169 | 9 | 3 + 6 = 9 | 3 | 6 | ✓ |
+| 17 | 289 | 11 | 3 + 8 = 11 | 3 | 8 | ✓ |
+| 19 | 361 | 12 | 3 + 9 = 12 | 3 | 9 | ✓ |
+| 23 | 529 | 14 | 3 + 11 = 14 | 3 | 11 | ✓ |
+
+（`p = 2`、`p = 3` 是两种不同的「坍缩」：`p = 2` 时 `−1 = 1`，`±` 类即元素本身；`p = 3` 时非零元只有 `{1,2}` 且互为相反数，故 `#(K*/±) = 1`。两处都与 `(p−1)/2` 或 `1` 的公式吻合。）
+
+### 134.6 踩坑
+
+1. **`Quotient.out` 返回的是载体**。`Quotient (neSetoid K)` 的载体是子类型 `{x : K // x ≠ 0}`，不是 `K`；写成 `sqClass K (Quotient.out (neClass K a))` 会以「参数 `neClass …` 类型是 `Quotient (neSetoid K)` 但期望 `Quotient ?m`」报错——真因是 `sqClass K` 已把 `Quotient.out` 的 `α` 钉成 `K`，而载体是子类型，两边冲突后 `?m` 无处可落。显式写 `↑(outNe K v)` 即可。
+2. **`rw [← h]` 会改写目标里所有同形项**。目标 `nzToNe K (classOfNe K (outNe K v)) = v` 里 `v` 出现两次，`rw [← hv]` 把 `outNe K v` 里的 `v` 也改了，目标变成 `neOfClass K (classOfNe K (outNe K (neClass K (outNe K v))))`，与准备引理不再同形。用 `conv_rhs => rw [← hv]` 限定右侧。
+3. **`rw` 不展开 `def`**。目标显示为 `a ≈ b`（`(neSetoid K).r` 未展开成 `neRel`，更未展开成 `Or`）时，`rw [hval]` 找不到 `↑(neOfClass …)` 这个模式。`apply Or.inl` 会先 `whnf` 展开，故改成「`rcases hrel` 两支 + `apply Or.inl/or.inr` + `rw [hval]`」。
+4. **`Setoid.iseqv` 的 `refl` 是 `∀ x, r x x`**，直接给 `rfl` 报「`?m = ?m` 与 `∀ x, x = x` 不符」，要写 `fun x => rfl`（探针实测；`set_option linter.unusedVariables false` 会压掉 `x` 未用的提示）。
+5. **`Quotient.out` 是 `noncomputable`**，任何直接返回它的 `def`／`example` 都要标 `noncomputable`，`example : α := Quotient.out q` 否则报 `dependsOnNoncomputable`。
+6. **不要把 `neSetoid` 写成 `sqSetoid` 的子集**。看似可以 `Setoid.comap Subtype.val (sqSetoid K)`，但那要求 `sqSetoid K` 在子类型上「闭合」（`x ~ y` 且 `x ≠ 0` ⟹ `y ≠ 0`，本例成立），却仍需额外证明 `comap` 与 `Quotient` 的相容才能对齐两侧的商——反而比直接在子类型上定义 `neRel` 更长。
+
+### 134.7 遗留
+
+1. `MulAction` / 轨道-稳定子仍未形式化：`K* × {±1}` 在 `K × K` 上的作用没有写出来，所以「轨道 = 群作用的轨道」这层语义仍缺。
+2. 一般子集 `S ⊆ K × K` 上的类型级分解（§133.7-1）仍未做：`⊕` 不能直接写（子集可能缺退化点、缺 `±` 类），要用「`S` 中出现的退化点 ⊔ `S` 中出现的非零 `bc` 类」这种子类型，且要处理「像」与「全域」两个口径的差别（见 134.4-2）。
+3. `#(Quotient (neSetoid K))` 的 Lean 内基数定理未做（`Fintype` 与 `Nat.card` 侧）；本批只有 `GF(p)` 的数值对照。
+4. `[DecidableEq K]` 仍在（`sqSetoid` 的商与 `if` 需要）；`neRel`／`neSetoid`／`neClass`／`neClass_eq_iff`／`neRel_iff_sq`／`neClass_sq_eq` 本身**不需要** `DecidableEq`，已就地按最小假设声明。
+5. `quotToSum`／`nzToNe`／`neToNz` 经 `Classical.choice`（`Quotient.out`），非可计算；可计算版仍须回到 `Quotient.lift`。
