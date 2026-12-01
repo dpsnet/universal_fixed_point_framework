@@ -9569,3 +9569,60 @@ ccls a = ccls b  ⟺  suppC (cgrid a) = suppC (cgrid b)
 2. `[Field K]` 泛化、两侧合并单一定理、`Fin n × Fin n` 参数化仍开。
 3. 「标号 = 完全不变量去掉支撑第一坐标」目前只是**判决级**表述（两侧各自成立），尚未写成一条统一的投影定理（需要标签空间的纤维积语言）。
 4. §120 的 `normSq_not_complete` 与 §127 的「标号差一个支撑分量」尚未并列写成同一条判词（前者说模长**错**、后者说标号**粗**，两者错法不同）。
+
+## §128 宽网格 25 点：实 6 轨 / 复 5 轨（第 179 批）
+
+### 128.1 为什么排这一条
+
+§127.7-1 与 §126.7-2 登记的同一条遗留：25 点网格（实 6 轨／复 5 轨）一直停在数值侧，Lean 里只有 9 点（§123 实 4／§124 复 5）。这条缺口不是「多算几个点」的量的问题，而是**判决的适用范围**问题：9 点上非零区每个标号只对应**一条**轨道（实 `⟦1⟧` 纤维 1 条、复 `⟦1⟧`／`⟦i⟧` 各 1 条），于是「标号粗于完全不变量」在 9 点上只能由**零区退化**来体现；一旦要主张「标号在非零区也不完全」，必须有非零区一个标号对多条轨道的实例。25 点正是最小的这种载体（实 `|bc| = 1,2,4` 三类、复 `|bc| = 1,i` 两类）。本批把它做成定理。
+
+### 128.2 定义与主干
+
+新模块 `Grid25Count.lean`（644 行 / 27911 字符 / 53 定理 / 10 定义 / 0 sorry），零新数值常量、零新假设：
+
+1. 两条 5 值坐标：`rval5 := ![−2,−1,0,1,2]`、`cval5 := ![0,1,−1,i,−i]`；`ptR5`／`ptC5` 给出网格点；`gridSetoidR5`／`gridSetoidC5` 是 `mixedMove`／`cmove` 的拉回等价关系（`iseqv` 直接用 §91／§99 的 `refl/symm/trans`，复侧三条是**隐式 binder**，须 `cmove_symm h` 而不能把坐标再喂一遍）。
+2. `gridTagR5 := tagR ∘ ptR5`、`gridTagC5 := tagC ∘ ptC5`；`gridTagR5_complete`／`gridTagC5_complete` 由 §117 的 `move_iff_tagR／move_iff_tagC` 直接给出；`grid_cardR5`／`grid_cardC5` 把 §119 的 `quotient_card_eq_image` 搬到 25 点上——**轨道数 = 标签像基数**。
+3. ★ 25 支乘积表：`prodR5_cases`（`{−2..2}²` 的积落在 `{−4,−2,−1,0,1,2,4}`）、`prodC5_cases`（`{0,±1,±i}²` 的积落在 `{0,±1,±i}`）。两支都用「`rcases` 五个横坐标 × 五个纵坐标 + 单支关门」写死，实侧 `norm_num` 即可，复侧须 `norm_num [Complex.ext_iff]`。
+4. ★ 标号值域：`labelR5_cases`（`⟦0⟧／⟦1⟧／⟦2⟧／⟦4⟧`）、`labelC5_cases`（`⟦0⟧／⟦1⟧／⟦i⟧`）。负值一律走 `Quotient.sound (Or.inr rfl)`——`−4 = −(4)`、`−i = −(i)` 都是 `rfl`，不需要任何算术。
+5. 支撑四支：`suppR_cases`／`suppC_cases`（`∅／{1}／{0}／univ`，对 `if` 定义的 `supp*` 做两次 `by_cases` 后 `simp` 即闭合）；配 `mem_suppR_zero/one`、`mem_suppC_zero/one` 把「支撑不是 `univ`」翻成「乘积为零」。
+6. ★★ `tagR5_mem`／`tagC5_mem`：任意网格点的**完整标签**落在显式 6 元／5 元集 `tagSetR5`／`tagSetC5` 内。主分叉不是「支撑四支」，而是**乘积是否为零**：`bc = 0` 时标号必为 `⟦0⟧`，支撑取三支（第四支 `univ` 与 `bc = 0` 矛盾，用 `mem_supp*` 反推两个坐标非零再 `mul_ne_zero` 反驳）；`bc ≠ 0` 时支撑被 `supp*_univ_of_ne` 钉成 `univ`，标号按值域三分／四分。
+7. ★★ `image_tagR5_card = 6`／`image_tagC5_card = 5`：用**夹逼**而非逐对互异——`tagSetR5_card`（6 元集的基数，实侧只需 12 条「支撑不同」+ 3 条标号互异，复侧 9 + 1）给上界，六个／五个见证点（`tagR5_origin／caxis／baxis／unit／two／four`、`tagC5_origin／caxis／baxis／unit／I`）给下界，`le_antisymm` 收口。
+8. ★★★ `grid_cardR5_eq_six`（`Fintype.card (Quotient gridSetoidR5) = 6`）与 `grid_cardC5_eq_five`（`= 5`）：把第 7 条代进第 2 条。
+9. `grid25_verdict`：六合取（实 6／实像 6／实集 6／复 5／复像 5／复集 5）。
+
+### 128.3 判据
+
+25 点上两类载体的轨道分解（类大小由 `s136_num.py` 点算，与 Lean 的「轨道数」交叉核对）：
+
+- 实 `{−2,−1,0,1,2}²`：6 类，大小 `1,4,4,4,4,8` —— `∅／⟦0⟧`（原点）1、`{1}／⟦0⟧`（`c` 轴）4、`{0}／⟦0⟧`（`b` 轴）4、`univ／⟦1⟧` 4、`univ／⟦2⟧` 8、`univ／⟦4⟧` 4；
+- 复 `{0,±1,±i}²`：5 类，大小 `1,4,4,8,8` —— 三个零型同前，`univ／⟦1⟧` 8、`univ／⟦i⟧` 8。
+
+两侧的零区都恰好 3 类、大小都是 `1,4,4`（与 §106 的 `2^d − 1` 在 `d = 2` 上的 3 个非空子集一致），差异全在非零区：实 3 类（`|bc| = 1,2,4`）、复 2 类（`|bc| = 1,i`）。
+
+### 128.4 判决
+
+1. **轨道数 = 3 + 非零伪模类数**，两侧都成立：实 `3 + 3 = 6`、复 `3 + 2 = 5`。非零伪模类数就是「值集去掉 0 之后按 `±` 取商」的大小 —— 实 `{±1,±2}/± = {1,2,4}` 三元、复 `{±1,±i}/± = {1,i}` 二元。这一步把「网格取几个值 → 出几条轨道」变成**纯组合量**，与具体数值无关（换 `{±1,±3}` 仍是 6，换 `{±1,±i,±(1+i)}` 会变 7，只需值集乘性闭合模 `±`）。
+2. **复侧轨道数在 9 点上已经饱和**：9 点 `{0,1,i}²` 是 5 轨（§124），25 点 `{0,±1,±i}²` 仍是 5 轨——因为 `{±1,±i}/± = {1,i}` 与 `{1,i}/± = {1,i}` 同大小；实侧则从 4（§123）涨到 6，因为 `{±1}/± = {1}` 是单元而 `{±1,±2}/±` 是三元。故「25 点比 9 点多出轨道」这句话**只在实侧成立**，复侧多出的 16 个点全部并入已有的两条非零轨道。这条把 §127.4 里那句含糊的「25 点上同为 2」彻底订正为：**差值 `轨道数 − 标号数` 实侧 4、复侧 2**，与 9 点的 `4−2 = 2`、`5−3 = 2` 并不相同；真正与网格无关的是**零区贡献恒为 3 类**。
+3. **标号在非零区的粗化已被机检实例化**：25 点上 `univ／⟦2⟧` 一条标号对应 8 个点、单条轨道，但同一 `univ` 支撑下 `⟦1⟧／⟦2⟧／⟦4⟧` 三条互不同轨——所以「支撑相同 + 标号相同」仍完全不变量（`tagR_inj`），而「支撑相同」单独（§110／§111）与「模长相同」（§120）都不完全。§127 的判决在 25 点上从「零区退化」升级为「零区退化 + 非零区三分」，载体不再退化。
+
+### 128.5 机检
+
+单文件 `lake env lean` 0 输出；全库 `lake build` **`4028 jobs` / 0 error / 10 warning**（历史位置不变，零新增：`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170）。库根 `335` 行 / `312` imports（末行 `import MUFPFormalization.Grid25Count`）；模块 `514`（顶层 `505` + `SpectralBundle/` 9）；`src` 递归 `515`。
+
+### 128.6 踩坑
+
+- `import MUFPF.X` 是错的：包名 `MUFPFormalization`，模块名一律 `MUFPFormalization.X`；写成 `MUFPF.LabelFiberTable` 报 `unknown module prefix 'MUFPF'`。
+- `suppC` 定义在 `MUFPF.ZeroTypeCountingAudit`，而 `mem_suppC_zero`／`mem_suppC_one` 在 `MUFPF.SupportOrbitInvariantAudit` —— 两个 `open` 必须分开写，合在一起报 `unknown constant`。
+- `rw [hp]`（`hp : rval5 g.1 * rval5 g.2 = …`）打不进目标里的 `(ptR5 g).1 * (ptR5 g).2`：两者只**定义相等**，须先 `simp only [ptR5]` 把 `Prod.fst (rval5 g.1, rval5 g.2)` 化成 `rval5 g.1` 再 `rw`。
+- `Quotient.sound (by norm_num)` 对 `−4 ≈ 4` 报 `unsolved goals`：`signRel` 是 def，`norm_num` 不展开它。定式是 `Quotient.sound (Or.inr rfl)`／`(Or.inl rfl)`，负数侧靠 `−4 = −(4)` 的 `rfl` 一行收掉。
+- `norm_num [rval5]` 不能算 `![−2,−1,0,1,2] 3`（矩阵记号的取值不是 `norm_num` 的化简对象）；须先 `have h0 : rval5 0 = (−2 : ℝ) := by simp [rval5]` 之类的单点引理，再 `rw` 后 `norm_num`。而 `simp only [rval5]` 又停在 `![…] 3 = 1` 不动 —— 只有**整 simp 集**（`simp [rval5]`）才认得 `Matrix.cons_val_three` 一类的取值引理。
+- `cmove_symm`／`cmove_trans` 的坐标是**隐式** binder（`mixedMove` 的是显式），照抄 §119 的 `mixedMove_symm a b a' b' h` 形式会报 `Application type mismatch`。
+- `Complex.I_ne_one` 在本 toolchain 不存在；`1 ≠ i` 走 `congrArg Complex.im` 后 `simp at him`（虚部 `0 = 1`）即可，别去猜名字。
+
+### 128.7 遗留
+
+1. 把 §128.4-1 的「轨道数 = 3 + |值集去掉 0 按 ± 取商|」写成定理：需要先给「值集」一个类型（`Finset K` + 乘性闭合模 `±`），再证 `3 + card (V∖{0})/±`；当前 `tagSetR5`／`tagSetC5` 是**逐例显式**的，未参数化。
+2. `Fin n × Fin n` 参数化与 `[Field K]` 泛化仍开（§127.7-2 未动）；两侧合并成一条定理也未做——实／复的差异只在「非零伪模类数」这一个参数上，理论上可合成一条 `card = 3 + k`。
+3. `tagSetR5_card` 的 15 条不等式中 12 条靠 `decide`（`Finset (Fin 2)` 可判定），但 3 条标号互异走手写 `labR_*`；若把标号空间换成 `Finset` 编码（`⟦x⟧ ↦ 规范化代表`），整条链可退化成一次 `decide`。
+4. 类大小（`1,4,4,4,4,8`／`1,4,4,8,8`）只有数值侧 `s136_num.py` 的点算，Lean 里没有「纤维基数」定理；与 §123／§124 的 9 点类大小同理，仍属未机检的一层。
+5. §127.4 关于「25 点上同为 2」的表述本批已订正（见 §128.4-2），但 §127 正文本身未回改；若要严格一致，需在 §127.4 加一行指向 §128 的订正注。
