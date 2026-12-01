@@ -9795,3 +9795,94 @@ sqRel a b ⟺ a ^ 2 = b ^ 2      -- (a−b)(a+b) = a² − b² = 0 ⟹ a = b ∨
 4. **`[DecidableEq K]` 仍是技术前提**：`ztag` 用 `if` 定义需要可判定相等；`gtag`／`ms`／`orbitLabel` 均继承此前提，`Classical` 化解未做（§129.7-4 同一遗留）。
 5. **§127 判词未回改**：「标号 = 完全不变量去掉支撑第一坐标」在 §130.4-1 已给出更准确的口径（两次加粗），但 §127.4 正文尚未就地订正。
 6. **与 `tagR`／`tagC` 的关系未写成定理**：`gtag` 到 `tagR`／`tagC` 的加粗映射只是判决级表述，没有 `tagR = coarse ∘ gtag` 形式的等式链，也没有「`tagR` 商与 `gtag` 商之间的满射」定理。
+
+## §131 网格标签计数：把「3 + 非零伪模类数」做成定理（第 182 批）
+
+### 131.1 问题：判词是表，不是式子
+
+§128 的判决写得很硬：「轨道数 = 3 + 非零伪模类数」，两侧（实 25 点 6 轨、复 25 点 5 轨）都成立。但它的证据形式是**逐点表**：`Grid25Count` 把 25 点、9 点的标签集显式列出来，再用 `decide` 数个数。§128.7-1／-2 因此登记两条开口——「轨道数 = 3 + |值集去 0 按 ± 取商|」未参数化、`Fin n × Fin n` 上的一条 `card = 3 + k` 未写。
+
+§130 把全域完全不变量 `gtag` 做出来之后，这条判词才第一次有了可证的形状：标签集就是 `gtag` 在网格上的像，而 `gtag` 两个坐标分工明确——第一坐标（`ztag`）只认零区，第二坐标（`bc` 的 `±` 类）只认非零区。分工意味着**基数必然可分解**：零区给常数项，非零区给变动项。
+
+### 131.2 做法：把像拆成两块，把类数留给集合基数
+
+对有限值集 `V ⊆ K`，只看网格 `V × V`：
+
+```
+tagSet V     = (V × V).image (gtag K)
+bcClassSet V = { b·c : b ∈ V, b ≠ 0, c ∈ V } 的 ± 类集合
+bcTagSet V   = bcClassSet V 沿 (1, ·) 的提升
+```
+
+主定理 `tagSet_eq`：`0 ∈ V` 且 `V` 含非零元时，
+
+```
+tagSet V = {tag0} ∪ {tag2} ∪ bcTagSet V
+```
+
+三块互不相交（第一坐标 `0 / 2 / 1` 各不同）。逐块计数即得 `tagSet_card`：
+
+```
+#(tagSet V) = 2 + #(bcClassSet V)
+```
+
+再补一条 `sq0_mem_bcClassSet`（取 `b ≠ 0`、`c = 0 ∈ V`，则 `bc = 0`，故 `sqClass 0 ∈ bcClassSet V`），用 `card_erase_add_one` 把常数项抬到 3：
+
+```
+#(tagSet V) = 3 + #(bcClassSet V \ {sqClass 0})
+```
+
+右项正是「非零伪模类数」。判词从「数表」变成「基数等式」。
+
+### 131.3 结果（14 条定理 / 7 定义-instance / 0 sorry / 271 行 / 9487 字符）
+
+1. 标签元件：`sq0`／`tag0`／`tag2`；`sqClass_zero_eq_iff`（`sqClass x = sqClass 0 ⟺ x = 0`）。
+2. 三种位置的标签形状：`gtag_zero_zero`（原点 → `tag0`）、`gtag_zero_of_ne`（`c` 轴 → `tag2`）、`gtag_of_ne_fst`（`b ≠ 0` → `(1, sqClass (b*c))`）。
+3. 集合层：`tagSet`／`bcClassSet`／`bcTagSet`。
+4. ★★★ `tagSet_eq`（三块分解）、`tag0_notMem_bcTagSet`／`tag2_notMem_bcTagSet`／`tag0_notMem_insert`（互不相交）。
+5. `bcTagSet_eq`（`image_image` 归约）、★ `bcTagSet_card`（`(1, ·)` 单射 ⟹ 等基数）。
+6. ★★★★ `tagSet_card`：`#tagSet = 2 + #bcClassSet`。
+7. `sq0_mem_bcClassSet`、★★★★ `tagSet_card_three`：`#tagSet = 3 + #(bcClassSet \ {sqClass 0})`。
+8. `grid_tag_count_verdict`：三合取判词。
+
+### 131.4 判决
+
+1. **「3」现在是加法的左项**：`tagSet_card_three` 对任意 `V`（`0 ∈ V`、`V` 含非零元）成立，不依赖载体是 `ℝ` 还是 `ℂ`，也不依赖 `|V|`。§128 的 25 点表、§123／§124 的 9 点表都是代入实例；§128.7-1／-2 的「参数化」部分由此关闭。
+2. **涨的全在右项**：左项恒为 3，与网格规模无关；网格扩大时 `bcClassSet` 只会变粗或不变。这解释了 §128.4-2 的「复侧 9 → 25 点仍是 5」——值集 `{0,1,I}` 的乘积是 `{0, ±1, ±I}`（`I·I = −1`、`I·(−I) = 1`），非零 `±` 类两类；`{0,±1,±I}` 的乘积同样是 `{0, ±1, ±I}`，非零类还是两类，故两侧都停在 `3 + 2 = 5`。实侧从 9 点到 25 点则从 `{0,±1}` 扩到 `{0,±1,±2,±4}`，非零类 1 → 3，故 4 → 6。
+3. **标签数是轨道数的下界，等号要饱和条件**：`gtag` 在**全域**是完全不变量，故网格上的轨道只会比标签更细：`#轨道 ≥ #标签`。等号成立要求「同标签的网格点之间存在网格内的见证链」，本批不给该条件，故「轨道数 = 标签数」仍是数值事实而非定理（§131.7-2）。
+4. **计数与 `ztag` 的域级性一致**：`tagSet_card` 的证明只用 `gtag` 的两个形状引理，而形状引理只依赖 `ztag` 的定义与域运算，故本定理与 §129／§130 处在同一层，不是 `ℝ` 专有。
+
+### 131.5 机检
+
+单文件 `lake env lean src\MUFPFormalization\GridTagCount.lean` 0 输出（首轮 9 处错误、两轮修完）。库根追加第 315 条 import（339 行 / 315 imports / LF / CR 0）。全库 `lake build MUFPFormalization`：**4031 jobs / 0 error / 10 warning**（10 条 warning 位置与 §130 基线完全一致：`ICVerification` 82/86、`RAP4` 123/124、`RAP5a` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`PinchTopology` 389/492、`HallEmergence` 1170）。
+
+数值交叉（`s139_num.py` 实侧、`s139b_num.py` 复侧，均 `Fraction` 精确，见证 `z` 取全域）：
+
+| 值集 | 点数 | 轨道 | 标签 | `3 + 非零类数` |
+| --- | --- | --- | --- | --- |
+| `{−1,0,1}` | 9 | 4 | 4 | 4 |
+| `{0,1,I}` | 9 | 5 | 5 | 5 |
+| `{−2,…,2}` | 25 | 6 | 6 | 6 |
+| `{0,±1,±I}` | 25 | 5 | 5 | 5 |
+| 7 值（含 `±1/2`） | 49 | 8 | 8 | 8 |
+| 9 值（加 `±4`） | 81 | 10 | 10 | 10 |
+
+六组全部「轨道 = 标签 = `3 + 非零类数`」，与 Lean 计数定理一致。
+
+### 131.6 本次踩坑（可复用）
+
+1. **`DecidableEq (Quotient s)` 不存在**：`Finset.image` 到 `Quotient` 需要可判定相等，Lean 没有给 `Quotient` 通用实例。定式：`noncomputable instance instDecEqSqQuotient (K) [Field K] : DecidableEq (Quotient (sqSetoid K)) := Classical.decEq _`，并把所有用到它的 `def` 标 `noncomputable`（否则报 `dependsOnNoncomputable`）。
+2. **`subst` 只认变量**：`hb0 : p.1 = 0` 不能 `subst`（`p.1` 不是变量，报 `invalid equality proof`）。定式：先用 `obtain ⟨b, c⟩ := p` 把对子拆成变量，再 `rw [hb0]`。
+3. **`neg_eq_zero.mp h.symm` 方向错**：`sqRel x 0` 的第二支给的是 `h : x = -0`，`h.symm : -0 = x`，两都不是 `-x = 0`。定式：直接 `rw [h]; simp`。
+4. **`card_erase_add_one` 的方向是「先减后原」**：它给 `(s.erase a).card + 1 = s.card`，直接 `rw` 到 `2 + s.card = 3 + (s \ {a}).card` 上找不到模式。定式：把辅助等式写成 `hsplit : (s \ {a}).card + 1 = s.card`，然后 `rw [tagSet_card …, ← hsplit]; omega`。
+5. **`open` 不跨 namespace 传递**：`ztag` 在 `MUFPF.ZeroClassFieldGeneric` 里，只 `open MUFPF.FieldOrbitComplete` 时 `ztag` 是 unknown identifier。要两个 `open` 都写。
+6. **`Finset.mem_image` 的见证类型要对**：证明 `(1, q) ∈ bcTagSet` 时，`bcTagSet` 的像函数是 `fun q => (1, q)`，故 `mem_image.mpr` 的见证要是 **Quotient**（`sqClass K (b*c)`），不能写成整对 `(1, sqClass …)`；写整对会报「expected `Quotient`」。
+7. **`simp only [image_image]` 之后再 `card_image_of_injective` 比直接展开干净**：`bcTagSet = (bcClassSet).image (fun q => (1,q))` 用 `Finset.image_image` 一步归约，随后的单射性 `fun a b h => by simpa using congrArg Prod.snd h` 直接可用。
+
+### 131.7 遗留
+
+1. **一般网格未做**：只处理 `V × V`；任意 `S ⊆ K × K`（例如 `V₁ × V₂` 或去点网格）的标签计数未写——那里的常数项要看 `S` 是否含原点、是否含 `c` 轴点，形状会从「3」变成 0–3 的变量。
+2. **饱和条件未写**：`#轨道 ≥ #标签` 在 Lean 里还没成为定理（需要把网格上的轨道做成 `Quotient` 再与标签集比基数），等号条件（每个标签纤维在网格内单轨）也没有形式化。§128 判决的「轨道数 = …」严格说仍是「标签数 = …」加上六组数值饱和证据。
+3. **参数化到 `Fin n` 未做**：`Grid25Count`／`GridClassTagAgreement` 仍是 `Fin 3`／`Fin 5` 逐点写法；把它们统一改写成 `tagSet (V n) = …` 属后续整理。
+4. **`[DecidableEq K]` 与经典 `DecidableEq (Quotient …)`** 仍是技术前提（§129.7-4／§130.7-4 同一遗留）。
+5. **`gtag` 像的刻画未写**：§130.7-1 的「像 = `{(0,[0]),(2,[0])} ∪ {(1,q) : q ≠ [0]}`」本批用到它的两个方向（`tag2`、`(1,·)`），但没有作为单条定理登记。
