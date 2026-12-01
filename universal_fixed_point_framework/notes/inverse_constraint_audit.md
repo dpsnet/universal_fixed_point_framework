@@ -10858,3 +10858,113 @@ def moveK (b c b' c' : K) : Prop :=
 
 **交付**：功能提交含 `OrbitAction.lean`（185 行／6774 字符／6 定理 + 2 定义 + 2 实例 = 10 声明／0 sorry）
 与库根 +1 import；状态提交含本节与 `RESEARCH_STATE.md` 刷新。
+## §140 稳定子三分律与轨道大小三分律：`stab = ⊤／≤2／⊥`、`|orbit| = 1／|Kˣ|／2|Kˣ|` 与实例全局化（第 191 批）
+
+### 140.1 缺口与目标
+
+§139 留了两条诚实边界：稳定子未形式化（边界 1）、作用实例是 `local instance`（边界 2）。`orbit_card_via_action`
+已经把「轨道数 = `3 + k`」挂到真轨道上，但每条轨道**有多大**、被谁固定**不动**，仍未写。本批做两件事：
+
+1. 把 `OrbitAction.lean` 的两处 `local instance` 升为全局 `instance`——`K × K` 上本无同类作用，升格无歧义。
+2. 在 `K` 为任意域（`[Field K]`）上给出稳定子与轨道大小的三分律，以及三个点型上的轨道-稳定子等式。
+
+### 140.2 实例全局化与 olean 坑（新环境结论）
+
+升格后 `lake env lean` 单文件检查 0 输出，但下游 `OrbitStabilizer.lean` 报
+`failed to synthesize MulAction (Kˣ × ℤˣ) (K × K)`。原因：`lake env lean` 只做单文件类型检查、
+**不刷新 olean**，下游 `import` 读的是旧 olean。正确顺序是先 `lake build MUFPFormalization.OrbitAction`
+（本轮 `✔ [3187/3187] (21s)`）再单文件检查。此后凡改被 `import` 的模块，均以此为先置步骤。
+
+### 140.3 坐标判据与标量引理
+
+`act_fst`／`act_snd` 是 `rfl` 级投影（`act` 的定义直接给坐标）。`smul_eq_iff` 把作用等式化成两坐标等式：
+正向用 `congrArg Prod.fst`／`congrArg Prod.snd`（等式本身没有字段可 `.1`／`.2`），反向要 `show act g (b,c) = _`
+两次展开 `act` 再 `rw [h1, h2]`。
+
+`cast_one`／`cast_neg_one` 给 `ℤˣ → ℤ → K` 的两点像，其中 `((1 : ℤˣ) : ℤ)` 只能由 `show … = 1 from rfl` 拿；
+`cast_ne_zero` 由 `Int.units_eq_one_or` 二分（`one_ne_zero`／`neg_ne_zero.mpr one_ne_zero`）。
+**雷同坑**：直接对 `((g.2 : ℤˣ) : ℤ) : K` 作 `rw [hs]` 得到 `↑↑1` 而非 `(1 : K)`，`Int.cast_one` 匹配不上——
+须先降到 `ℤ` 再 `Int.cast_one`。
+
+### 140.4 稳定子三分律
+
+1. **原点**：`stab_zero_eq_top`（`ext g` + `act_zero`）；`stab_zero_card = |G|`（`Subgroup.card_top`，
+   即 `Nat.card ↥⊤ = Nat.card G`）。
+2. **单零点** `(b,0)`（`b ≠ 0`）：`stab_axis_iff` 把成员资格化到 `ε * (z * b) = b`；`stab_axis_iff'`
+   进一步化到 **`z = ε`**——`ε` 唯一决定 `z`（`ε z b = b` 与 `b ≠ 0` 给 `ε z = 1`，
+   `Int.units_eq_one_or` 二分后 `neg_eq_iff_eq_neg` 收口）。于是 `stab_axis_card_le : |stab| ≤ 2`：
+   做法是 `g ↦ g.2` 单射入 `ℤˣ`，再用 `Fintype.card_units_int = 2`。
+3. **双非零** `(b,c)`（`b, c ≠ 0`）：`stab_generic_iff` 给 `z = 1 ∧ ε = 1`（`c = c * z` 用
+   `mul_left_cancel₀`，`ε b = b` 用 `mul_right_cancel₀`）；在 `(−1 : K) ≠ 1` 下
+   `stab_generic_eq_bot`（`Subgroup.eq_bot_iff_forall`，`ε = −1` 那支由 `h2` 排除）、
+   `stab_generic_card = 1`（`Subgroup.card_bot`）。
+
+六条踩过的语法／实例坑：
+
+1. `rwa [stab_axis_iff'] at h` 会留 `⊢ b ≠ 0` 侧目标——`hb` 是显式形参，须 `rw [stab_axis_iff' b hb] at h` 再 `exact h`。
+2. `rcases … as h | h` 是错误语法，必须 `with`。
+3. `div_mul_cancel₀` 的隐式 `b` 会被目标误推成 `q1 / b`，须 `div_mul_cancel₀ (b := b) q1 hb`。
+4. `simp only [Prod.mk.injEq]` 会把配对等式的第二分量化为 `True`，故配对须给 `⟨…, trivial⟩` 而非 `rfl`。
+5. `Function.Injective` 的假设里函数是 eta 展开的 `(fun g => g • p) g`，`rw`／`exact` 匹配不到 `g • p`，
+   须先 `have hgh' : g • p = h • p := hgh`。
+6. `Prod.ext (Units.ext ?_) hgh` 之后，目标里的 `(↑g).1` 与 `hg` 里的 `↑((↑g).1)` 语法不同，
+   须 `show` 成 `K` 上的等式再 `calc` 三段（`hg → hgh' → hh.symm`）。
+
+`Nat.card` 侧：`Nat.card ℤˣ = 2` 走 `Nat.card_eq_fintype_card` + `Fintype.card_units_int`（实例名 `UnitsInt.fintype`）；
+`Nat.card ↥⊥ = 1`／`Nat.card ↥⊤ = Nat.card G` 走 `Subgroup.card_bot`／`card_top`。
+**不要**用 `Nat.card_units`（它是 `Nat.card αˣ = Nat.card α − 1`，对无限 `ℤ` 不适用）。
+
+### 140.5 轨道大小三分律与轨道-稳定子
+
+1. **原点**：`orbit_zero_eq = {(0,0)}`（`mem_orbit_iff` + `act_zero`，反向取 `g = 1`）；
+   `orbit_zero_card = 1`（`Set.ncard_singleton`）。
+2. **单零点**：`orbit_axis_eq` 证轨道**恰是** `{q | q.2 = 0 ∧ q.1 ≠ 0}`（正向 `act_snd` 给 `0`、`act_fst` 给非零；
+   反向取 `z = q₁ / b`、`ε = 1`）；`axisSet_eq_image` 把它写成 `u ↦ (u * b, 0)` 的像；
+   `orbit_axis_card = |Kˣ|`（`Set.ncard_image_of_injective` + `Set.ncard_univ`）。
+3. **双非零**：`orbit_generic_card = |Kˣ × ℤˣ|`——作用**自由**故轨道与群等势：像集重写 + 单射
+   （由 `h⁻¹ * g ∈ stab = ⊥` 与 `calc g = h * (h⁻¹ * g) = h`）；`orbit_generic_card_two = 2|Kˣ|`
+   （`Nat.card_prod` + `Nat.card ℤˣ = 2`）。
+4. **轨道-稳定子**：`orbit_stabilizer_generic`（`2|Kˣ| · 1 = |G|`）、`orbit_stabilizer_zero`（`1 · |G| = |G|`）。
+
+口径选择：全程 `Set.ncard`（`ncard_univ` 给 `Nat.card α`、`ncard_singleton`、`ncard_image_of_injective`），
+避开 §119 全局 `noncomputable instFintypeQuotient` 与本地 `haveI` 的实例冲突（§139.6 已踩过一次）。
+代价是没法直接用 Mathlib 的 `card_orbit_mul_card_stabilizer_eq_card_group`（它要 `Fintype (orbit G a)`），
+所以等式是逐形状算出来的，不是套定理。
+
+### 140.6 判决
+
+1. **稳定子按零点个数三分**：`⊤`（原点，基数 `|G|`）／`≤ 2`（单零点，奇特征下恰 2）／`⊥`（双非零，奇特征）。
+   三者互不重叠且覆盖全部点型——与 §129 的 `ztag` 三型一一对应。Lean 侧只证到 `≤ 2`，「恰 2」由数值侧
+   （单零点 `|stab| = 2`，九组全对）核对。
+2. **轨道大小按零点个数三分**：`1` / `|Kˣ|` / `2|Kˣ|`。§116 的类大小 `1,4,4,4,4,8` 由此获得尺寸解释：
+   `4 = |GF(5)ˣ|`（单零点）、`8 = 2·|GF(5)ˣ|`（双非零）。这条此前只有「类大小」这个名目，没有来源。
+3. **特征 2 是唯一退化点**：`−1 = 1` 时 `ε` 不再区分，双非零稳定子为 `{(1,1),(1,−1)}`（基数 2），轨道降为 `|Kˣ|`；
+   `3 + k` 的 `k` 在 `q − 1`（特征 2）与 `(q − 1)/2`（奇特征）两个口径下同时闭合。
+4. **`3 + k` 的 `k` 现在有尺寸**：§139 把轨道数挂到真轨道上，本批给每条轨道配了大小与稳定子；
+   `|orbit|·|stab| = |G|` 在三个点型上都成立，于是 `|G| = 2|Kˣ|` 的分解是逐轨道可核的事实，不只是计数相等。
+
+### 140.7 诚实边界、机检、数值、交付
+
+**诚实边界**
+
+1. 特征 2 的双非零分支没有 Lean 定理：`stab_generic_eq_bot` 对 `−1 = 1` 失效（`ε = −1 = 1` 与 `z = 1`
+   是两个不同群元素却同作用），该分支只在数值侧核对（GF(2)、GF(4)、GF(8)、GF(16)：`|orbit| = q−1`、`|stab| = 2`）。
+2. 单零点稳定子只证 `≤ 2`；「恰 2」需构造两个满足 `z = ε` 的群元素并证合取，本批未写。
+3. 轨道大小走 `Set.ncard` 口径；`Nat.card` 对无限类型返回 `0`，故这些等式对任意域成立但在无限域上两侧同为 `0`，
+   非平凡内容只在有限域。
+4. 未调用 Mathlib 轨道-稳定子定理（需 `Fintype (orbit G a)`），等式逐形状计算。
+5. 作用实例虽已全局，但只定义在 `K × K` 上；更高阶载体（`K × K × K` 等）无作用。
+
+**机检**：`OrbitStabilizer.lean` 334 行／12555 字符／LF 333／CR 0／24 定理／0 `sorry`；单文件 `lake env lean`
+0 输出；单模块 `lake build MUFPFormalization.OrbitStabilizer` → `✔ [3188/3188] (20s)`；全库 `build192lib.log`：
+**4040 jobs / 0 error / 10 warning**（与 §139 基线逐条同址，无新增）。库根 347 行／324 imports
+（末行 `import MUFPFormalization.OrbitStabilizer`）。
+
+**数值**：`s148_num.py` 91 组全 PASS。九个有限域 GF(2)、GF(3)、GF(4)、GF(5)、GF(7)、GF(8)、GF(9)、GF(11)、GF(16)：
+轨道大小按型全对、`|orbit|·|stab| = |G|` 全对、`stab(原点) = |G|`、`stab(双非零) = 1`（奇特征）／`2`（特征 2）、
+`stab(单零点) = 2`；轨道数 `= 3 + k` 九组全对；作用轨道划分与 `(ztag, ±bc 类)` 划分逐点全同；每条轨道落在单一标签内。
+网格对账：ℝ`{−2..2}²` 6 轨（`1,4,4,4,4,8`）、ℝ`{−1,0,1}²` 4 轨（`1,2,2,4`）、ℂ`{0,±1,±i}²` 5 轨（`1,4,4,8,8`）、
+ℂ`{0,1,i}²` 5 轨，与 §116／§123／§124／§128 各表逐项一致——本批走「稳定子 / 轨道大小」路线，与前几批的「标签 / 基数」路线互检。
+
+**交付**：功能提交含 `OrbitStabilizer.lean`（新模块）、`OrbitAction.lean`（实例升格 + doc 改写）、库根 +1 import；
+状态提交含本节与 `RESEARCH_STATE.md` 刷新。
