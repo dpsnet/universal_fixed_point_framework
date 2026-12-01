@@ -28,8 +28,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 1. 作用群取直积 `Kˣ × ℤˣ`：`ℤˣ` 与 `Kˣ` 交换，半直积退化为直积，故未写半直积形式。
 2. 稳定子未形式化：本批只给 `orbitRel = ms`；`stabilizer`／轨道-稳定子计数未做。
-3. `instSmul`／`instMulAction` 均为 `local instance`：本文件之外 `K × K` 上没有这条作用
-   （避免向全库注入 `K × K` 上的作用实例）；下游若要引用须重开同一实例。
+3. `instSmul`／`instMulAction` 于 §139 先作 `local instance`，§140 起升为**全局实例**：`K × K` 上
+   `Kˣ × ℤˣ` 这条作用对任意域 `K` 一律可用（`K × K` 上本无其它同类作用，故无实例歧义）。
 4. `[DecidableEq K]` 仍由 `ms`／`gtag` 一侧带入，非实质。
 -/
 
@@ -60,9 +60,9 @@ variable {K : Type*} [Field K]
 def act (g : Kˣ × ℤˣ) (p : K × K) : K × K :=
   (((g.2 : ℤ) : K) * ((g.1 : K) * p.1), p.2 / (g.1 : K))
 
-local instance instSmul : SMul (Kˣ × ℤˣ) (K × K) := ⟨act⟩
+instance instSmul : SMul (Kˣ × ℤˣ) (K × K) := ⟨act⟩
 
-local instance instMulAction : MulAction (Kˣ × ℤˣ) (K × K) where
+instance instMulAction : MulAction (Kˣ × ℤˣ) (K × K) where
   toSMul := instSmul
   one_smul := by
     intro p
