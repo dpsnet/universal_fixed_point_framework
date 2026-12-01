@@ -9626,3 +9626,78 @@ ccls a = ccls b  ⟺  suppC (cgrid a) = suppC (cgrid b)
 3. `tagSetR5_card` 的 15 条不等式中 12 条靠 `decide`（`Finset (Fin 2)` 可判定），但 3 条标号互异走手写 `labR_*`；若把标号空间换成 `Finset` 编码（`⟦x⟧ ↦ 规范化代表`），整条链可退化成一次 `decide`。
 4. 类大小（`1,4,4,4,4,8`／`1,4,4,8,8`）只有数值侧 `s136_num.py` 的点算，Lean 里没有「纤维基数」定理；与 §123／§124 的 9 点类大小同理，仍属未机检的一层。
 5. §127.4 关于「25 点上同为 2」的表述本批已订正（见 §128.4-2），但 §127 正文本身未回改；若要严格一致，需在 §127.4 加一行指向 §128 的订正注。
+
+## §129 零类三轨的域级定理：把「3」从基域与网格规模里抽出来（第 180 批）
+
+### 129.1 问题：三处「零区三型」的同一个尾巴
+
+§90 的 `zero_class_exactly_three_orbits` 写在 `ℝ` 上；§99 的 `mixedMoveC_iff_mixedMove` 把复系数搬回实载体，顺带把三轨搬到复标量；§108／§110 的 `suppR` 与 §111／§122 的 `suppC` 把同一件事写成四支支撑（`∅／{1}／{0}／univ`）两侧各一遍；§128 的 25 点宽网格又把「轨道数 = 3 + 非零伪模类数」两侧都做成逐点表。四处结论同形，但每一处都换了一遍基域或载体。
+
+这留下一个必须回答的问题：那个「3」是 `ℝ` 的、`ℂ` 的，还是 `K` 的？若是 `ℝ` 或 `ℂ` 的，§128.4 写的「真正与网格规模无关的是零区恒 3 类」就只是两侧巧合，不足以当判词；若它与基域无关，这句话才是一个定理，`3` 才能从「观察到的不变数」升为「结构给出的常数」。同时 §90 的诚实边界 2 明说「不是群论意义上的轨道计数（没有构造商空间）」，§128.7-1／-2 又把「轨道数 = 3 + |值集/±|」与 `[Field K]` 泛化登记成开口——三处指向同一件事。
+
+### 129.2 做法：换标签，不换载体
+
+把 `mixedMove` 的基域抽象成任意域 `K`：
+
+```
+moveK b c b' c' := ∃ z : K, z ≠ 0 ∧
+  ((b' = z * b ∧ c' = c / z) ∨ (b' = -(z * b) ∧ c' = c / z))
+```
+
+关键在于**不沿用 `suppK` 的四支支撑**，而用一个三值标签
+
+```
+ztag (b, c) = if b = 0 then (if c = 0 then 0 else 2) else 1
+```
+
+它在零类 `bc = 0` 上恰好分辨原点／`b` 轴／`c` 轴；在非零类上恒取 `1`（本批不使用这一支）。主定理 `zero_class_moveK_iff_ztag` 断言零类内两点可移动 **⟺** `ztag` 相等，证明只用域公理：无零因子（`mul_eq_zero`）、`0 ≠ 1`（`one_ne_zero`）、`div_ne_zero`、`div_eq_zero_iff`。不用序、不用共轭、不用范数、不用开方——这正是它能在任意域上成立的原因。
+
+再把零类做成子类型 `zeroClass K = {p : K × K // p.1 * p.2 = 0}`，在它上面取 `moveK` 的拉回等价关系 `zs K`，并把 `ztag` 提升成 `ztagC K : zeroClass K → Fin 3`。于是可以真的构造商空间与 `Fin 3` 的等价：
+
+```
+zeroClassEquivFin3 K : Quotient (zs K) ≃ Fin 3
+```
+
+显式给出 `toFun = Quotient.lift ztagC`、`invFun = Quotient.mk ∘ classOf`，两侧分别用 `zs_iff_ztagC` 与 `ztagC_classOf` 收口。
+
+### 129.3 结果（21 条定理 / 10 定义／abbrev / 0 sorry / 373 行 / 13718 字符）
+
+1. 等价关系层：`moveK_refl`／`moveK_symm`／`moveK_trans`／`moveK_equivalence`（任意域）。
+2. 零性保持：`moveK_fst_zero_iff`／`moveK_snd_zero_iff`（双向，是主定理的骨架）。
+3. 标签层：`ztag_lt_three`、`ztag_eq_zero_iff`（原点）、`ztag_eq_one_iff`（`b ≠ 0`）、`ztag_eq_two_iff`（`b = 0 ∧ c ≠ 0`）。
+4. ★★★ `zero_class_moveK_iff_ztag`：零类内可移动 ⟺ 三值标签相等。
+5. 商层：`zs`／`ztagC`／`zs_iff_ztagC`（`ztagC` 是零类商上的完全不变量）。
+6. 见证与截面：`oPoint`／`bPoint`／`cPoint`、`ztagC_o`／`ztagC_b`／`ztagC_c`、`classOf`／`ztagC_classOf`。
+7. ★★★★ `zeroClassEquivFin3`；`zero_class_three_classes : Nonempty (Quotient (zs K) ≃ Fin 3)`；`zero_class_card_three : Fintype.card (Fin 3) = 3`。
+8. 两侧实例：`real_instance`（`K = ℝ` 退回 `mixedMove`，唯一非 `rfl` 处是 `-lam * b = -(lam * b)` 的 `neg_mul`）、`complex_instance`（`K = ℂ` 与 `cmove` **定义相等**，`Iff.rfl`）。
+9. `zero_class_field_verdict`：六合取判词。
+
+### 129.4 判决
+
+1. **「3」是域级的**：`zero_class_moveK_iff_ztag` 与 `zeroClassEquivFin3` 的假设只有 `[Field K]`（加技术性的 `[DecidableEq K]`），故 §90（实标量）、§99（复标量）、§108／§110（实支撑）、§111／§122（复支撑）的「零区三型」是**同一个域级定理的四个投影**，不是四次独立巧合。这一条把四处结论从「分别验证」降级为「一次证明 + 三次代入」。
+2. **「3」与网格规模无关有了定理依据**：零类商 ≃ `Fin 3` 对任意载体成立，与值集 `V`、与网格 `V × V`、与 `|V|` 全部无关。故 §128.4 的「真正与网格规模无关的是零区恒 3 类」由观察升为推论；`轨道数 = 3 + 非零伪模类数` 中的 `3` 是结构常数，只有加号右项依赖 `V`——这解释了实侧 9→25 点从 4 涨到 6、复侧 9→25 点仍是 5：涨的全在右项。
+3. **§90 的「无商空间」边界关闭**：`Quotient (zs K) ≃ Fin 3` 是商空间与有限集的等价，是群论意义的轨道计数，不再是「三支互斥穷尽」的谓词级三分。§98／§123 的代表集路线因此可退为这一条的特例。
+4. **`suppK` 不是必需的**：本批的完全性证明完全不经过 `suppR`／`suppC`／`suppK`。支撑四分是「四支 `if`」的编码选择；`ztag` 三分才是零类的真实不变结构。这解释了 §109 的 `suppK` 为什么只能在 `suppK_complex`／`suppK_real` 上 `rfl`：它把三分**加粗**成四分（多出「全空间」支），非零类需要那一支，零类不需要——即支撑是「零类三分 + 非零类一支」的拼接，拼接点在 `bc ≠ 0`。
+
+### 129.5 机检
+
+单文件 `lake env lean src\MUFPFormalization\ZeroClassFieldGeneric.lean` 0 输出（首轮 5 次报错全部修完：`split` 链不认 `try split` 之外的分支、`obtain` 取出的是 `(b',c').1` 而非 `b'`、`abbrev` 带实例绑定导致 `Field ?m` 卡死、`fun => …` 语法非法、`Equiv` 的宇宙参数需显式 `(K := K)`）。库根 `src\MUFPFormalization.lean` 追加第 313 条 import（336 行 / LF 336）。全库 `lake build MUFPFormalization` → `4029 jobs` / 0 error / 10 warning（历史 10 条位置不变）。
+
+### 129.6 本次踩坑（可复用）
+
+1. `abbrev zeroClass (K : Type*) [Field K] := …` 这种「带实例绑定的 abbrev」在 `ztagC oPoint` 一类位置会把 `K` 留成元变量，报 `typeclass instance problem is stuck: Field ?m`。定式：**给类型显式 `K` 参数**（`zeroClass K`、`zs K`、`ztagC K p`、`oPoint K`），让 `K` 先定、再解实例。
+2. `obtain ⟨hb', hc'⟩ := ztag_eq_zero_iff.mp ht'` 取到的是 `hb' : (b', c').1 = 0`，与目标里的 `b'` 只**定义相等**；`rw [hb']` 找不到模式。须 `simp only [Prod.fst, Prod.snd] at hb' hc'`。
+3. `moveK` 只有一个实例参数（`[Field K]`），**没有** `[DecidableEq K]`；故 `@moveK ℝ _ (Classical.decEq ℝ) …` 的第三个参数会落到 `b` 上报类型不符。要钉类型就写 `moveK (K := ℝ) b c b' c'`。
+4. `fun => zero_class_three_classes _` 不是合法项（`unexpected token '=>'`）；匿名实例绑定要写全：`fun {K} [Field K] [DecidableEq K] => …`。
+5. 判词里 `Nonempty (Quotient (zs K) ≃ Fin 3)` 与 `zeroClassEquivFin3 K` 的 `Equiv.{u+1,1}` 宇宙参数不会自动统一（`.+1` 上的 `max 1 u` 算术使统一卡住）；须 `zeroClassEquivFin3 (K := K)` 显式给宇宙，并把判词的量词钉成 `Type u`（模块内 `universe u`）。
+6. 分支处 `refine ⟨z, hz, Or.inl ⟨?_, ?_⟩⟩` 之后若用 `rw [div_mul_cancel₀]`，会**留下** `b ≠ 0` 子目标；改用 `exact (div_mul_cancel₀ b' hb).symm`。同理 `c' = 0 / x` 要用 `zero_div` 而不是 `div_zero`（后者是 `a / 0 = 0`）。
+7. `ztag_lt_three` 不能写 `split <;> split <;> omega`：第二个 `split` 在 `¬p.1 = 0` 支上无 `if` 可拆，直接报错。写成 `split` 后两个子目标分别 `· split <;> omega`、`· omega`。
+
+### 129.7 遗留
+
+1. **非零类的域级完全性未做**：`moveK ⟺ (bc)² 相等` 需要「平方根存在」类假设（`ℝ` 用 `mul_self_inj`、`ℂ` 用开方），本批只在零类上做完全分类。
+2. **全局完全不变量未拼**：`ztag` 在非零类上恒为 `1`，故不是全局不变量。全局标签应是「三值零点型 × 伪模类」（`ztag` 与 `signLabel`／`signLabelC` 的乘积），拼接定理属 §130。
+3. **群作用结构未做**：`Quotient (zs K) ≃ Fin 3` 只给轨道数目，不给 `z ↦ (z·b, c/z)` 的 `MulAction` 结构，也不给轨道的稳定子。
+4. **`[DecidableEq K]` 未去掉**：`ztag` 用 `if` 定义而需要可判定相等；可改为局部 `Decidable` 或在 `Classical` 下把 def 变 `noncomputable`，本批未做。
+5. **参数化计数定理未写**：§128.7-1 的「轨道数 = 3 + |值集去 0 按 ± 取商|」仍只是一句判词；本批只把其中的 `3` 闭合，右项的参数化（值集类型 + 乘性闭合 + `±` 模作用）仍开。
+6. **宇宙／实例风格未统一**：判词钉在 `Type u`，其余定理仍是 `Type*`；`zeroClass` 的显式 `K` 参数写法与 §119／§121 的网格写法（`Fin n × Fin n` 直接参数化）风格不一致，后续若合并需统一。
