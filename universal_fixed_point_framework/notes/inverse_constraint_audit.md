@@ -10309,3 +10309,166 @@ neToNz v    = classOfNe (outNe v)       -- K*/± → 非零 ± 类空间
 4. `[DecidableEq K]` 仍是前提（`sqSetoid` / `filter` 需要）。
 5. 一般 `S` 上「标签集 = `V₁ × V₂` 去点」的显式形状刻画（§132.7-1）仍未做；
    本批只给了基数与类型级分解，没给标签集的形状分类。
+
+## §136 等号刻画与标签形状：像口径取满全域的充要条件（第 187 批）
+
+### 136.1 问题
+
+§135 的主定理是**单侧**的：
+
+```
+[Fintype K] → #(轨道) ≤ 3 + #(K*/±)
+```
+
+`≤` 已经机检，但「什么时候取等」没有回答（记在 135.7-1）。这不是一个装饰性问题：
+§128 的「轨道数 = 3 + 非零伪模类数」与 §135 的「像口径 ≤ 全域口径」之间差的那一块，
+正好就是「未命中的退化点数 + 未命中的非零 `±` 类数」，只有把取等条件钉成充要式，
+「像口径 vs 全域口径」这一对概念才算真正被定理分开，而不是停在散文对照上。
+
+同时 §132.7-1 登记的「标签集形状」也一直空着：任意 `S` 的标签集 `S.image (gtag K)` 到底长什么样？
+这个问题与取等条件是同一件事的两面——因为标签是**二分**的（退化 / 非零），
+「取满」就只能是「两片各自取满」。
+
+### 136.2 做法
+
+四段，都是先把判据写成通用形式，再落到本框架的对象上。
+
+**① 通用取满判据。** `finset_card_eq_univ_iff`：
+
+```
+[Fintype α] [DecidableEq α] [Nonempty α] → (s.card = Fintype.card α ↔ s = univ)
+```
+
+做法是反证：若 `x ∉ s`，则 `s ⊆ univ.erase x`，于是
+`s.card ≤ #(univ.erase x) = #univ − 1`（`Finset.card_le_card` + `Finset.card_erase_of_mem`），
+与 `s.card = #univ` 及 `#univ ≥ 1` 矛盾（`omega`）。正向由 `Finset.eq_univ_iff_forall` 收口。
+
+**② 非空性的来源。** 上面对 `α = Quotient (neSetoid K)` 用时需要 `Nonempty`，
+而这个非空性在 Mathlib 里没有现成实例（`{x // x ≠ 0}` 的非空性不是自动的），
+故显式构造 `neClassNonempty`，元素取 `nzToNe ⟨sqClass 1, ·⟩`，其非零性由
+`sqClass_zero_eq_iff`（`sqClass x = sq0 ↔ x = 0`）加 `one_ne_zero` 给出。
+这条看似技术，其实带一条范畴信息：域的公设 `1 ≠ 0` 保证 `K*/±` 永不为空，
+于是**全空间轨道数的下界 `3 + 1 = 4` 在任意域上都成立**，且 `GF(2)` 正好达界。
+
+**③ 两侧取满。** 退化侧 `degSet_card_eq_three_iff`（`α = Fin 3`，`Fintype.card (Fin 3) = 3` 靠 `simpa`）；
+非零侧 `nzClassSet_card_eq_full_iff`（`α = Quotient (neSetoid K)`）。两者都是 ① 的直接实例。
+
+**④ 形状。** `degPart_subset_tags`：`degPart ⊆ {tag0, tag1, tag2}`，
+做法是 `obtain ⟨j, q⟩ := t`、`subst hq`（`hq : q = sq0`，来自 `mem_filter`）、`fin_cases j`、
+`simp [tag0, tag1, tag2]`。`tag_shape`：任一命中标签 `t`，或 `t.2 = sq0 K`，或 `t.1 = 1`；
+做法是对 `t.2 = sq0 K` 二分，非退化支直接落到 §135 的 `nzPart_fst_one`。
+
+**⑤ 主定理。** `orbit_card_eq_full_iff`：先 `rw [orbit_card_deg_add_nzClass]` 把目标化成
+「两个基数之和」，再用 `degSet_card_le_three`（≤ 3）与 `Finset.card_le_univ`（≤ 全部 `±` 类数）
+让 `omega` 从「和取等」逼出「两项各自取等」，最后各自过 ③ 转成 `= univ`；反向直接 `rw` + `simp`。
+
+### 136.3 结果
+
+| 定理 | 内容 | 强度 |
+| --- | --- | --- |
+| `finset_card_eq_univ_iff` | `s.card = #α ↔ s = univ`（`[Fintype] [DecidableEq] [Nonempty]`） | ★★★ 通用 |
+| `neClassNonempty` | `Nonempty (Quotient (neSetoid K))`（显式元素） | ★★ 实例 |
+| `degSet_card_eq_three_iff` | `#degSet = 3 ↔ degSet = univ` | ★★★ |
+| `nzClassSet_card_eq_full_iff` | `#nzClassSet = #(K*/±) ↔ nzClassSet = univ` | ★★★ |
+| `degPart_subset_tags` | `degPart ⊆ {tag0, tag1, tag2}` | ★★ |
+| `tag_shape` | 命中标签 ⟹ 退化 或 第一坐标 `1` | ★★★ |
+| `orbit_card_eq_full_iff` | `#轨道 = 3 + #(K*/±) ↔ degSet = univ ∧ nzClassSet = univ` | ★★★★ |
+| `subset_orbit_full_verdict` | 三合取 | — |
+
+### 136.4 判决
+
+1. **「像口径 = 全域口径」是充要条件式的，且条件就是「两片同时取满」。** 不是「`S` 够大就行」：
+   必须同时命中三条退化标签 `tag0/tag1/tag2` **与** 全部非零 `±` 类。
+   `S = univ`、或含原点与一条非零元的 `V × V`，都只是**充分**条件，不是必要条件；
+   本批给出的是必要且充分的那一条（`degSet = univ ∧ nzClassSet = univ`）。
+2. **标签集形状是严格二分的**：退化侧只有三个可能值 `(0,[0])`、`(1,[0])`、`(2,[0])`；
+   非零侧第一坐标恒为 `1`、第二坐标跑遍 `±` 类。故标签集作为集合只有
+   「`{tag0,tag1,tag2}` 的子集 × 非零 `±` 类子集」这一种形状，没有第三种可能。
+   这就把 §128 与 §135 之间的缝隙完全定位：缝隙 = 未命中的退化点数 + 未命中的非零 `±` 类数。
+3. **域公设的信息**：`1 ≠ 0` ⟹ `K*/± ≠ ∅` ⟹ 全空间轨道数 `= 3 + #(K*/±) ≥ 4`。
+   即「至少四条轨道」不是约定，而是 `1 ≠ 0` 的直接推论；`GF(2)` 是下界达成者（`3 + 1 = 4`）。
+4. **判据的三层结构至此完整**：命题级（§110 的 `suppR`）→ 类型级（§133/§134 的直和）→
+   基数级充要（本批）。三层各自的口径不同，不能互相替代：
+   命题级只到「同轨 ⟹ 同支撑」，类型级给「轨道空间 = 两片之直和」，
+   基数级给「两片何时取满」。
+5. **诚实边界**：本批只做基数级与形状级；把 §135 的两片**换成 `Fin 3` / `±` 类的子类型本身**
+   的类型级「可读分解」，以及全空间计数闭式 `#(Quotient (ms K)) = 3 + #(K*/±)`，
+   都留到下一批（见 136.7）。
+
+### 136.5 机检
+
+Lean（toolchain `leanprover/lean4:v4.34.0-rc2`）：
+
+- 单文件 `lake env lean src\MUFPFormalization\SubsetOrbitFull.lean` → **0 输出 / 0 warning / 0 sorry**；
+- 单模块 `lake build MUFPFormalization.SubsetOrbitFull` → **3184 jobs / 19 s / 0 warning**；
+- 全库 `lake build MUFPFormalization` → **4036 jobs / 0 error / 10 warning**（Δ = +1，仅本模块新增；
+  10 条 warning 的位置与 §135 基线逐条一致：`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、
+  `RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、
+  `SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170）；
+- 模块 `SubsetOrbitFull.lean`：**176 行 / 6405 字符 / 7 定理 + 1 实例 / 0 sorry / LF / CR 0**；
+- 库根 `src/MUFPFormalization.lean`：**343 行 / 320 imports**，末行 `import MUFPFormalization.SubsetOrbitFull`。
+
+数值 `s144_num.py`（三类域 22 组，全部 `PASS`）。四列含义：`EQ` = 是否取等，
+`DEGfull` = 退化片是否取满 `{0,1,2}`，`NZfull` = 非零片是否取满全部 `±` 类，`iff` = 双向断言：
+
+| 组 | `|S|` | `#轨道` | `#退化` | `#非零` | `3+#(K*/±)` | `EQ` | `DEGfull` | `NZfull` | `iff` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ℝ-原点 | 1 | 1 | 1 | 0 | 6 | `<` | – | – | ✓ |
+| ℝ-原点+c轴 | 2 | 2 | 2 | 0 | 6 | `<` | – | – | ✓ |
+| ℝ-原点+双轴 | 3 | 3 | 3 | 0 | 6 | `<` | Y | – | ✓ |
+| ℝ-单非零 | 1 | 1 | 0 | 1 | 6 | `<` | – | – | ✓ |
+| ℝ-±同组 | 2 | 1 | 0 | 1 | 6 | `<` | – | – | ✓ |
+| ℝ-三类 | 3 | 2 | 0 | 2 | 6 | `<` | – | – | ✓ |
+| ℝ-退化三点 | 3 | 3 | 3 | 0 | 6 | `<` | Y | – | ✓ |
+| ℝ-全空间 | 36 | 8 | 3 | 5 | 6 | `<` | Y | – | ✓ |
+| ℂ-原点 | 1 | 1 | 1 | 0 | 7 | `<` | – | – | ✓ |
+| ℂ-原点+c轴 | 2 | 2 | 2 | 0 | 7 | `<` | – | – | ✓ |
+| ℂ-两类 | 2 | 2 | 0 | 2 | 7 | `<` | – | – | ✓ |
+| ℂ-±同组 | 2 | 1 | 0 | 1 | 7 | `<` | – | – | ✓ |
+| ℂ-全空间 | 81 | 9 | 3 | 6 | 7 | `<` | Y | – | ✓ |
+| GF(3)-原点 | 1 | 1 | 1 | 0 | 4 | `<` | – | – | ✓ |
+| GF(3)-四点 | 4 | 3 | 2 | 1 | 4 | `<` | – | Y | ✓ |
+| GF(3)-全空间 | 9 | 4 | 3 | 1 | 4 | `=` | Y | Y | ✓ |
+| GF(5)-原点 | 1 | 1 | 1 | 0 | 5 | `<` | – | – | ✓ |
+| GF(5)-四点 | 4 | 3 | 2 | 1 | 5 | `<` | – | – | ✓ |
+| GF(5)-全空间 | 25 | 5 | 3 | 2 | 5 | `=` | Y | Y | ✓ |
+| GF(7)-原点 | 1 | 1 | 1 | 0 | 6 | `<` | – | – | ✓ |
+| GF(7)-四点 | 4 | 3 | 2 | 1 | 6 | `<` | – | – | ✓ |
+| GF(7)-全空间 | 49 | 6 | 3 | 3 | 6 | `=` | Y | Y | ✓ |
+
+三处 `=` 全部满足「两片取满」，其余全部 `≠` 且至少一片未满，双向无一例外。
+三个全空间行 `4 / 5 / 6` 与 §134 的 `GF(3)/GF(5)/GF(7)` 逐一对上。
+另注两行「`DEGfull` 为 Y 但 `EQ` 为 `<`」：`GF(3)-四点` 与 `GF(5)-四点` 的退化片已取满、
+非零片只命中 1 类——这正是「两片必须同时取满」的**单侧反例**，也是本批充要式比
+「`S` 够大」更强的直接证据。
+
+### 136.6 踩坑（4 条）
+
+1. `finset_card_eq_univ_iff` 必须带 `[Nonempty α]`：否则 `omega` 缺 `#univ ≥ 1` 这条，
+   `#univ ≤ #univ − 1` 在 `#univ = 0` 时不矛盾（`erase` 在空类型上是恒等）。这不是可以省的前提。
+2. `Quotient (neSetoid K)` 的非空性没有现成实例，必须显式构造；`sqClass K 1 = sq0 K` 的否定
+   走 `sqClass_zero_eq_iff` + `one_ne_zero`（不能靠 `simp`）。
+3. `nzClassSet_card_eq_full_iff` 的**语句本身**就要 `DecidableEq (Quotient (neSetoid K))`，
+   故整个证明体包成 `by classical exact …`——写在 `:=` 后面直接给项会报
+   `failed to synthesize DecidableEq (Quotient (neSetoid K))`。
+4. verdict 的第三个合取项 binder 是 `∀ (S) {t : …}, t ∈ S.image (gtat K) → …`，
+   `fun _ ht => …` 会把 `ht` 绑到元素 `t` 而不是证明，报
+   「`ht` has type `Fin 3 × Quotient (sqSetoid K)` but expected `ht ∈ Finset.image …`」；
+   必须写 `fun S t ht => …`。另外 `degPart_subset_tags` 不能直接对 `t` 用 `fin_cases`，
+   要先 `obtain ⟨j, q⟩ := t` 再 `fin_cases j`，否则 `ht` 里残留的 `t.1` 会让情形分裂失败。
+
+### 136.7 遗留（5 条）
+
+1. **类型级可读分解**：`Quotient (msSub K S) ≃ ↥(degSet K S) ⊕ ↥(nzClassSet K S)`
+   ——把 §135 的 `degPart`/`nzPart` 两片换成「`Fin 3` 的子集 / `±` 类的子集」本身。
+   需要一个通用引理「单射在 `Finset` 上的像与定义域子类型等势」（走 `Classical.choose`），
+   以及 `nzClassSet ≠` 侧的 `dif_neg` 改写。留 §137。
+2. **全空间计数闭式**：`Fintype.card (Quotient (ms K)) = 3 + Fintype.card (Quotient (neSetoid K))`
+   ——它是 `orbit_card_eq_full_iff` 在 `S = univ` 的推论，但需要 `univ.image (gtag K)` 的满性
+   （三点退化 + 每个非零类由 `(x, 1)` 实现）作为桥，本批未做。
+3. `MulAction` / 轨道-稳定子仍未形式化（§129 起一直挂着）。
+4. `[DecidableEq K]`、`[Fintype K]` 仍是前提，未去。
+5. 数值模型中 ℝ/ℂ 的「全空间」用的是有限点位表的笛卡尔积，乘积**会跑出点位表**
+   （`2 × 1/2 = 1` 等），故 `NZfull` 列对这两行天然为 `–`：
+   这是域截断的伪影，不是等号刻画的失效——两行 `EQ` 仍为 `<`，与 `DEGfull = Y ∧ NZfull = –` 一致，
+   双向断言照旧成立。
