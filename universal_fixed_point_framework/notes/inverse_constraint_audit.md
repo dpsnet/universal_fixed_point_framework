@@ -11085,3 +11085,99 @@ def moveK (b c b' c' : K) : Prop :=
 双非零 `2(q−1)`（奇特征）／`q−1`（特征 2）。GF(5) 全空间 `1+4+4+8+8 = 25` 复核 §140 记录。
 
 **交付**：功能提交含 `CharTwoCollapse.lean`（新模块）与库根 +1 import；状态提交含本节与 `RESEARCH_STATE.md` 十处刷新。
+
+## §142 轴点稳定子的精确基数、第二轴与 Mathlib 轨道-稳定子对接（第 193 批）
+
+### 142.1 缺口与目标
+
+§140 留了三条边界：①单零点稳定子只证 `≤ 2`（`stab_axis_card_le`）；②稳定子/轨道大小走 `Set.ncard`，未用 `Fintype.card` 口径；
+③未调用 Mathlib 的轨道-稳定子定理。三者本是同一个缺口的不同侧面——`g ↦ g.2` 的单射给了上界，
+但「轴点稳定子里有几个元素」始终没有被算成等式。
+
+本批把该式升为**无条件等式**并同时把第二轴补齐。新模块 `StabilizerExact.lean`，命名空间 `MUFPF.StabilizerExact`，
+`variable {K : Type u} [Field K]`，18 条声明（15 theorem + 3 def），0 sorry。
+
+### 142.2 轴点稳定子 `= 2`（无条件）
+
+- `unitOfInt : ℤˣ → Kˣ`，`e ↦ Units.mk0 ((e : ℤ) : K) (cast_ne_zero e)`；`unitOfInt_val` 记取值。
+  独立成 `def` 是因为 `Units.mk0` 的 `≠ 0` 实参在 `Equiv` 结构里会被推成 `((e:ℤ):K)` 而非 `e`，直接内联必报类型不符。
+- ★★★★ `stabAxisEquiv (b) (hb) : stab ((b,0)) ≃ ℤˣ`：`toFun g := (g.1).2`，`invFun ε := ⟨(unitOfInt ε, ε), _⟩`。
+  成员资格那步 `rw [stab_axis_iff' b hb]` 后目标化为 `↑(unitOfInt ε) = ((ε:ℤ):K)`，`unitOfInt_val` 收口。
+  `left_inv` 依赖 `stab_axis_iff'` 给出的 `K`-等式 `(g.1 : K) = ((g.2:ℤ):K)`，方向需 `.symm`（`show` 里左右次序写反过，一次编译报错改正）。
+- ★★★★ `stab_axis_card_eq_two : Nat.card (stab ((b,0))) = 2`：`Nat.card_congr (stabAxisEquiv b hb)` 后接 `card_unitsInt`。
+
+判决：**轴点稳定子的基数与特征无关，恒为 2**。§140 的 `≤ 2` 由此变成等式；
+特征 2 下这两点是 `(1,1)` 与 `(1,−1)`（`ε` 仍区分它们），奇特征下是 `(1,1)` 与 `(−1,−1)`。
+
+### 142.3 第二轴 `(0,c)`：坐标不对称与独立轨道族
+
+首轮编译证伪了一条想当然的路线：试图用群元素 `((1,−1))` 把 `(c,0)` 送到 `(0,c)`，`act` 展开得 `(−c,0)`，
+`rw [act_fst]` 报「重写失败」。真正的原因是作用本身**不对称**：
+
+\[ \mathrm{act}(z,\varepsilon)(x,y) = \bigl(\varepsilon\, z\, x,\; y/z\bigr) \]
+
+第一坐标乘 `ε z`、第二坐标除以 `z`——符号位只作用于第一坐标，缩放只作用于第一坐标的乘与第二坐标的除。
+于是 `x = 0` 与 `y = 0` 是**两个不变的坐标层**，`(0,c)` 与 `(c,0)` 永不同轨。
+
+第二轴必须直接算，四条：
+
+- `orbit_second_axis_eq : orbit ((0,c)) = {q | q.1 = 0 ∧ q.2 ≠ 0}`（`MulAction.mem_orbit_iff` 双向：
+  正向 `act_fst` 给 `mul_zero`、`act_snd` 给 `div_ne_zero`；反向取 `z = c/q2` 并 `div_div_eq_mul_div` + `mul_div_cancel_right₀`）。
+- `secondAxisSet_eq_image`：该点集是 `u ↦ (0, c/u)` 在 `Kˣ` 上的像（两个方向都靠同一条除法恒等式）。
+- ★★★ `orbit_second_axis_card : (orbit ((0,c))).ncard = Nat.card Kˣ`：`ncard_image_of_injective` + `ncard_univ`；
+  单射性走 `div_eq_div_iff`（同分子）后 `mul_left_cancel₀ hc` 取对称——这里不能用 `div_left_inj'`（那是同分母版），踩过一次。
+- ★★★★ `stab_second_axis_iff : g ∈ stab ((0,c)) ⟺ g.1 = 1`；`stabSecondAxisEquiv : stab ((0,c)) ≃ ℤˣ`（逆 `ε ↦ (1,ε)`）；
+  `stab_second_axis_card = 2`。
+
+判决：两轴**尺寸相同**（轨道 `|Kˣ|`、稳定子 `2`）但**族不同**（`q.2 = 0` 层 vs `q.1 = 0` 层）。
+`orbit_stabilizer_axis`、`orbit_stabilizer_second_axis` 分别给出两条分支的 `|orbit|·|stab| = |G|`。
+
+### 142.4 Mathlib 轨道-稳定子定理的实例化
+
+`mathlib_orbit_stabilizer [Fintype K] [DecidableEq K] (p : K × K) :
+Nat.card (orbit p) * Nat.card (stab p) = Nat.card (Kˣ × ℤˣ)`。
+证明三步：`Set.Finite.fintype (Set.toFinite _)` 给 `orbit`／`stabilizer` 两个 `Fintype` 实例
+（`Fintype K` ⟹ `Finite (K × K)` ⟹ 任意子类型有限），三处 `Nat.card_eq_fintype_card` 转写，
+再接 `MulAction.card_orbit_mul_card_stabilizer_eq_card_group (G := Kˣ × ℤˣ) (X := K × K) p`。
+
+要点：**不能用 `Fintype.card` 做陈述**。`Fintype.card (orbit …)` 在定理陈述处就要合成实例，
+而 `[Fintype K] [DecidableEq K]` 不足以让 `Set` 子类型的实例在陈述阶段被找到（报 `synthInstanceFailed`）。
+改在证明体内 `haveI`、陈述留在 `Nat.card`，是本 toolchain 下唯一可行的写法。
+
+`mathlib_orbit_card_generic`：把 Mathlib 定理方向用反——由 §140 的 `orbit_generic_card_two`（`ncard` 口径）
+经 `Nat.card_coe_set_eq` 换到子类型基数，得 `Nat.card (orbit (b,c)) = 2 * Nat.card Kˣ`。
+两种基数口径在同一集合上给出同一读数，§140 的 `ncard` 结论由此获得独立通路校验。
+
+### 142.5 总表与判决
+
+`stabilizer_orbit_table`（奇特征，八合取）：稳定子 `|G| / 2 / 2 / 1`、轨道 `1 / |Kˣ| / |Kˣ| / 2|Kˣ|`。
+`stabilizer_orbit_table_char_two`（特征 2，八合取）：稳定子 `|G| / 2 / 2 / 2`、轨道 `1 / |Kˣ| / |Kˣ| / |Kˣ|`。
+`stabilizer_exact_verdict`：两轴稳定子皆 `2`、两轴分支的 `|orbit|·2 = |G|`。
+
+判决三条：①轴点稳定子 `= 2` 无条件成立，§140 边界 2 关闭；②第二轴是与第一轴平行但不相交的轨道族，
+「零点个数三分」应改述为「**坐标支撑型四分**：零 / 第一轴 / 第二轴 / 双非零」；③Mathlib 定理可在本作用上直接实例化，§140 边界 3 关闭。
+
+### 142.6 数值复核
+
+`s150_num.py`：八域 GF(2)/GF(3)/GF(4)/GF(5)/GF(7)/GF(9)/GF(11)/GF(13)，手写 `F_p[x]/(m)` 有限域（`GF(4)` 用 `x²+x+1`、`GF(9)` 用 `x²+1`），
+按 `act` 原式逐群元素枚举。**184 组全 PASS**，含：
+
+- 全点 `|orbit|·|stab| = |G|`（每域逐点核，非抽样）；
+- 四型稳定子 `|G| / 2 / 2 / (2 或 1)`、四型轨道 `1 / q−1 / q−1 / (q−1 或 2(q−1))`；
+- `(0,c) ∉ orbit(c,0)` 与反向，双向都核；`orbit(0,c) = {0}×(K*)`；
+- 轨道总数 `3 + k`（`k = q−1` 特征 2、`(q−1)/2` 奇特征）与四型点数守恒 `1+(q−1)+(q−1)+(q−1)² = q²`；
+- §141 的 `#(K/±)`、`#(K*/±)` 交叉核对。
+
+轨道总数按 q = 2,3,4,5,7,9,11,13 依次为 4/4/6/5/6/7/8/9。与 §141 登记重叠的七域（GF(2)/GF(3)/GF(4)/GF(5)/GF(7)/GF(11)/GF(13) = 4/4/6/5/6/8/9）逐位一致；GF(9) = 7 为本批新增。
+
+### 142.7 机检与诚实边界
+
+- 单文件 `lake env lean src\MUFPFormalization\StabilizerExact.lean`：0 输出。
+- 单模块 `lake build MUFPFormalization.StabilizerExact`：`✔ [3190/3190] (22s)`。
+- 全库 `lake build MUFPFormalization`：`build194lib.log` **4042 jobs / 0 error / 10 warning**（警告位置与 §141 同址，未新增）。
+- 库根追加第 326 条 import，350 行。
+
+诚实边界四条：①`stabAxisEquiv` 的单射性依赖 `stab_axis_iff'` 的 `K`-等式，不是「第二坐标自由」；
+②Mathlib 实例化要求 `[Fintype K] [DecidableEq K]`，无限域下只剩 `ncard` 版本；
+③总表只覆盖四型点，更高阶载体与更大群作用未涉及；
+④奇特征计数 `2·#(K*/±) = |K| − 1` 仍未证（数值 184 组里逐域核过，Lean 侧待补）。
