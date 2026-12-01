@@ -10762,3 +10762,99 @@ Lean（toolchain `leanprover/lean4:v4.34.0-rc2`）：
 5. **长期挂账未动**（与 §137 同）：`nzPre`／`degPre` 经 `Classical.choose`，`noncomputable`；`Fin n` 参数化未统一（`Grid25Count`／`GridClassTagAgreement` 仍是 `Fin 3`／`Fin 5` 逐点写法）；`gtag → tagR/tagC` 的加粗映射未写成定理；类大小纤维基数定理（实 `1,4,4,4,4,8`、复 `1,4,4,8,8`）未做；完全不变量**分类**未做；`d` 的内生推导未做；一般 `m+n` 分块 `det` 未推；`RESEARCH_STATE.md` 中 D41 起的 sorry/olean 审计快照仍是旧口径（`MODULES=354` 等），与现 524 模块 / 322 imports 不一致。
 
 6. **下一批候选**（按性价比排序，未拍板）：(a) `orbit_space_equiv_three_plus_ne` 与 `sqOptionEquiv` 相乘，把 §133 的直和右端整体换成 `Fin 3 ⊕ Option (K*/±)`，使「3 + k + 1 = 4 + k」这类关系可直接读出；(b) 类大小纤维表（实 `1,4,4,4,4,8`／复 `1,4,4,8,8`），把「轨道大小」纳入完全不变量；(c) `Fin n` 参数化统一，为 `Grid25Count` 一族做泛化。三者互不依赖，可依次处理。
+
+## §139 轨道即群作用轨道：`Kˣ × ℤˣ` 对 `K × K` 的 `MulAction`、`moveK ⇔ ∃g, g•=·` 与闭式搬运（第 190 批）
+
+### 139.1 缺口与目标
+
+§132.7-b 起挂账的唯一结构缺口是「`moveK` 只是等价关系，不是群作用的轨道」。`moveK` 的原文是
+
+```
+def moveK (b c b' c' : K) : Prop :=
+  ∃ z : K, z ≠ 0 ∧ ((b' = z * b ∧ c' = c / z) ∨ (b' = -(z * b) ∧ c' = c / z))
+```
+
+语义上处处是「缩放 + 符号」：`z` 缩放、`∨` 两支是符号。结构上却把两者压成一个裸存在量词加一个析取，
+于是「轨道」「稳定子」「轨道-稳定子」这些概念无对象可谈。本批把 `z` 认成 `Kˣ`、把 `±` 认成 `ℤˣ`，
+写成 `Kˣ × ℤˣ` 对 `K × K` 的 `MulAction`，并证明其 `orbitRel` 逐点等于 `ms`。
+
+### 139.2 作用与两律
+
+`act (g : Kˣ × ℤˣ) (p : K × K) := (((g.2 : ℤ) : K) * ((g.1 : K) * p.1), p.2 / (g.1 : K))`，配
+`instSmul : SMul (Kˣ × ℤˣ) (K × K)` 与 `instMulAction : MulAction …`（`toSMul := instSmul`）。两律的要点：
+
+1. **单位律**：必须先把 `(1 : Kˣ × ℤˣ)` 用 `show` 展开成 `((1 : Kˣ), (1 : ℤˣ))`，再 `simp [act]`
+   借 `Units.val_one` 与 `Int.cast_one`；直接对 `(1 : Kˣ × ℤˣ).1` 做 `simp only [Prod.fst]` **无效**
+   ——`Prod.fst` 只匹配显式配对，不展开 `Prod.one`。
+2. **复合律**：必须先 `rw [Prod.mk_mul_mk]` 把 `(z₁,e₁)*(z₂,e₂)` 拆成 `(z₁*z₂, e₁*e₂)`，否则 `(g*h).1`
+   无法约简、`Units.val_mul` 无从施力。拆开后第一坐标交给 `ring`，第二坐标 `div_div` 后
+   `mul_comm (↑z₂) (↑z₁)`。
+
+`act_zero`：原点是全群不动点（`mul_zero`／`div_zero`）。
+
+### 139.3 `moveK ⇔ 作用可达`（★★★★）
+
+`moveK_iff_exists_act : moveK b c b' c' ↔ ∃ g : Kˣ × ℤˣ, g • (b, c) = (b', c')`。
+
+正向：`z ≠ 0` 给 `Units.mk0 z hz`；`∨` 两支分别给 `ε = 1` 与 `ε = -1`，其中 `(((-1 : ℤˣ)) : ℤ) = -1`
+是 `rfl`（`Units` 的 `Neg` 逐点定义）。
+
+反向：由 `act g (b,c) = (b',c')` 用 `congrArg Prod.fst`／`congrArg Prod.snd` 拆出两坐标
+（不能对等式本身做 `.1`／`.2` 投影——等式没有构造子字段）；`ε = ±1` 由 `Int.units_eq_one_or` 给出，
+落到 `K` 上须先降到 `ℤ` 再 `Int.cast_one`／`Int.cast_neg`：不能直接在 `((g.2 : ℤˣ) : ℤ) : K` 上
+`rw [hs]`，否则得到 `↑↑1` 这种「`ℤˣ → ℤ`」的强转，`Int.cast_one` 匹配不上。
+
+### 139.4 `orbitRel = ms`（★★★★）
+
+`orbitRel_iff : (orbitRel (Kˣ × ℤˣ) (K × K)) p q ↔ (ms K) p q`：`rw [MulAction.orbitRel_apply]` 后
+左端是 `p ∈ orbit G q`（即 `∃ g, g • q = p`），正向用 `moveK_symm`，反向取 `g⁻¹` 并用 `inv_smul_smul`
+（**注意 `MulAction.inv_smul_smul` 不存在，该引理在根命名空间**）。`orbitRel_eq_ms` 由 `Setoid.ext` 收口。
+
+### 139.5 商搬运
+
+`orbitQuotEquiv : Quotient (orbitRel …) ≃ Quotient (ms K)`，实现为 `orbitRel_eq_ms K ▸ Equiv.refl _`
+（`Setoid` 相等直接搬运商类型，无需逐点构造）。
+
+### 139.6 闭式搬运（★★★）
+
+`orbit_card_via_action : #(Quotient (orbitRel …)) = 3 + #(Quotient (neSetoid K))`（外加 `[Fintype K]`）。
+三步 `Fintype.card_congr`：`orbitQuotEquiv` → §134 的 `orbit_space_equiv_three_plus_ne` →
+`Fintype.card_sum` + `Fintype.card_fin`。
+
+**关键踩坑（实例一致性）**：`Fintype (Quotient s)` 由 §119 的 `instFintypeQuotient` 合成，而它是
+**noncomputable 全局实例**。若在本文件再 `haveI` 一个本地 `Fintype (Quotient …)`，两个实例不同，于是
+`Eq.trans e2 e3` 两端 `Fintype.card` 携带不同实例参数，报类型不匹配（本轮实测踩到，改回全局实例后即通）。
+另：`Fintype.subtype` 的显式形参不是「谓词 + DecidablePred」，写 `Fintype.subtype _ (fun _ => inferInstance)`
+会报「期望 `x ∈ ?m ↔ x ≠ 0`」；`{x // x ≠ 0}` 的 `Fintype` 直接 `inferInstance` 即可。
+
+### 139.7 判决、诚实边界、机检、交付
+
+**判决**
+
+1. **「轨道」名实归位**：`ms` 的等价类恰是 `Kˣ × ℤˣ` 作用的轨道，`MulAction` 挂账关闭（§132.7-b 起）。
+2. **符号位进群**：`moveK` 的两个 `∨` 分支 = `ℤˣ` 的两个元素；作用群取直积（`ℤˣ` 与 `Kˣ` 交换，
+   半直积退化为直积）。
+3. **闭式挂在真轨道上**：`#轨道 = 3 + #(K*/±)` 现在同时是 (i) §132 的标签计数、(ii) §138 的 Option 闭式、
+   (iii) 本批的群作用轨道计数。三条路线给同一数，互为交叉验证。
+
+**诚实边界**
+
+1. 稳定子未形式化：本批只给 `orbitRel = ms`，`stabilizer` 与轨道-稳定子定理仍未写；数值侧只作观察
+   （`stab(原点) = G`、`stab(双非零点) = 1`、`stab(轴点) = 2`，GF(p) 九组全对）。
+2. 作用实例为 `local instance`：本文件之外 `K × K` 上没有这条作用，下游引用须重开。
+3. `[DecidableEq K]` 仍由 `ms`／`gtag` 一侧带入，非实质。
+4. `ℤˣ` 在 `K` 上的像只用到 `±1`：`g.2` 的其余信息经 `Int.cast` 丢弃，`ℤˣ` 只作符号载体。
+
+**机检**：单文件 `lake env lean` 0 输出／0 warning／0 sorry；单模块
+`lake build MUFPFormalization.OrbitAction` → `✔ [3187/3187] (21s)`；全库 →
+`Build completed successfully (4039 jobs)`，`^error` 0、`^warning:` **10**（位置与 §138 基线逐条一致，
+无新增）。库根 346 行／323 imports（末行 `import MUFPFormalization.OrbitAction`）；`src` 递归 526（库内模块 525）。
+
+**数值**：`s147_num.py` 55 组全 PASS。GF(p) 九组（p = 2,3,5,7,11,13,17,19,23）轨道数
+`4,4,5,6,8,9,11,12,14` = `3 + k`；逐点「作用轨道 == (`ztag`, `bc` 的 `±` 类)」九组全同（分区相同）；
+轨道-稳定子积 `|orbit|·|stab| = |G|` 九组全对；`stab(原点) = G` 且 `stab(双非零) = 1` 九组全对。
+网格：ℝ`{−2..2}²` 6 轨、ℝ`{−1,0,1}²` 4 轨、ℝ`{0..4}²` 12 轨、ℂ`{0,±1,±i}²` 5 轨、ℂ`{0,1,i}²` 5 轨，
+与 §138 表逐一一致——本轮走的是「作用可达」路线，与 §138 的「标签」路线互检。
+
+**交付**：功能提交含 `OrbitAction.lean`（185 行／6774 字符／6 定理 + 2 定义 + 2 实例 = 10 声明／0 sorry）
+与库根 +1 import；状态提交含本节与 `RESEARCH_STATE.md` 刷新。
