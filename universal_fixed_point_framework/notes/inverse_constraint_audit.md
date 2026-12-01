@@ -10171,3 +10171,141 @@ neToNz v    = classOfNe (outNe v)       -- K*/± → 非零 ± 类空间
 3. `#(Quotient (neSetoid K))` 的 Lean 内基数定理未做（`Fintype` 与 `Nat.card` 侧）；本批只有 `GF(p)` 的数值对照。
 4. `[DecidableEq K]` 仍在（`sqSetoid` 的商与 `if` 需要）；`neRel`／`neSetoid`／`neClass`／`neClass_eq_iff`／`neRel_iff_sq`／`neClass_sq_eq` 本身**不需要** `DecidableEq`，已就地按最小假设声明。
 5. `quotToSum`／`nzToNe`／`neToNz` 经 `Classical.choice`（`Quotient.out`），非可计算；可计算版仍须回到 `Quotient.lift`。
+
+## §135 一般子集上的类型级分解：像口径 = 退化点 ⊔ 非零 ± 类（第 186 批）
+
+### 135.1 问题
+
+§132／§133／§134 的三条类型级分解都只在**全域**口径成立：`S = V × V` 或 `S = univ`，
+右端固定是 `Fin 3 ⊔ 全部非零 ± 类`。但 §134 判决 ② 指出 `k` 有两种读法——
+「全域 `K*/±`」与「`bc` 乘积像的 `±` 类」——并注明 §128 的
+「轨道数 = 3 + 非零伪模类数」只在**像**口径成立。这个区别此前只出现在数值表里
+（`V = {-2..2}`：`K*` 侧 2 类 vs 乘积像侧 3 类），没有任何定理承载它。
+
+本批要回答：对**任意** `S : Finset (K × K)`，轨道空间能不能按「命中的退化标签／命中的非零标签」
+劈成类型级直和，并把两片分别换成 `Fin 3` 的子集与 `Quotient (neSetoid K)` 的子集？
+如果能，「像口径 ≤ 全域口径」就从散文变成定理。
+
+### 135.2 做法
+
+1. **通用劈分**：`finsetSplitEquiv (S) (p)`：`↥S ≃ ↥(S.filter p) ⊕ ↥(S.filter (¬p))`。
+   一次写成，与 `K` 无关；构造靠 `dite`，两侧互逆用 `split` + `Subtype.ext rfl`。
+2. **两片**：`degPart K S := (S.image (gtag K)).filter (·.2 = sq0)`、
+   `nzPart K S := (S.image (gtag K)).filter (·.2 ≠ sq0)`。
+3. **值域改写**：`tagRangeEquiv K S`：§132 的值域子类型
+   `{y // ∃ a : ↥S, gtag a.1 = y}` ≃ `↥(S.image (gtag K))`。
+4. **主分解**：`orbitSplit K S := orbitRangeEquiv ∘ tagRangeEquiv ∘ finsetSplitEquiv`，
+   得 `Quotient (msSub K S) ≃ ↥(degPart K S) ⊕ ↥(nzPart K S)`。
+5. **非零侧结构**：`nzPart_fst_one`——非零标签的第一坐标恒为 `1`。
+   依据是 `gtag_snd_eq_sq0_iff`（`(gtag p).2 = sq0 ↔ p.1 = 0 ∨ p.2 = 0`）取逆否得
+   `b ≠ 0`，再代入 §131 的 `gtag_of_ne_fst`。
+6. **非零侧换名**：`nzClassSet K S := (nzPart S).attach.image (fun t => nzToNe ⟨t.1.2, _⟩)`，
+   基数不变由 `nzLabel_injective` 保证（单射性 = `nzToNe_injective`（`neToNz` 是左逆）
+   + 第一坐标恒 `1`）。
+7. **退化侧换名**：`degSet K S := (degPart S).image Prod.fst`，基数不变
+   （两元素第二坐标都是 `sq0`，故第一坐标相等即相等），且 `≤ 3`（`Finset.card_le_univ`）。
+
+### 135.3 结果
+
+模块 `SubsetOrbitSplit.lean`（namespace `MUFPF.SubsetOrbitSplit`，
+**269 行 / 10025 字符 / 12 定理 + 7 定义 / 0 sorry / LF / CR 0**）：
+
+| 级 | 名称 | 内容 |
+|---|---|---|
+| ★ | `finsetSplitEquiv` | `↥S ≃ ↥(S.filter p) ⊕ ↥(S.filter (¬p))`（任意 `Finset`，通用） |
+| ★ | `degPart` / `nzPart` | 标签集按第二坐标是否 `sq0` 的两片 |
+| ★★★ | `card_deg_add_nz` | `#标签 = #退化片 + #非零片` |
+| ★ | `tagRangeEquiv` | 值域子类型 ≃ 标签 `Finset` |
+| ★★★★ | `orbitSplit` | **任意 `S`：`Quotient (msSub K S) ≃ ↥(degPart) ⊕ ↥(nzPart)`** |
+| ★★★ | `orbit_card_split` | `#轨道 = #退化片 + #非零片` |
+| ★★★ | `gtag_snd_eq_sq0_iff` | `(gtag p).2 = sq0 ↔ p.1 = 0 ∨ p.2 = 0` |
+| ★★★ | `nzPart_fst_one` | **非零标签第一坐标恒为 `1`** |
+| ★★ | `nzToNe_injective` | `nzToNe` 单射（`neToNz` 是左逆） |
+| ★★★★ | `nzLabel_injective` | 非零标签由 `±` 类唯一决定 |
+| ★ | `nzClassSet` | `S` 命中的非零 `±` 类（像口径） |
+| ★★★★ | `nzClassSet_card` | `#(命中 ± 类) = #非零片` |
+| ★ | `degSet` | `S` 命中的退化点（`Fin 3` 的子集） |
+| ★★★ | `degSet_card` | `#(命中退化点) = #退化片` |
+| ★★★ | `degSet_card_le_three` | `#(命中退化点) ≤ 3`（与 `S` 无关） |
+| ★★★★ | `orbit_card_deg_add_nzClass` | **`#轨道 = #(命中退化点) + #(命中非零 ± 类)`** |
+| ★★★★ | `orbit_card_le_full` | `[Fintype K]`：`#轨道 ≤ 3 + #(K*/±)`（像口径 ≤ 全域口径） |
+| ★ | `subset_orbit_split_verdict` | 判决合取 |
+
+### 135.4 判决
+
+1. **「像口径 vs 全域口径」升格为定理**。`orbit_card_le_full` 给出
+   `#轨道 ≤ 3 + #(K*/±)`，而 `orbit_card_deg_add_nzClass` 说明左端读的是「命中」而非「全域」。
+   §134 判决 ② 从提醒变为定理：`V = {-2..2}` 上 `K*` 侧 2 类、乘积像侧 3 类，
+   两读法数值不同，且没有任何饱和条件能让它们相等——除非 `S` 覆盖。
+2. **非零片由 `±` 类完全决定，机制是「第一坐标恒为 `1`」**（`nzPart_fst_one`）。
+   §131 的 `gtag_of_ne_fst` 说明 `b ≠ 0` 时 `ztag = 1`，故非零标签形如 `(1, [bc])`：
+   第一坐标是常量，信息全在 `±` 类里。这也解释了 §116 纤维表 `1,4,4,4,4,8`
+   （实 25 点）里非零侧能按单一坐标分层。
+3. **退化侧上限 `3` 与 `S` 无关**，即「三条退化轨」是全域常数；
+   而「非零 `±` 类数」随 `S` 变，这正是 §128 里 `k` 会随网格变的原因。
+4. **`S = univ`（或含原点与非零元的 `V × V`）时两片取满**，主分解退化为 §133 的
+   `Fin 3 ⊕ Quotient (neSetoid K)`；`orbit_card_deg_add_nzClass` 退化为
+   `3 + #(K*/±)`。三条历史定理成为本批特例。
+
+### 135.5 机检
+
+- 单文件 `lake env lean src\MUFPFormalization\SubsetOrbitSplit.lean`：0 输出 / 0 warning / 0 sorry。
+- 单模块 `lake build MUFPFormalization.SubsetOrbitSplit`：`3183 jobs`，23 s，0 warning。
+- 全库 `lake build MUFPFormalization`：**4035 jobs / 0 error / 10 warning**
+  （Δ = +1，仅新增本模块；10 条 warning 位置与 §134 基线逐条一致）。
+- 库根 `src/MUFPFormalization.lean`：**342 行 / 319 imports**，末行
+  `import MUFPFormalization.SubsetOrbitSplit`。
+- 数值 `s143_num.py`（三类域 × 21 组子集，全部 PASS）：
+
+| 域 | 子集 | `\|S\|` | `#轨道` | `#命中退化点` | `#命中 ± 类` | 和 | `≤ 3+#(K*/±)` | 全域 |
+|---|---|---|---|---|---|---|---|---|
+| ℝ | 只有原点 | 1 | 1 | 1 | 0 | 1 | ≤6 | 6 |
+| ℝ | 原点 + `c` 轴 | 2 | 2 | 2 | 0 | 2 | ≤6 | 6 |
+| ℝ | 原点 + 两轴 | 3 | 3 | 3 | 0 | 3 | ≤6 | 6 |
+| ℝ | `(1,1)` | 1 | 1 | 0 | 1 | 1 | ≤6 | 6 |
+| ℝ | `(1,1),(−1,1)` | 2 | 1 | 0 | 1 | 1 | ≤6 | 6 |
+| ℝ | `(1,2),(2,1),(1,3)` | 3 | 2 | 0 | 2 | 2 | ≤6 | 6 |
+| ℝ | `(−2,1),(2,−1)` | 2 | 1 | 0 | 1 | 1 | ≤6 | 6 |
+| ℂ | 只有原点 | 1 | 1 | 1 | 0 | 1 | ≤7 | 7 |
+| ℂ | 原点 + `(0,1)` | 2 | 2 | 2 | 0 | 2 | ≤7 | 7 |
+| ℂ | `(1,1),(i,1)` | 2 | 2 | 0 | 2 | 2 | ≤7 | 7 |
+| ℂ | `(1,1),(−1,1)` | 2 | 1 | 0 | 1 | 1 | ≤7 | 7 |
+| ℂ | `(1+i,1),(i,i)` | 2 | 2 | 0 | 2 | 2 | ≤7 | 7 |
+| GF(3) | 原点 | 1 | 1 | 1 | 0 | 1 | ≤4 | 4 |
+| GF(3) | 四点子集 | 4 | 3 | 2 | 1 | 3 | ≤4 | 4 |
+| GF(3) | 全空间 9 点 | 9 | 4 | 3 | 1 | 4 | ≤4 | 4 |
+| GF(5) | 原点 | 1 | 1 | 1 | 0 | 1 | ≤5 | 5 |
+| GF(5) | 四点子集 | 4 | 3 | 2 | 1 | 3 | ≤5 | 5 |
+| GF(5) | 全空间 25 点 | 25 | 5 | 3 | 2 | 5 | ≤5 | 5 |
+| GF(7) | 原点 | 1 | 1 | 1 | 0 | 1 | ≤6 | 6 |
+| GF(7) | 四点子集 | 4 | 4 | 2 | 2 | 4 | ≤6 | 6 |
+| GF(7) | 全空间 49 点 | 49 | 6 | 3 | 3 | 6 | ≤6 | 6 |
+
+四项断言（①`#轨道 = #退化 + #非零` ②`#退化 ≤ 3` ③非零标签第一坐标恒为 `1`
+④`#轨道 ≤ 3 + #(K*/±)`）在 21 组上全部为真；三个全空间行与 §134 的
+`GF(3)/GF(5)/GF(7) → 4/5/6` 逐一对上，构成跨批次一致性检查。
+
+### 135.6 踩坑（4 条）
+
+1. `finsetSplitEquiv` 的 `right_inv` 用 `rfl` 失败：目标里 `toFun (invFun (inl z))`
+   实际展开成 `(fun x => if h : p x then … else …) ⟨↑z, _⟩`，`rfl` 看不到 `dif` 的归约。
+2. `split` 直接对目标用不动——目标含 `(fun x => …) x` 的 β-残项，必须先 `dsimp only`。
+3. `dif_pos` / `dif_neg` 在本 toolchain 已 deprecated（提示改 `dite_eq_left` / `dite_eq_right`），
+   用它们会新添 warning；改用 `dsimp only` + `split` 后 0 warning。
+4. `Finset.image` 需要**目标类型**的 `[DecidableEq β]`：`nzClassSet` 的值域是
+   `Quotient (neSetoid K)`，没有现成实例，必须在 `def` 体内 `classical`；
+   顺带解决了 `⟨t.1.2, _⟩` 被错误 elaboration 成 `Finset.filter` 成员的问题
+   （无期望类型时 `⟨·,·⟩` 会乱猜）。
+   另：`nzToNe K (neOfClass K u)` 是**类型错误**——`nzToNe` 吃的就是 `{q // q ≠ sq0}`，
+   即 `nzToNe K u` 本身，不需要先 `neOfClass`。
+
+### 135.7 遗留（5 条）
+
+1. **等号刻画未做**：`#轨道 = 3 + #(K*/±)` 的充要条件（`degSet = univ ∧ nzClassSet = univ`）
+   只做了 `≤` 一侧。
+2. `MulAction` / 轨道-稳定子仍未形式化（§134.7-1 延续）。
+3. `nzClassSet` 经 `neOfClass`（`Quotient.out`）取代表元，`noncomputable`；
+   `finsetSplitEquiv` 本身可计算，但被 `orbitSplit` 复合后不可计算。
+4. `[DecidableEq K]` 仍是前提（`sqSetoid` / `filter` 需要）。
+5. 一般 `S` 上「标签集 = `V₁ × V₂` 去点」的显式形状刻画（§132.7-1）仍未做；
+   本批只给了基数与类型级分解，没给标签集的形状分类。
