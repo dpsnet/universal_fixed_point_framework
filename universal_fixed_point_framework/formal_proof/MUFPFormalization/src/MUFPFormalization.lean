@@ -337,3 +337,4 @@ import MUFPFormalization.ZeroClassFieldGeneric
 import MUFPFormalization.FieldOrbitComplete
 import MUFPFormalization.GridTagCount
 import MUFPFormalization.GridOrbitCount
+import MUFPFormalization.OrbitImageDecomposition

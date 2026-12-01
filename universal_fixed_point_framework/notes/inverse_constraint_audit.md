@@ -9982,3 +9982,93 @@ univ_image_gtag_eq : (univ.image (fun a : ↥S => gtag K a.1)) = S.image (gtag K
 3. **`[DecidableEq K]` 与经典 `DecidableEq (Quotient …)`** 仍是技术前提（§129.7-4／§130.7-4／§131.7-4 同一遗留）。§130 已把纯代数组（`sqRel`、`moveK_prod`）剥到 `[Field K]` 层，计数侧仍全在 `[DecidableEq K]` 层——因为 `Finset` 本身要可判定相等。
 4. **`orbitRangeEquiv` 的像侧仍是「值域子类型」**，不是「`Finset` 口径的像」。两者等势由 `orbit_card_eq_tag_card` 承担，但没有写成 `Quotient ≃ ↥(S.image (gtag K))` 的单条 `Equiv`。
 5. **`Fin n` 参数化仍未统一**（§131.7-3 同一遗留）：`Grid25Count`／`GridClassTagAgreement` 还是 `Fin 3`／`Fin 5` 逐点写法，本批没有动它们。
+
+## §133 轨道空间 = 三个退化轨 ⊔ 非零 ± 类（第 184 批）
+
+### 133.1 问题：§132 只给基数，「3 + k」的加号有没有类型意义
+
+§132 把「轨道数 = 标签数」做成了任意子集上的基数定理（`orbit_card_eq_tag_card`），§131 把 `V × V` 上的数字写成 `3 + #(非零伪模类数)`。但两处都停在**基数**：`3 + k` 里的加号是 `Nat` 加法，`Fin 3` 与「非零 `±` 类」在类型层面有没有一个直接的和分解（`⊕`）没做；§130.7-1「`gtag` 像的刻画」也一直只是判决级一句话（「像 = `Fin 3 × (K*/±)`」），从未写成 `Equiv`。
+
+本批要答：轨道空间是不是**同构于**「三个退化点 ⊔ 非零 `±` 类空间」？
+
+### 133.2 做法：按「第二坐标是否 `sq0`」二分，`quotToSum` 走 `Quotient.out`
+
+`gtag p = (ztag p, sqClass (p.1 * p.2))` 的第二坐标只记 `bc` 的 `±` 类。按它是否等于 `sq0` 二分，切法就出来了：
+
+- 第二坐标 = `sq0`（即 `bc = 0`）：`ztag` 只可能取 0／1／2，于是只有三个标签——`tag0 = (0,[0])`、**`tag1 = (1,[0])`**、`tag2 = (2,[0])`。中间那个是 `(b, 0)`、`b ≠ 0` 的标签：§130/§131 从未给它命名，一直隐在「非零类」里。
+- 第二坐标 ≠ `sq0`：`b ≠ 0 ∧ c ≠ 0`，标签就是 `(1, [bc])`，`[bc]` 跑遍非零 `±` 类。
+
+映射写成三件：
+
+```
+tagToSum   y = if h : y.2 = sq0 then inl y.1 else inr ⟨y.2, h⟩
+sumToQuot  (inl i) = mk (degenPoint i)          -- i = 0,1,2 ↦ (0,0),(1,0),(0,1)
+sumToQuot  (inr q) = mk (1, Quotient.out q.1)
+quotToSum  q = tagToSum (gtag q.out)            -- 取代表元，良定义靠 ms_iff_gtag
+```
+
+`quotToSum` 特意**不用 `Quotient.lift`**：同类 ⟹ 同 `gtag`（`ms_iff_gtag`），所以「取代表元再读标签」天然良定义；这样定义可以完全避开 `Quotient.lift` 在 tactic 里的透明性问题（见 133.6-1）。左逆 `sumToQuot (quotToSum q) = q` 因此只有一行：`quotToSum_eq_out` → 核心计算 `sumToQuot (tagToSum (gtag p)) = mk p` → `Quotient.out_eq`。
+
+右逆按分支算：`inl` 三支用 `gtag (0,0) = tag0`、`gtag (1,0) = tag1`、`gtag (0,1) = tag2`；`inr` 支用 `gtag (1, out q) = (1, q)`（`Quotient.out_eq`）。
+
+### 133.3 结果（19 定理 + 6 定义，257 行 / 9892 字符 / 0 sorry）
+
+1. `tag1 K`：第三个退化点 `(1,[0])`——`b` 轴非原点，§130/§131 漏记的那条。
+2. `gtag_one_zero`、`gtag_one_out`、`gtag_zero_one`：三条标签计算（第三条 `gtag (0,1) = tag2` 是 §131 有 `gtag_zero_zero`／`gtag_zero_of_ne` 却没单列的支）。
+3. `degenPoint`＋`degenPoint_zero/one/two`：`Fin 3 → K × K`，按 `(i : ℕ)` 判而非 `Fin.cases`（理由见 133.6-4）。
+4. `tagToSum`＋`tagToSum_inl/inr`：`dite` 定义与两支化简（用 `split`，不碰 deprecated 的 `dif_pos`／`dif_neg`）。
+5. `sumToQuot`＋`sumToQuot_inl/inr`（`rfl`）。
+6. `quotToSum`（`Quotient.out` 版）＋`quotToSum_eq_out`、`quotToSum_mk`（`Quotient.exact ∘ out_eq` + `ms_iff_gtag`）。
+7. `quotToSum_tag0/1/2`：三个退化标签折成 `inl 0/1/2`。
+8. ★★★★ `sumToQuot_tagToSum_gtag`：`sumToQuot (tagToSum (gtag p)) = mk p`，四支穷举（原点／`c` 轴／`b` 轴／双非零）。
+9. ★★★★ `orbit_space_equiv_three_plus`：`Quotient (ms K) ≃ Fin 3 ⊕ {q : Quotient (sqSetoid K) // q ≠ sq0 K}`，`left_inv` = `sumToQuot_quotToSum`、`right_inv` = `quotToSum_sumToQuot`。
+10. `orbit_space_verdict`：判决合取（量化到 `Type u`）。
+
+### 133.4 判决
+
+1. **「3 + k」不是算术巧合，是类型级直和。** `Quotient (ms K) ≃ Fin 3 ⊕ (K*/±)`；§131 的 `tagSet_card_three`（`#tagSet = 3 + #(bcClassSet \ {sq0})`）是这个同构取基数后的影子——`Fintype.card (Fin 3 ⊕ X) = 3 + Fintype.card X` 那一行算术。
+2. **退化轨恰好三条，第三条此前被漏记。** 全域上 `(0,0)`、`(1,0)`、`(0,1)` 三点的 `ztag` 分别 0／1／2，两两不同轨，且 `bc = 0` 的点只可能落在这三类里。§130/§131 只命名了 `tag0`、`tag2`，`(1,[0])` 没有名字——不补这个名字，`sumToQuot (inl 1)` 就没有对应点，同构也就写不出来。
+3. **完全不变量收束到一处。** 右端 `{q // q ≠ sq0}` 就是「`K*` 模 `±`」（§130 `sqRel`／`sqSetoid` 的商去掉零类）。于是「可计数的完全不变量」有了唯一形态：`Quotient (ms K) ≃ Fin 3 ⊕ (K*/±)`。
+4. **判据三连升档。** §130 命题-函数级（`gtag` 是全域完全不变量、`moveK_iff_gtag`）→ §131/§132 基数级（`#轨道 = #标签`，任意子集）→ §133 类型级分解（轨道空间同构于 `Fin 3 ⊔ 非零 ± 类`）。§132.7-1 的「`gtag` 像的刻画」在全域上至此关闭。
+5. **诚实边界（不得外推）。** 这里的「轨道」仍是等价关系的类，不是群作用的轨道——`K* × {±1}` 的作用没有形式化（§129.7-5／§130.7-2／§132.7-2 同一遗留）。「3」的来源仍是 §129 的 `ztag` 三值编码，本批**没有**把「为什么是 3」再往下推；把它当成新结果就是循环。
+
+### 133.5 机检
+
+单文件 `lake env lean src\MUFPFormalization\OrbitImageDecomposition.lean`：八轮编译收敛（根因两类，见 133.6），最终 0 输出、0 warning、0 sorry。库根追加第 317 条 import（**340 行 / 317 imports / LF / CR 0**，末行 `import MUFPFormalization.OrbitImageDecomposition`）。全库 `lake build MUFPFormalization`：**4033 jobs / 0 error / 10 warning**，10 条 warning 位置与 §132 基线逐条一致（`ICVerification` 82/86、`RAP4` 123/124、`RAP5a` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`PinchTopology` 389/492、`HallEmergence` 1170）——`dif_pos`／`dif_neg` 若留在终稿会新增两条 deprecation warning，已用 `split` 消掉。
+
+数值交叉（`s141_num.py`，实侧 `Fraction`、复侧 Gaussian 有理数；`moveK` 按定义穷举 `z` 候选，轨道用并查集，分量 = `tagToSum ∘ gtag`；断言三条：同轨分量恒定、异轨分量互异、轨道数 = 分量数）：
+
+| 侧 | 网格 `V` | 点数 | 轨道 | 分量 | 出现的退化分量 |
+| --- | --- | --- | --- | --- | --- |
+| `ℝ` | `{−1,0,1}` | 9 | 4 | 4 | `inl 0/1/2` |
+| `ℝ` | `{−2..2}` | 25 | 6 | 6 | `inl 0/1/2` |
+| `ℝ` | `{−1,0,1,2}` | 16 | 6 | 6 | `inl 0/1/2` |
+| `ℝ` | `{0,1}` | 4 | 4 | 4 | `inl 0/1/2` |
+| `ℝ` | `{−3,0,3}` | 9 | 4 | 4 | `inl 0/1/2` |
+| `ℝ` | `{1/2,1,2}`（无原点） | 9 | 5 | 5 | 无 |
+| `ℂ` | `{0,1,I}` | 9 | 5 | 5 | `inl 0/1/2` |
+| `ℂ` | `{0,±1,±I}` | 25 | 5 | 5 | `inl 0/1/2` |
+| `ℂ` | `{1,−1,I,−I}` | 16 | 2 | 2 | 无 |
+| `ℂ` | `{0,1,−1}` | 9 | 4 | 4 | `inl 0/1/2` |
+
+10 组 45 点全部通过。同时独立复现了三处历史判决：实 9 点 4 轨（§123）、复 9 点 5 轨（§124）、实 25 点 6 轨／复 25 点 5 轨（§128）——这次不是数轨道数，而是先验「轨道 ↔ 直和分量」双射再顺带读出轨道数。
+
+两个观察值得记下：①不含原点、也不含「`b ≠ 0 ∧ c = 0`」点的网格（`ℝ{1/2,1,2}`、`ℂ{1,−1,I,−I}`）**没有**任何退化分量，全是 `inr` 支——「3」完全来自 `V` 的形状，不是场本身；②`ℂ{1,−1,I,−I}` 只有 2 条轨道：`bc` 取 `1,−1,I,−I` 而 `±` 只把它们分成 `{±1}`、`{±I}` 两对。
+
+### 133.6 本次踩坑（可复用）
+
+1. **`Quotient.lift` 包装成 `def` 之后不可用项级 `Quotient.lift_mk`。** `Quotient.lift_mk` 存在（`#check` 通过），但 `exact Quotient.lift_mk f h p` 的目标是 `quotToSum K ⟦p⟧ = …`，而引理结论是 `Quotient.lift f h ⟦p⟧ = f p`；`def` 不是 `abbrev`，在 `exact`／`rw` 的 reducible 透明度下不展开，于是报「has type `Quotient.lift ?m.13 ?m.14 ⟦p⟧ = ?m.13 p` but is expected to have type `quotToSum K ⟦p⟧ = …`」。定式：要么 `simp only [quotToSum, Quotient.lift_mk]` 显式展开，要么不用 `lift`。
+2. **正解是绕开 `lift`：用 `Quotient.out` 定义商上的函数。** 良定义性由「同类 ⟹ 同标签」承担（本系列就是 `ms_iff_gtag`），代价是 `noncomputable`。副产品：左逆变成一行复合，比 lift 版更好证。
+3. **`rw [ms_iff_gtag]` 在 `Quotient.sound` 造出的 `a ≈ b` 目标上匹配不上。** 报错是「Did not find an occurrence of the pattern `(ms ?K) ?p ?q` in the target expression `(0, 1) ≈ (0, c)`」；`refine Quotient.sound (s := ms K) ?_` 也不修（目标仍显示成 `≈`）。定式：项级写 `refine Quotient.sound ((ms_iff_gtag K a b).mpr ?_)`，把点显式传进去。
+4. **`Fin.cases` 不能用来造退化点。** `Fin.cases` 只对 `0` 与 `Fin.succ` 归约，`1 : Fin 3` 是 `Fin.ofNat` 产物，`rw [degenPoint_one]` 与 `degenPoint K ⟨1, ⋯⟩` 语法不同，匹配失败（三次尝试都卡在这里）。定式：按 `(i : ℕ)` 判的 `if` 链，`simp [degenPoint]` 就能归约（`val` 是定义性可算的）。
+5. **`fin_cases` 之后 `i` 是 `⟨0, ⋯⟩`，不是 `(0 : Fin 3)`。** 两者只 semireducible 相等，`rw` 仍失败。定式：`by_cases (i : ℕ) = 0`／`= 1` 再 `Fin.ext`（本批 `quotToSum_sumToQuot` 的 `inl` 三支就是这样）。
+6. **`dif_pos`／`dif_neg` 在本 toolchain 已 deprecated**，显式引用会新增 `warning:` 行，直接破坏「10 条 warning 位置不变」口径。定式：`simp only [tagToSum]; split`（`split` 给两支，矛盾支用 `absurd` 消掉）。
+7. **同名概念的两种拼法要盯住**：`tag1 K` 与 `((1 : Fin 3), sq0 K)` 是同一个东西（`tag1` 是 `def`），`rw` 不会自动互换。用 `show ((1 : Fin 3), sq0 K) = tag1 K from rfl` 单向改写，或干脆先 `rw [gtag_one_zero]` 再 `rfl`。
+
+### 133.7 遗留
+
+1. **`MulAction`／轨道-稳定子仍未做**（§129.7-5／§130.7-2／§132.7-2 同一遗留）。本批把轨道空间的**形状**钉住了（`Fin 3 ⊔ (K*/±)`），作用的靶子因此明确了：`K* × {±1} ⟳ K × K`；但「轨道 = 群轨道」这一步没写。
+2. **一般 `S ⊆ K × K` 的类型级分解未做。** 本批只做全域 `K × K`；把 §132 的基数定理升级成同构的自然形态是 `Quotient (msSub K S) ≃ (S 中出现的退化点) ⊔ (S 中出现的非零 bc 类)`，需要处理「某个退化点／某个 `±` 类在 `S` 中缺席」——`⊕` 不能直接写，得用子类型。
+3. **`{q // q ≠ sq0}` 未进一步刻画成 `(K∖{0})/±` 的子类型同构**：需要 `sqSetoid` 在 `↥{x // x ≠ 0}` 上的限制与它等势，本批没有做。
+4. **`[DecidableEq K]` 仍是前提**（`sqSetoid` 的商、`if` 的判定、`Fintype` 都要）。§130 的纯代数组已剥到 `[Field K]`，本批的类型级同构仍在 `[DecidableEq K]` 层。
+5. **`quotToSum` 依赖 `Classical.choice`（经 `Quotient.out`），非可计算**。若要可计算实现，须回到 `Quotient.lift` 并处理 133.6-1 的透明性——路线已在踩坑记录里。
