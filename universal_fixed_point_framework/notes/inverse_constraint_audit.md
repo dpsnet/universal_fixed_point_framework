@@ -10968,3 +10968,120 @@ def moveK (b c b' c' : K) : Prop :=
 
 **交付**：功能提交含 `OrbitStabilizer.lean`（新模块）、`OrbitAction.lean`（实例升格 + doc 改写）、库根 +1 import；
 状态提交含本节与 `RESEARCH_STATE.md` 刷新。
+
+## §141 特征 2 分支：`±` 塌成相等、稳定子降为 `z = 1`（第 192 批）
+
+### 141.1 缺口与目标
+
+§140 判决 3 把「特征 2 是唯一退化点」写成了**数值结论**（GF(2)、GF(4)、GF(8)、GF(16) 上 `|orbit| = q−1`、`|stab| = 2`），
+而 Lean 侧 `stab_generic_eq_bot` 的前提恰是 `(−1 : K) ≠ 1`——即特征 2 分支**一条定理都没有**，
+`stab_generic_eq_bot` 在那里直接失效（`ε = −1 = 1` 与 `z = 1` 是两个不同群元素却同作用）。
+
+本批把这个分支补成定理族，四步：判据（`−1 = 1 ⟺ 2 = 0`）→ `±` 类退化（`K/± ≃ K`、`K*/± ≃ K*`）
+→ 稳定子（`z = 1`、基数 2）→ 轨道（`z ↦ (z b, c/z)` 的像、`ncard = |Kˣ|`）→ 计数（`3 + |Kˣ|`）。
+新模块 `CharTwoCollapse.lean`，命名空间 `MUFPF.CharTwoCollapse`，`variable {K : Type u} [Field K]`。
+
+### 141.2 判据与 `±` 退化
+
+- `neg_one_eq_one_iff_two_eq_zero : ((-1 : K) = 1) ↔ ((2 : K) = 0)`：`2 = 1+1` 后交 `neg_eq_iff_add_eq_zero`。
+- `sqRel_eq_eq`（`h : (−1) = 1`）：`sqRel a b ↔ a = b`。第二支链式
+  `a = −b = (−1)·b = 1·b = b`（`neg_one_mul` → `rw [h]` → `one_mul`）。
+- `sqClass_eq_iff_eq`：把 `sqClass_eq_iff` 与上一条接起来。
+- ★★★ `sqQuotEquivSelf : Quotient (sqSetoid K) ≃ K`：`toFun := Quotient.lift id (…(sqRel_eq_eq h).mp…)`、
+  `invFun := sqClass K`；`left_inv` 走 `Quotient.inductionOn` 后 `rfl`，`right_inv` 亦 `rfl`。
+- `neRel_eq_eq`（子类型版，收口用 `Subtype.ext`）、★★★★ `neQuotEquivNeZero : Quotient (neSetoid K) ≃ K*`、
+  `neZeroEquivUnits : K* ≃ Kˣ`（`Units.mk0` / `Units.ne_zero`，两侧 `Subtype.ext rfl` / `Units.ext rfl`）。
+
+判决：`−1 = 1` 时「`±` 不可区分」不是修辞——`sqRel` 与 `neRel` 作为关系**退化为相等**，
+于是商类型按等价关系塌回原类型，且两个等价（`K/± ≃ K`、`K*/± ≃ K*`）都是显式可逆映射，不是只给基数的存在式。
+
+### 141.3 计数：`Nat.card` 口径与有限域口径
+
+`Nat.card` 口径（**无条件**，`Nat.card_congr`，对无限域两侧同为 0）：
+
+- `sqQuot_card_nat : Nat.card (Quotient (sqSetoid K)) = Nat.card K`；
+- `neQuot_card_nat : Nat.card (Quotient (neSetoid K)) = Nat.card Kˣ`（`Nat.card_congr` 两次复合）。
+
+有限域口径（`Nat.card_eq_fintype_card` 转写，商侧仍留在 `Nat.card`、只把 `Kˣ` 换成 `Fintype.card`）：
+
+- `sqQuot_card_char_two [Fintype K] : Nat.card (Quotient (sqSetoid K)) = Fintype.card K`；
+- `neQuot_card_char_two [DecidableEq K] [Fintype K] : Nat.card (Quotient (neSetoid K)) = Fintype.card Kˣ`；
+- ★★★★ `orbit_card_char_two [DecidableEq K] [Fintype K] : Nat.card (Quotient (ms K)) = 3 + Fintype.card Kˣ`
+  ——走 §134 的 `orbit_space_equiv_three_plus_ne : Quotient (ms K) ≃ Fin 3 ⊕ Quotient (neSetoid K)`，
+  再 `Nat.card_sum`、`Nat.card_fin`，最后接 `neQuot_card_nat`。
+
+判决：`3 + k` 在特征 2 取 `k = |K*| = q − 1`，在奇特征取 `k = |K*|/2 = (q−1)/2`——
+**两种情形是同一个 `3 + #(K*/±)` 的两个特化**，不是一个公式加一个例外。这是 §140 判决 3 的定理化形式。
+
+### 141.4 稳定子与轨道：`z = 1`、基数 2、轨道 `|Kˣ|`
+
+- ★★★★ `stab_generic_iff_char_two : g ∈ stab ⟺ g.1 = 1`。正向用 §140 `stab_generic_iff` 拆出 `z = 1 ∧ ((ε:ℤ):K) = 1` 取前者；
+  反向 `refine ⟨h1, ?_⟩` 后对 `Int.units_eq_one_or g.2` 分类：`ε = 1` 走 `cast_one`，`ε = −1` 走 `cast_neg_one` 再用 `h`。
+- `stabEquivUnitsInt : stab ≃ ℤˣ`：`toFun g := (g.1).2`；`invFun e := ⟨(1, e), (stab_generic_iff_char_two …).mpr rfl⟩`；
+  `left_inv` 用 `Subtype.ext (Prod.ext ?_ rfl)`，缺的第一分量由成员资格反解（`.symm`）。
+- ★★★★ `stab_generic_card_char_two : Nat.card stab = 2`：`Nat.card_congr` + `Nat.card ℤˣ = 2`
+  （`Nat.card_eq_fintype_card` + `Fintype.card_units_int`）。**不用**双向 `Nat.card_le_card_of_injective`（一般域下 `Kˣ` 可无限）。
+- ★★★★ `orbit_generic_eq_image_char_two : orbit p = (fun z : Kˣ => ((z:K)*b, c/(z:K))) '' univ`。
+  正向从 `∃ g, g • p = q` 出发，先把 `ε` 用 `he : ((g.2:ℤ):K) = 1` 消掉（`rw [act_fst, he, one_mul]`），第二分量 `act_snd` 直接收；
+  反向取 `(z, 1)`，同样 `act_fst` + `cast_one` + `one_mul`。
+- ★★★★ `orbit_generic_card_char_two : (orbit p).ncard = Nat.card Kˣ`：像集 + `Set.ncard_image_of_injective` + `Set.ncard_univ`；
+  单射由 `c/z = c/z'` 出发，两边乘 `z`（`div_mul_cancel₀`）、再 `mul_left_cancel₀`（前提 `c/z ≠ 0` 由 `div_ne_zero`）。
+
+判决：特征 2 的双非零分支**从「无定理」变为「三量齐备」**——稳定子集合（`z = 1`）、稳定子基数（2）、轨道形状与大小（`|Kˣ|`）。
+与 §140 的奇特征三分律并排，四种点型 × 两种特征共 8 格全部有机检结论。
+
+### 141.5 判决
+
+`char_two_collapse_verdict`（六合取）：`±` 类相等即相等、`#(K/±) = |K|`、`#(K*/±) = |Kˣ|`、`#轨道 = 3 + |Kˣ|`、
+`|stab(双非零)| = 2`、`|orbit(双非零)| = |Kˣ|`。
+
+### 141.6 口径与踩坑
+
+1. **商类型的 `Fintype` 实例冲突**（本批主障碍）：`Fintype.card (Quotient s)` 在目标式与引理里各自合成实例项，
+   `rw` 只做语法匹配，于是出现「式子在眼前但 pattern 找不到」。处置：商侧一律走 `Nat.card`（Type 级、无实例依赖），
+   只在 `Kˣ` 上用 `Nat.card_eq_fintype_card`。§138 在同一处也用过 `local instance` 规避（scalar 轴分解），本批选择不建实例。
+2. **`Nat.card_sum` 要两侧 `Finite`**：所以轨道闭式只能 `[Fintype K]` 陈述。第一版写成无条件 `Nat.card` 版，
+   随即被 `unsolved goals ⊢ Finite (Quotient (neSetoid K))` 拒绝——顺带发现该式在无限域上是**假命题**
+   （左侧 `Nat.card` 为 0、右侧 `3 + 0 = 3`），这是本批唯一一次「错陈述被工具截住」的记录。
+3. `Fintype Kˣ`、`Subtype.fintype (· ≠ 0)` 都要 `[DecidableEq K]`：`neQuot_card_char_two` 的 `DecidableEq` 前提不是装饰。
+4. `import` 前缀必须 `MUFPFormalization.`；写成 `MUFPF.` 立即 `unknown module prefix 'MUFPF'`（§80 已记一次，本批复发）。
+5. `act_fst` / `act_snd` 住在 `MUFPF.OrbitStabilizer`，不在 `MUFPF.OrbitAction`；§141 的 `open` 起初漏了这一行。
+
+### 141.7 诚实边界、机检、数值、交付
+
+**诚实边界**
+
+1. 只补双非零分支：原点（`stab = ⊤`、`orbit = {(0,0)}`）与单零点（`stab ≤ 2`、`orbit = |Kˣ|`）的 §140 定理无条件成立，
+   特征 2 下不需要也不应该重证。
+2. 判据以 `−1 = 1` 形式给，**未**引入 `CharP K 2` 类型类；两条写法等价（`neg_one_eq_one_iff_two_eq_zero`）。
+3. 计数全部落在有限域（或 `Nat.card` 口径）；非平凡内容只在有限域，无限域上两侧同为 0。
+4. 「特征 2 是唯一退化点」的作用域是 **`ℤˣ` 二字群作用在 `K × K` 上这一族**；不含 4 维载体，也不含更高阶群作用。
+5. 未证「一般域上 `k = #(K*/±)`」这一句的完整版——`orbit_card_char_two` 是 char-2 特化；
+   奇特征侧的 `3 + |K*|/2` 仍由 §138 `fullOrbitCardClosed` + §134 的等价串给出，两批之间未做统一陈述。
+
+**机检**：`CharTwoCollapse.lean` 262 行 / 10519 字节 / 9089 字符 / LF 262 / CR 0 / 无 BOM / 18 条声明 / 0 `sorry`；
+单文件 `lake env lean` 0 输出；单模块 `lake build MUFPFormalization.CharTwoCollapse` → `✔ [3189/3189] (20s)`；
+全库 `build193lib.log`：**4041 jobs / 0 error / 10 warning**（与 §140 逐条同址，无新增）。库根 348 行 / 325 imports
+（末行 `import MUFPFormalization.CharTwoCollapse`）；`src/MUFPFormalization` 递归 527 个 `.lean` = 库内模块 527（顶层 518 + `SpectralBundle/` 9），
+含库根计 528；`git ls-files` 提交前 526、提交后 527（新模块入库）。
+
+**数值**：`s149_num.py` **153 组全 PASS**。七个域 GF(2)、GF(4)、GF(3)、GF(5)、GF(7)、GF(11)、GF(13) 上逐域核对七项：
+判据（`−1 = 1 ⟺ 2 = 0`）、`±` 类数（`q` 或 `(q+1)/2`）、`K*/±` 类数（`q−1` 或 `(q−1)/2`）、
+轨道数（`3 + #(K*/±)`）、四型（零 / 第一轴 / 第二轴 / 双非零）的轨道大小与稳定子大小、`|orbit|·|stab| = |G|`、
+`moveK`（按 Lean 定义逐点枚举 `∃ z ≠ 0`）与作用轨道关系逐点一致、轨道大小谱。读数：
+
+| 域 | q | 特征 2 | #轨道 | #(K/±) | #(K*/±) |
+|---|---|---|---|---|---|
+| GF(2) | 2 | 是 | 4 | 2 | 1 |
+| GF(4) | 4 | 是 | 6 | 4 | 3 |
+| GF(3) | 3 | 否 | 4 | 2 | 1 |
+| GF(5) | 5 | 否 | 5 | 3 | 2 |
+| GF(7) | 7 | 否 | 6 | 4 | 3 |
+| GF(11) | 11 | 否 | 8 | 6 | 5 |
+| GF(13) | 13 | 否 | 9 | 7 | 6 |
+
+与 §139／§134 历史登记的轨道数 `4/4/5/6/8/9`（GF(2/3/5/7/11/13)）逐位一致；GF(4) 给出第 6 组 char-2 见证（轨道 6）。
+四型稳定子：零 `|G| = 2(q−1)`；两轴恒 `2`；双非零 `1`（奇特征）／`2`（特征 2）。轨道大小：零 `1`；两轴 `q−1`；
+双非零 `2(q−1)`（奇特征）／`q−1`（特征 2）。GF(5) 全空间 `1+4+4+8+8 = 25` 复核 §140 记录。
+
+**交付**：功能提交含 `CharTwoCollapse.lean`（新模块）与库根 +1 import；状态提交含本节与 `RESEARCH_STATE.md` 十处刷新。
