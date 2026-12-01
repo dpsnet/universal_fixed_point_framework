@@ -10611,3 +10611,154 @@ Lean（toolchain `leanprover/lean4:v4.34.0-rc2`）：
 3. **`±` 类侧仍经 `Quotient.out` 的经典选择**：`nzPre`／`degPre` 都 `noncomputable`，不能算出「第几个点」。若要可计算版本，需给 `degSet`／`nzClassSet` 排序或用 `Finset.max'` 之类，代价是额外的 `LinearOrder` 假设。当前判：不值得，类型级同构已够用。
 4. **`[DecidableEq K]` 前提未去**：来自 `Finset` 全套操作。若要脱掉，需换成 `Fintype` + 不可判定集合论框架，工作量大于收益。
 5. **`degSet`／`nzClassSet` 的「逐轨读出」未做表**：本批只证同构与基数式，未把 §128 的 6 轨／5 轨逐条写成「第 i 轨 ↔ 第 j 个可读对象」的对应表。数值侧已对上（A6 列），Lean 侧留待需要时再补。
+
+## §138 标量轴分解与全空间闭式：K/± ≃ Option (K*/±)、#轨道 = 3 + #(K*/±)（第 189 批）
+
+### 138.1 问题
+
+§137 把轨道空间读成「命中退化点 ⊔ 命中非零 `±` 类」，§136 又把「两片取满」做成充要式（`orbit_card_eq_full_iff`）。剩下两处开口一直挂着：
+
+1. **全空间闭式**（§136.7-2／§137.7-1）：`#(Quotient (ms K)) = 3 + #(K*/±)`。此前只有 GF(p) 的数值影子（§134 的九组表、§137 数值 A5 列），从未写成定理；
+2. **标量轴自身的形状**：`bc` 的 `±` 类集合里，「零类」与「非零 `±` 类」是什么关系？§131 的 `tagSet_card_three = 3 + #(bcClassSet \ {sq0})` 与 §133 的 `Fin 3 ⊕ {q : Quotient (sqSetoid K) // q ≠ sq0}` 都默认 `sq0` 只是 `K/±` 里的一个点、其余点与 `K*/±` 一一对应，但这一步从未写成同构。§134 虽把右端第二项换成了真正的 `K*/±`（`orbit_space_equiv_three_plus_ne`），却没有回答「`K/±` 减去 `sq0` 之后是什么」。
+
+本批把两处一起收掉。核心是一句分解：
+
+  `Quotient (sqSetoid K) ≃ Option (Quotient (neSetoid K))`
+
+零类 ↦ `none`，非零类 ↦ `some`。这条 Option 分解是 §128／§131／§134 三条计数式的共同桥——「`#(K/±)` = `#(K*/±)` + 1」——此前一直被当作显然。
+
+### 138.2 做法
+
+模块 `ScalarAxisSplit.lean`，`namespace MUFPF.ScalarAxisSplit`，`import MUFPFormalization.ReadableOrbitSplit` + `Mathlib.Tactic` + `Mathlib.Data.Fintype.Option`，六条 `set_option`（`linter.unusedSimpArgs`／`unusedTactic`／`unreachableTactic`／`unusedSectionVars`／`unusedVariables`／`style.haveILetI` 全关），`universe u`，`open` 五个既有 namespace（`FieldOrbitComplete`／`GridTagCount`／`NonzeroParamSpace`／`OrbitImageDecomposition`／`SubsetOrbitFull`）。
+
+**（1）三个 `local` 的 `Fintype` 实例**（`noncomputable`，只在本模块生效，不污染全库）：
+
+- `instFintypeSqQuot`：`@Quotient.fintype K inferInstance (sqSetoid K) (Classical.decRel _)`；
+- `instFintypeNeQuot`：载体换成 `{x : K // x ≠ 0}`，故需 `[DecidableEq K]`（`Fintype.subtype` 要 `DecidablePred`）；
+- `instFintypeMsQuot`：载体 `K × K`。
+
+`Quotient.fintype` 的显式参数序是 `α → [Fintype α] → (s : Setoid α) → [DecidableRel s.r]`，第一个位置是载体、第二个是 `Fintype` 实例，`s` 在第三位——这是本批第一处必须实测的地方。
+
+**（2）`sqToOption`**：`Quotient.liftOn q (fun x => if h : x = 0 then none else some (neClass K ⟨x, h⟩))`。良定义性靠 `sqRel` 的二分：
+
+- `a = b`：`rw [h]`，两边同一项；
+- `a = -b`：先化成 `b = -a`，再按 `a = 0` 分两支。零支两个 `dite` 都塌成 `none`；非零支 `congr 1` 后用 `neClass_eq_iff.mpr (Or.inr …)`，其中 `a = -(-a)` 由 `simp` 给出。
+
+**（3）`optionToSq`**：`o.elim (sq0 K) (Quotient.map (fun x : {x // x ≠ 0} => (x : K)) (fun _ _ h => h))`。这里 `neRel` 与 `sqRel` 的载体陈述**是同一句话**（`↑a = ↑b ∨ ↑a = -↑b`），所以 `Quotient.map` 的相容性证明就是 `fun _ _ h => h`——不需要任何 switch，也不需要 `±` 的符号翻转。
+
+**（4）两条互逆**：`optionToSq_sqToOption`（`Quotient.ind` + `by_cases x = 0`）与 `sqToOption_optionToSq`（`Option` 分情况 + `Quotient.ind`）。四条底层引理全部是 `rfl` 或 `simp` 级：`sqToOption_zero`／`sqToOption_nonzero`／`optionToSq_none`／`optionToSq_mk`／`optionToSq_class`（后两条是同一条恒等式的两种语法形状，见 138.6-3）。
+
+**（5）主定理与基数**：`sqOptionEquiv`（`toFun`/`invFun`/`left_inv`/`right_inv` 四项直给）；`sqQuot_card`（`Fintype.card_congr (sqOptionEquiv K)` + `Fintype.card_option`）；`fullOrbitCardClosed`（`Fintype.card_congr (orbit_space_equiv_three_plus_ne K)` + `card_sum` + `card_fin`，**不能带 `card_coe`**：`rw` 链走完后目标已是 `3 + card = 3 + card`）；`fullOrbitCard_ge_four`（`neClassNonempty` + `card_pos_iff` + `omega`）。
+
+### 138.3 结果表
+
+| # | 声明 | 级别 | 内容 |
+|---|---|---|---|
+| 1 | `instFintypeSqQuot` | — | `Fintype (Quotient (sqSetoid K))`（`local`） |
+| 2 | `instFintypeNeQuot` | — | `Fintype (Quotient (neSetoid K))`（`local`，需 `[DecidableEq K]`） |
+| 3 | `instFintypeMsQuot` | — | `Fintype (Quotient (ms K))`（`local`） |
+| 4 | `sqToOption` | — | `K/± → Option (K*/±)`，零类 ↦ `none` |
+| 5 | `optionToSq` | — | `Option (K*/±) → K/±`，`none` ↦ 零类 |
+| 6 | `sqToOption_zero` | ★ | `sqToOption ⟦0⟧ = none` |
+| 7 | `sqToOption_nonzero` | ★ | `sqToOption ⟦x⟧ = some (neClass ⟨x, hx⟩)`（`hx : x ≠ 0`） |
+| 8 | `optionToSq_none` | ★ | `optionToSq none = ⟦0⟧` |
+| 9 | `optionToSq_mk` | ★ | `optionToSq (some ⟦a⟧) = ⟦↑a⟧`（`mk` 形） |
+| 10 | `optionToSq_class` | ★ | `optionToSq (some (neClass a)) = ⟦↑a⟧`（`neClass` 形） |
+| 11 | `optionToSq_sqToOption` | ★★ | 左逆 `optionToSq ∘ sqToOption = id` |
+| 12 | `sqToOption_optionToSq` | ★★ | 右逆 `sqToOption ∘ optionToSq = id` |
+| 13 | `sqOptionEquiv` | ★★★★ | `Quotient (sqSetoid K) ≃ Option (Quotient (neSetoid K))` |
+| 14 | `sqQuot_card` | ★★★ | `#(K/±) = #(K*/±) + 1` |
+| 15 | `fullOrbitCardClosed` | ★★★★ | `#(Quotient (ms K)) = 3 + #(K*/±)`（任意有限域） |
+| 16 | `fullOrbitCard_ge_four` | ★★★ | `4 ≤ #轨道` |
+| 17 | `scalar_axis_split_verdict` | — | 三合取判决（同构存在 ∧ 标量轴基数 ∧ 轨道下界） |
+
+模块规模：**209 行 / 8525 字符**（LF，CR 0），`theorem` 11 条 + `noncomputable def` 3 条 + `noncomputable local instance` 3 条 = **17 个声明**，**0 sorry**。
+
+### 138.4 判决
+
+1. **全空间闭式从「数值影子」升为定理。** `#轨道 = 3 + #(K*/±)` 对任意有限域成立；§134 的 GF(p) 九组表（`p = 2,3,5,7,11,13,17,19,23` → `4,4,5,6,8,9,11,12,14`）只是它的实例，而非独立证据。结合 `neClassNonempty`，`1 ≠ 0 ⟹ K*/± ≠ ∅ ⟹ #轨道 ≥ 4`；GF(2)、GF(3) 达界（两者 `k = 1`）。
+
+2. **标量轴分解给出 `k` 的干净定义。** 「3 + k」里的 `k` 是 `#(K*/±)`，不是 `#(K/±)`；差的那一个点正是 `sq0`。Option 分解把「差一个点」变成**结构**：`none` 是零类，`some` 是非零类，`±` 商的两层（含零／去零）通过 `Option` 的两个构造子显式分层，不再是记账式的「减一」。
+
+3. **两条 `±` 商的关系至此清楚。** `sqSetoid` 是含零的 `±` 商，`neSetoid` 是去零的 `±` 商，`sqQuot_card` 说前者的点数 = 后者的点数 + 1。§131 的 `tagSet_card_three`（`3 + #(bcClassSet \ {sq0})`）与 §133 的直和（`Fin 3 ⊕ {q // q ≠ sq0}`）都只是这条分解的换写法：前者数「去掉一个点后的类数」，后者把「去掉的那点」显式放到左端，本批把它放到 `Option` 的 `none`。
+
+4. **「3 + k」的四级升档至此走完**：命题级（§132 `orbit_card_eq_tag_card`）→ 类型级直和（§133 `orbit_space_equiv_three_plus`）→ 可读类型级（§137 `orbitReadableSplit`）→ **闭式基数定理**（本批 `fullOrbitCardClosed`）。§136.7-2 与 §137.7-1 两处挂账同时清空。附带收益：`k` 从「商去零的平方类」变成「`K*/±` 本身」（§134 已做）+「其点数为 `#(K/±) − 1`」（本批 `sqQuot_card`），两条合起来使 `k` 成为**可计数**的量。
+
+5. **诚实边界（不掩盖）**：`#(K*/±)` 本身没有闭式（域依赖：GF(p) 奇 `p` 为 `(p−1)/2`、`p = 2` 为 `1`），本批只作自由参数保留，不假设任何算术结构；`MulAction`／轨道-稳定子仍未形式化；三个 `Fintype` 实例都是 `local`（不污染全库）；`[DecidableEq K]` 因 `Fintype.subtype` 的需求而扩散到 `sqQuot_card` 与判决合取第二项（§137 时 `sqQuot_card` 还不带它）。
+
+### 138.5 机检
+
+**单文件**：`lake env lean src\MUFPFormalization\ScalarAxisSplit.lean` → 0 输出 / 0 warning / 0 sorry。
+
+**单模块**：`lake build MUFPFormalization.ScalarAxisSplit` → `✔ [3186/3186] Built MUFPFormalization.ScalarAxisSplit (24s)` / `Build completed successfully (3186 jobs)`。
+
+**全库**：`lake build MUFPFormalization` → **`Build completed successfully (4038 jobs)`**，`^error:` 0 条，`^warning:` **10** 条。Δ(§137 → §138) = **+1 job**。10 条警告位置与 §137 基线逐条一致：
+
+`ICVerification` 82:8 / 86:10、`SignatureFiber` 342:48、`RAP4_silence_strictification` 123:2 / 124:2、`RAP5a_explicit_adjunction` 413:2、`SpectralBundle/Core` 69:2、`SpectralBundle/PinchTopology` 389:4 / 492:2、`HallEmergence` 1170:2 —— 全部是既有的 `Try this:`／`<;>` 风格提示，与 §138 无关；本模块零警告。
+
+**库根**：`src\MUFPFormalization.lean` → **345 行 / 322 imports / LF / CR 0**，末行 `import MUFPFormalization.ScalarAxisSplit`。
+
+**规模**：`src` 递归 **525** 个 `.lean`（1 库根 + 515 顶层 + 9 `SpectralBundle/`），库内模块 **524**（含库根 525）。
+
+**数值对照**（`s146_num.py`，**80 组全 PASS**）。九类断言：
+
+- **A1** `#(K/±) = #(K*/±) + 1`（GF(2,3,5,7,11,13,17,19,23) 共 9 组）；
+- **A2** 闭式 `#(K/±) = (p+1)/2`（奇 `p`）、`= 2`（`p = 2`）（9 组）；
+- **A3** 全空间 `#轨道 = 3 + #(K*/±)` 且 `degSet = {0,1,2}`（9 组）；
+- **A3′** 与 §134 已发表轨道数逐一对齐（9 组）；
+- **A4/A4′/A4″** Option 映射的单射性、满射性、左右互逆（`p = 2,3,5,7,11`，15 组）；
+- **A5** `sqToOption` 在 `x ↦ −x` 下不变、且类相等 ⟺ `±`（`p = 3,5,7`，3 组）；
+- **A6/A6′** 子集口径：`#轨道 = #degSet + #nzClassSet` 且 `≤ 3 + k`；「取满」⟺ `degSet` 满 ∧ `nzClassSet` 满（GF(5) 七个子集，14 组）；
+- **A7/A7′** ℝ 六网格 + ℂ 三网格的轨道数与 §123／§124／§128／§137 已发表值对齐（9 组）；
+- **A8** 有限集上的 `#(V/±) = #((V\{0})/±) + 1`（ℝ `{−2..2}`、ℂ `{0,1,i}`，2 组）；
+- **A9** 轨道数下界 `min = 4`，在 `p = 2, 3` 处取到（1 组）。
+
+关键数值：
+
+| 域 | 检验点 | 结果 |
+|---|---|---|
+| GF(2) | `#(K/±)=2`、`#(K*/±)=1`、`#轨道=4` | A1/A3/A3′ |
+| GF(3) | `2 / 1 / 4` | ✓ |
+| GF(5) | `3 / 2 / 5` | ✓ |
+| GF(7) | `4 / 3 / 6` | ✓ |
+| GF(11) | `6 / 5 / 8` | ✓ |
+| GF(13) | `7 / 6 / 9` | ✓ |
+| GF(17) | `9 / 8 / 11` | ✓ |
+| GF(19) | `10 / 9 / 12` | ✓ |
+| GF(23) | `12 / 11 / 14` | ✓ |
+| ℝ `{−2..2}²` | 25 点 6 轨 | A7 ✓ |
+| ℝ `{−1,0,1}²` | 9 点 4 轨 | A7 ✓ |
+| ℝ `{0..4}²` | 25 点 12 轨 | A7 ✓ |
+| ℂ `{0,±1,±i}²` | 25 点 5 轨 | A7′ ✓ |
+| ℂ `{0,1,i}²` | 9 点 5 轨 | A7′ ✓ |
+
+两点值得记：
+
+- **闭式在最小域上压到 4**：GF(2) 的 `k = 1`（`K* = {1}`，`±` 只有一类），于是 `3 + 1 = 4`。这说明「3」不是恒加项的下限来源——下限 `4` 由「三退化点 + 至少一个非零 `±` 类」共同给出。
+- **Option 分解在无限域的有限截断上同样成立**（A8）：`ℝ {−2..2}` 的 `±` 类 3 个、去零 2 个；`ℂ {0,1,i}` 的 `±` 类 3 个、去零 2 个。`sqOptionEquiv` 是纯代数同构，不依赖有限性，有限性只用于基数。
+
+### 138.6 踩坑
+
+1. **`Fintype {x // x ≠ 0}` 合成失败**：`instFintypeNeQuot` 首版只带 `[Field K] [Fintype K]`，报 `failed to synthesize Fintype { x // x ≠ 0 }`。根因是 `Fintype.subtype` 需要 `DecidablePred (· ≠ 0)`，即需要 `[DecidableEq K]`。修法是给该实例补 `[DecidableEq K]`；**连带** `sqQuot_card` 与 `scalar_axis_split_verdict` 第二合取项也得补，否则调用点（`sqOptionEquiv K`／`instFintypeNeQuot`）处的实例合成同样失败。教训：`local instance` 的前提变化会沿调用链向上扩散，改一处要顺着使用点全查。
+
+2. **依赖 `if`（`dite`）不能用 `simp only [h]` 收口**：`if h : x = 0 then none else some (neClass K ⟨x, h⟩)` 的 else 支**提到了 `h`**，所以这是 `dite` 而非 `ite`。首版在良定义性的两支都写 `simp only [ha, hna]`，报 `unsolved goals`，残留目标形如 `(if h : True then none else …) = (if h : -0 = 0 then none else …)`——`simp` 只把条件化成 `True`／`False`，消不掉 dite 的分支结构。
+
+   正解是 `dite_eq_left`／`dite_eq_right`。**注意**：本 toolchain 里 `dif_pos`／`dif_neg` 仍然存在但**已弃用**，`#check` 直接报 `'dif_pos' has been deprecated: Use 'dite_eq_left' instead`；而弃用提示里提到的 `dif_eq_left`／`dif_eq_right` **不存在**（`unknown identifier`）。可用的是 `dite_eq_left`（`hc : c → dite c t e = t hc`）与 `dite_eq_right`（`hnc : ¬c → dite c t e = e hnc`），签名见下：
+
+     `@dite_eq_left : ∀ {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t : c → α} {e : ¬c → α}, dite c t e = t hc`
+
+   于是零支 `rw [dite_eq_left ha, dite_eq_left hna]`（两边塌成 `none`），非零支 `rw [dite_eq_right ha, dite_eq_right hna]`（两边露出 `some`，再 `congr 1`）。这比 `split` 干净：`split` 对两个 `dite` 要分四支，还会引入无用的矛盾假设。
+
+3. **`neClass` 是 `def`，`rw` 按语法形状匹配**：`optionToSq_class` 首版写成 `optionToSq K (some (neClass K a)) = …`，但在 `sqToOption_optionToSq` 的 `some` 支里目标显示为 `sqToOption K (optionToSq K (some ⟦a⟧)) = some ⟦a⟧`（`⟦a⟧` 即 `Quotient.mk` 形），`rw` 报 "Did not find an occurrence of the pattern `optionToSq K (some (neClass K a))`"。反过来，`optionToSq_sqToOption` 里经过 `sqToOption_nonzero` 之后目标含的却是 `neClass K ⟨x, hx⟩`（`neClass` 形），用 `mk` 形引理同样匹配不上。**修法**：同一条恒等式按两种语法形状各陈述一次（`optionToSq_mk` 与 `optionToSq_class`），两条证明都是 `rfl`，两个使用点各取所需。这条与 §137.6-1 是同一族问题：`def` 与 `Quotient.mk` 在 `rw` 眼里不是同一模式。
+
+4. **子类型 eta 就是 `rfl`**：`sqToOption_optionToSq` 最后残留 `some (neClass K ⟨↑a, ⋯⟩) = some ⟦a⟧`（`a : {x // x ≠ 0}`）。`⟨↑a, a.2⟩` 与 `a` 定义相等（单字段结构 eta），故补一行 `rfl` 即通，不需要 `Subtype.ext` 或 `congrArg`。
+
+### 138.7 遗留
+
+1. **`#(K*/±)` 无闭式**：域依赖（GF(p) 奇 `p` 为 `(p−1)/2`、`p = 2` 为 `1`；一般域无统一公式）。本批把它作为自由参数保留，不引入任何算术结构假设。若要给类域／局部域的特化闭式，需另起模块并引入额外代数结构，属于新方向而非本主线的收尾。
+2. **`MulAction`／轨道-稳定子未形式化**（§132.7-b 起挂账）：§137 与本批的两个 `Equiv` 都是**集合层面**的分裂，不是群作用的轨道分解。要做群作用，须先把 `K* × {±1}` 的作用写成 `MulAction` 再作 `orbitRel`，并与现有 `msSub` 商另证一致。当前无路线。
+3. **`degSet`／`nzClassSet` 的逐轨读出表**（§137.7-5）仍未做：数值侧已对上（A6／A7 列），Lean 侧未写「第 i 轨 ↔ 第 j 个可读对象」的对应表。
+4. **`[DecidableEq K]` 前提因 `Fintype.subtype` 扩散**（本批新增到 `sqQuot_card`）。彻底脱掉的做法是给 `Quotient (neSetoid K)` 一个不经 `Fintype.subtype` 的 `Fintype` 实例（例如 `Fintype.ofSurjective` 配 `K → K*/±` 的满射）——但该满射自身要判零，仍需 `DecidableEq`；真正的脱法要绕开可判定性，代价大于收益。当前判：不值得。
+5. **长期挂账未动**（与 §137 同）：`nzPre`／`degPre` 经 `Classical.choose`，`noncomputable`；`Fin n` 参数化未统一（`Grid25Count`／`GridClassTagAgreement` 仍是 `Fin 3`／`Fin 5` 逐点写法）；`gtag → tagR/tagC` 的加粗映射未写成定理；类大小纤维基数定理（实 `1,4,4,4,4,8`、复 `1,4,4,8,8`）未做；完全不变量**分类**未做；`d` 的内生推导未做；一般 `m+n` 分块 `det` 未推；`RESEARCH_STATE.md` 中 D41 起的 sorry/olean 审计快照仍是旧口径（`MODULES=354` 等），与现 524 模块 / 322 imports 不一致。
+
+6. **下一批候选**（按性价比排序，未拍板）：(a) `orbit_space_equiv_three_plus_ne` 与 `sqOptionEquiv` 相乘，把 §133 的直和右端整体换成 `Fin 3 ⊕ Option (K*/±)`，使「3 + k + 1 = 4 + k」这类关系可直接读出；(b) 类大小纤维表（实 `1,4,4,4,4,8`／复 `1,4,4,8,8`），把「轨道大小」纳入完全不变量；(c) `Fin n` 参数化统一，为 `Grid25Count` 一族做泛化。三者互不依赖，可依次处理。
