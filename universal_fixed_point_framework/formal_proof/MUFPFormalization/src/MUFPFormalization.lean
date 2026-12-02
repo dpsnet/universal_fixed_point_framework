@@ -369,3 +369,4 @@ import MUFPFormalization.SingleOrbitClass
 import MUFPFormalization.OrbitFiberCard
 import MUFPFormalization.FullInvariant
 import MUFPFormalization.FullInvariantFiber
+import MUFPFormalization.FullInvariantImage

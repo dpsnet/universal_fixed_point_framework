@@ -13261,3 +13261,164 @@ GF(2) 里 `(−1 : K) = 1`，若强行套奇特征公式会得到 `2` 而非 `1`
 8. `smul_fst` 作用在 `(g.1, 1) • p` 上会留下 `↑(g.1, 1).1`／`↑↑(g.1, 1).2` 这类**未投影**的子项，
    `rw [Int.cast_one]` 报 `Did not find an occurrence of the pattern ↑1`；须经 `smul_prod_eq`
    把作用先写成坐标序对，再逐分量 `rw`。
+
+## §165 完全不变量的像与「3 + k」的分支合一（第 216 批）
+
+§164 收尾时留了六条边界（§164.8），其中三条本批直接可做：`2|Kˣ|`／`|Kˣ|` 改写成纯 `|K|`、
+奇特征与特征 2 合成单条 `if`、`fullInv` 的像刻画（§163.8-1 原样挂着）。本批按这三条推进，
+开工前的第一件事却是**审计上一批有没有重复命题**——结论是有的，见 165.1。
+
+产出：新模块 `FullInvariantImage.lean`，209 行 / 9372 字节 / 8081 字符 / 13 定理 +
+1 `noncomputable def` / 0 sorry；库根 +1 行（372 行 / 349 imports）；单模块 `✔ [3205/3205] (16s)`；
+全库 **4065 jobs / 0 error / 10 warning**（`build218lib.log`，10 条警告位置与基线逐条相同，
+本模块 0 警告）；数值 `s174_num.py` 十五域 **75/75 PASS**。
+
+### 165.1 重复性审计：§164 的等势**不是**新命题
+
+三条证据：
+
+1. §143 `StabilizerExact.mathlib_orbit_card_generic`（213 行）的陈述是
+   `Nat.card (MulAction.orbit ((b : K), (c : K))) = 2 * Nat.card Kˣ`，前提 `hb : b ≠ 0`、
+   `hc : c ≠ 0`、`h2 : (-1 : K) ≠ 1`；
+2. §164 `FullInvariantFiber.double_orbit_ncard_odd`（121 行）的陈述**逐字同型**，只是把
+   `b, c` 换成投影 `p.1, p.2`；
+3. §157 `OrbitBundleCount.orbit_card_of_pair`（129 行）早已以 §143 那条为唯一来源给出
+   「双非零轨道大小 `= 2|Kˣ|`」，并在 `nzPair_card_via_orbits` 里把纤维常数用掉——
+   也就是说 §158 的 `point_count_via_bundle`（`1·1 + 1·|Kˣ| + 1·|Kˣ| + k·(2|Kˣ|) = |K|²`）
+   用的是**已证**的轨道大小，不是假设。
+
+故 §164 的实质增量是**显式等势的构造**（`Kˣ × ℤˣ ≃ orbit p`、`Kˣ ≃ orbit p`）与
+「纤维 = 轨道」的落地，不是新基数命题。本批的处理不是删旧定理（删会牵动它的 verdict、
+下游引用与状态记录，代价大于收益），而是：
+
+- 立 `double_orbit_card_two_routes`（轨道–稳定子路线，陈述与 §164 那条完全相同）作为**互证锚**；
+- 在 notes 与状态文件里把该命题的记账口径改回 §143／§157，**不再按新定理计数**；
+- 后续引用一律走 §143／§157 口径（`mathlib_orbit_card_generic` 一步到位，比 §164 的显式等势短）。
+
+这条审计本身是本批最有价值的产出：§164 的笔记把「显式等势」写成方法优势（「比先证 `|Stab| = 1`
+再套公式短」），但没有核对**同一命题是否已经在库里**——方法新颖不等于命题新颖，两者必须分开记。
+
+### 165.2 纯 `|K|` 闭式
+
+`card_units_nat_eq : Nat.card Kˣ = Fintype.card K - 1`——`Nat.card_eq_fintype_card` 把左侧
+换到 `Fintype.card` 口径，再用 §155 `card_units_add_one : Fintype.card K = Fintype.card Kˣ + 1`
+与 `omega` 收口（`2 ≤ q` 这类副作用条件由 `omega` 自己处理，不需要另立引理）。
+
+由此两条：
+
+- `double_orbit_ncard_odd_pure (h2) (h3 : classOf p = 3) : Nat.card (orbit p) = 2 * (Fintype.card K - 1)`；
+- `double_orbit_ncard_char_two_pure (h2) (h3) : = Fintype.card K - 1`。
+
+`h3 : classOf p = 3` 经 §159 `classOf_eq_three_iff` 拆成 `p.1 ≠ 0 ∧ p.2 ≠ 0` 再喂给上游。
+
+### 165.3 两支合一
+
+单条 `if` 命题（`h3 : classOf p = 3` 作前提）：
+
+- ★★★★ `double_orbit_ncard_pure : Nat.card (orbit p) = if (2 : K) = 0 then Fintype.card K - 1 else 2 * (Fintype.card K - 1)`；
+- ★★★★ `double_fiber_ncard_pure`：纤维同式（经 §164 `fiber_ncard_eq_orbit` 转一次）；
+- ★★★★ `orbit_space_ncard_branch : Nat.card (Quotient (ms K)) = 3 + (if (2 : K) = 0 then Fintype.card K - 1 else (Fintype.card K - 1) / 2)`。
+
+桥是 §142 `CharTwoCollapse.neg_one_eq_one_iff_two_eq_zero`（58 行，
+`((-1 : K) = 1) ↔ ((2 : K) = 0)`，其 `variable` 只有 `[Field K]`、**没有** `[Fintype K]`，
+调用时写 `(K := K)` 即可）。两个分支各自：
+
+- `if_pos` 侧：`h : (2 : K) = 0` → `(h2 : (-1 : K) = 1)` 由 `iff.mpr h`，走 `*_char_two`；
+- `else` 侧：`h : ¬((2 : K) = 0)` → `h2 : (-1 : K) ≠ 1` 由 `fun h1 => h (iff.mp h1)`，走 `*_odd`。
+
+`split_ifs with h` 是唯一可用的写法（`if_pos`／`if_neg` 已弃用，会破 0 警告）。
+
+### 165.4 `fullInv` 的像
+
+三条引理 + 一条主刻画：
+
+- `sqInv_eq_sq_of_double (h3) : sqInv p = (p.1 * p.2) ^ 2`（`simp [sqInv, h3]`）；
+- `prod_mem_units_of_double (h3) : ∃ z : Kˣ, (z : K) = p.1 * p.2`（`Units.mk0` + `mul_ne_zero`）；
+- `exists_class_three_prod (z : Kˣ) : ∃ p, classOf p = 3 ∧ p.1 * p.2 = (z : K)`（取 `p = (z, 1)`）；
+- ★★★★ `mem_range_fullInv_iff (v : Fin 4 × K)`：
+  `v ∈ Set.range fullInv ↔ (v.1 ≠ 3 ∧ v.2 = 0) ∨ (v.1 = 3 ∧ ∃ z : Kˣ, v.2 = (z : K) * (z : K))`。
+
+正向按 `classOf p = 3` 分叉；反向 `fin_cases` 四支，`i = 3` 支由 `hne : 3 ≠ 3` 直接矛盾，
+`i = 0,1,2` 分别取 `(0,0)`、`(0,1)`、`(1,0)`，双非零支取 `(z, 1)`。
+
+读法：像里的双非零支**恰是 `(Kˣ)²`**，不是整个 `K`——这是 `classOf` 之外第二条「不变量不完备
+信息」的显式形状（`sqInv` 是 `K` 值，但只取平方值；`K` 里非平方元的标签永不被取到）。
+
+### 165.5 商 ≃ 像（闭合 §163.8-1）
+
+- ★★★★ `fullInvQuot_range_eq : Set.range (fullInvQuot K) = Set.range fullInv`——两向都只靠
+  §163 `fullInvQuot_mk`（`rfl`）：`⟨p, (fullInvQuot_mk p).symm⟩` 与
+  `⟨Quotient.mk (ms K) p, by rw [fullInvQuot_mk]⟩`；
+- ★★★★ `fullInvImageEquiv : Quotient (ms K) ≃ Set.range (fullInv (K := K))`——经
+  `Equiv.ofBijective`：单射由 §163 `fullInvQuot_injective` 经 `Subtype.ext_iff.mp`，
+  满射由 `range_eq` 把 `hv : v ∈ range fullInv` 转成 `∃ x, fullInvQuot K x = v`。
+
+至此 §163 的「单射」升级成「等势 + 像显式」：轨道空间与 `{(0,0),(1,0),(2,0)} ∪ {(3, z·z)}`
+一一对应，`3 + k` 的每一条轨道在像里都有唯一地址。
+
+### 165.6 判决与读数
+
+`full_invariant_image_verdict` 五元合取：轨道点数分支式 ∧ 纤维点数分支式 ∧ 轨道空间分支式 ∧
+像刻画（对全称 `v : Fin 4 × K`）∧ `Nonempty (Quotient (ms K) ≃ Set.range fullInv)`。
+
+机检：单文件 `lake env lean` 0 输出；单模块 `✔ [3205/3205] (16s)`；全库 4065 jobs / 0 error /
+10 warning（`43e` 起 4063 → 4064 → 4065，本批 +1 编译目标）。
+
+### 165.7 数值（`s174_num.py`，十五域 75/75 PASS）
+
+每域五项，全对：`|Kˣ| = q − 1`；双非零轨道（取 `(1,1)` 的 BFS 闭包）大小等于
+`2(q−1)`（奇）／`q−1`（特征 2）；轨道空间计数等于 `3 + (q−1)`（特征 2）或 `3 + (q−1)/2`（奇）；
+`|fullInv` 纤维`|` 同值；像刻画对**全部** `4q` 个 `(i, s)` 候选逐点核对 iff，`img_bad = 0`。
+
+| field | q | char | \|Kˣ\| | orbit(1,1) | #轨道 | pred | 纤维 | img_bad |
+|---|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | 2 | 1 | 1 | 4 | 4 | 1 | 0 |
+| GF(3) | 3 | odd | 2 | 4 | 4 | 4 | 4 | 0 |
+| GF(5) | 5 | odd | 4 | 8 | 5 | 5 | 8 | 0 |
+| GF(7) | 7 | odd | 6 | 12 | 6 | 6 | 12 | 0 |
+| GF(11) | 11 | odd | 10 | 20 | 8 | 8 | 20 | 0 |
+| GF(13) | 13 | odd | 12 | 24 | 9 | 9 | 24 | 0 |
+| GF(17) | 17 | odd | 16 | 32 | 11 | 11 | 32 | 0 |
+| GF(19) | 19 | odd | 18 | 36 | 12 | 12 | 36 | 0 |
+| GF(23) | 23 | odd | 22 | 44 | 14 | 14 | 44 | 0 |
+| GF(4) | 4 | 2 | 3 | 3 | 6 | 6 | 3 | 0 |
+| GF(8) | 8 | 2 | 7 | 7 | 10 | 10 | 7 | 0 |
+| GF(9) | 9 | odd | 8 | 16 | 7 | 7 | 16 | 0 |
+| GF(16) | 16 | 2 | 15 | 15 | 18 | 18 | 15 | 0 |
+| GF(25) | 25 | odd | 24 | 48 | 15 | 15 | 48 | 0 |
+| GF(27) | 27 | odd | 26 | 52 | 16 | 16 | 52 | 0 |
+
+读法：`#轨道` 与 §163 表逐位一致（GF(2)/GF(3) 都是 4——`3 + (q−1)` 与 `3 + (q−1)/2` 在小域上撞值，
+不是巧合而是 `q = 2` 时 `(q−1)/2 = 0`、`q = 3` 时 `(q−1)/2 = 1`）；`|Kˣ| = q − 1` 与轨道大小
+`2(q−1)` 给出点数配平 `1 + (q−1) + (q−1) + k·2(q−1) = q²` 的两因子，与 §164 表同源。
+
+### 165.8 边界
+
+1. `if` 只按 `(2 : K) = 0` 分两支；`CharP K 2 ↔ (2 : K) = 0` 与 `CharP K 2 ↔ (-1 : K) = 1` 两条桥仍未立
+   （本批只用了 §142 的 `(-1) = 1 ↔ 2 = 0`）。若下游要按 `CharP` 调用，须再补这一步。
+2. 像的双非零支写成 `(Kˣ)²`，没有把它压成「二次剩余集」、也没有给基数
+   （`#(Kˣ)² = (q−1)/gcd(2, q−1)`，特征 2 时为 `q−1`、奇特征时为 `(q−1)/2`）——这条与 `k` 的闭式
+   同形，但未在 Lean 侧接上。
+3. `fullInvImageEquiv` 是 `noncomputable`（`Equiv.ofBijective`），不能 `#eval`；`mem_range_fullInv_iff`
+   本身可计算（只用 `decide` 与 `fin_cases`），但它的证明依赖 `classOf` 的 `DecidableEq`。
+4. 轨道点数与纤维点数仍是**两条**定理各自陈述 `if` 式，没有合成
+   「纤维 = 轨道 ∧ 同式」的单一合取（§164 已有 `fiber_ncard_eq_orbit`，合成是顺手事，但会再添一条
+   与 `double_fiber_ncard_pure` 同值的重复陈述，本批按 165.1 的教训不添）。
+5. 轨道空间的 `if` 里 `(Fintype.card K - 1) / 2` 是 `Nat` 除法，未给「`q − 1` 偶数」的独立引理；
+   数值上 `q` 奇即成立，Lean 侧由 §146／§162 的既有链承担（`neQuot_card_odd` 一路进来）。
+6. §164 的重复命题**没有从库中删除**，只做口径登记（理由见 165.1）。若将来要清理，须同时改
+   `FullInvariantFiber.fiber_card_verdict` 与状态文件的第 215 批条目。
+
+### 165.9 踩坑（五处）
+
+1. `Units.val_mk0 _ _` 报 `Function expected at Units.val_mk0 ?m ?m`——它本身就是**等式**
+   （`↑(Units.mk0 a h) = a`），不是取值的函数；目标处直接写 `rfl` 即可。
+2. `classOf_zero` 的第一参数是**整个序对** `p : K × K`，写成 `classOf_zero (0 : K) (0 : K)` 会被解析成
+   `p := ?m, h1 := 0`，报 `Application type mismatch: The argument 0 has type K but is expected to have
+   type ?m.1 = 0`；必须写 `classOf_zero ((0 : K), (0 : K)) rfl rfl`。
+3. `fin_cases i` 之后目标右侧留下 `((fun i => i) ⟨0, ⋯⟩, 0)` **未 beta 归约**，`rw` 收不干净；
+   补一行 `simp` 即可。
+4. `Equiv.setCongr` 在本 toolchain 上不吃 `s = t`（报 `expected ?m ≃ ?m`），改用
+   `Equiv.ofBijective` 手工构造（同时避开 `Equiv.ofInjective` 的 `Set.range` 口径差异）。
+5. `rw [fullInvQuot_range_eq]` 方向反：目标里是 `∈ Set.range fullInv`，须写 `rw [← fullInvQuot_range_eq]`
+   才能把 `range fullInv` 换成 `range fullInvQuot`；反向（`at hv`）同样要 `←`。
