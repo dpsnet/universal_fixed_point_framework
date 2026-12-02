@@ -11478,3 +11478,135 @@ C 轨道数、D 轨道内 `bc` 同 `±` 类且不同轨道必不同类、E 双�
    那部分是 §134 的构造，§142 的 `orbit_zero_card`／`orbit_stabilizer_axis`／
    `stab_second_axis_iff` 只在稳定子侧对上。要把 `3` 变成三个成立的轨道计数，还差一条
    「`Fin 3` 的每个位上的轨道型恰为……」的逐位接口。
+
+## §145 双非零轨道的规范形与 `c = 1` 截面（第 196 批）
+
+§144 把 `{双非零轨道} ≃ K*/(±)` 做成了 `Equiv`，但**轨道内**的几何只以存在性出现（§144.7 边界 3）：
+`labelInv` 给的是 `pointOf (bc p)`，而「轨道里哪些点的第二坐标是 1」从未被数清。本批补上这一块。
+
+### 145.1 模块与静态量
+
+`src/MUFPFormalization/CanonicalSlice.lean`，namespace `MUFPF.CanonicalSlice`，
+imports `DoubleOrbitLabel` + `Mathlib.Tactic`，`variable {K : Type u} [Field K] [DecidableEq K]`。
+290 行 / 11211 字节 / 9771 字符 / 26 条声明（23 `theorem` + 3 `def`）/ 0 sorry / LF 290 / CR 0 / 无 BOM / 末尾单换行。
+`lake build MUFPFormalization.CanonicalSlice` 3192 jobs 通过。
+
+声明清单：`norm`、`norm_fst`、`norm_snd`、`bc_norm`、`flipFirst`、`flipFirst_fst`、`flipFirst_snd`、
+`bc_flipFirst_val`、`neg_ne_self`、`eq_neg_self_char_two`、`moveNZ_norm`、`moveNZ_flipFirst_norm`、
+`second_one_form`、`sliceSet`、`mem_sliceSet`、`sliceSet_eq_pair`、`norm_ne_flip`、
+`sliceSet_ncard_odd`、`norm_eq_flip_char_two`、`sliceSet_ncard_char_two`、`norm_eq_norm_iff`、
+`norm_eq_flip_iff`、`moveNZ_iff_norm_eq_or_flip`、`norm_idem`、`moveNZ_norm_norm_iff`、
+`canonical_slice_verdict`。
+
+### 145.2 规范形
+
+`norm p := ((bc p, 1), …)`；`flipFirst q := ((−q.1.1, q.1.2), …)`。
+
+- `bc_norm : bc (norm p) = bc p`（标签在规范化下不变）；
+- `bc_flipFirst_val : ↑(bc (flipFirst q)) = −↑(bc q)`；
+- ★★★★`moveNZ_norm : moveNZ p (norm p)`：**每个双非零轨道都穿过 `c = 1` 截面**；
+- ★★★★`moveNZ_flipFirst_norm : moveNZ p (flipFirst (norm p))`。
+
+这两条把 §144 的「存在性」变成显式构造：截面代表不再靠 `Classical.choose`，
+而是 `bc` 的显式函数（`norm` 是 `def`，可计算）。
+
+### 145.3 截面上只有两个候选
+
+★★★★`second_one_form`：若 `moveNZ p q` 且 `q.1.2 = 1`，则
+`q.1.1 = ↑(bc p) ∨ q.1.1 = −↑(bc p)`。
+
+证明走 `moveK` 的 `∃ z` 定义两支：由 `c' = c/z = 1` 反解出 `z = c`
+（`div_eq_one_iff_eq`，需 `z ≠ 0`），再代回 `b' = z b` 与 `b' = −(z b)`，
+末步 `bc_val p` + `mul_comm` 把 `b·c` 摆成 `c·b`。
+
+`sliceSet p := {q | moveNZ p q ∧ q.1.2 = 1}`（`mem_sliceSet` 为 `Iff.rfl`）。
+
+### 145.4 截面基数：奇特征 2 / 特征 2 为 1
+
+- `neg_ne_self`：`(−1:K) ≠ 1` 时 `−x ≠ x`（`x ≠ 0`）。由 `x + x = 0` 得 `(2:K)·x = 0`，
+  再用 `mul_eq_zero` 两支分别撞 `(−1) ≠ 1`（经 `neg_one_eq_one_iff_two_eq_zero`）与 `x ≠ 0`。
+- `norm_ne_flip`：奇特征下 `norm p ≠ flipFirst (norm p)`。
+- ★★★★`sliceSet_eq_pair`：奇特征时 `sliceSet p = {norm p, flipFirst (norm p)}`（两侧互含：
+  正向用 `second_one_form`，反向用 `moveNZ_norm`／`moveNZ_flipFirst_norm`）。
+- ★★★★`sliceSet_ncard_odd : (sliceSet p).ncard = 2`（`Set.ncard_pair`）。
+- `eq_neg_self_char_two`：特征 2 时 `x = −x`（`−x = (−1)x = x`）。
+- `norm_eq_flip_char_two`：特征 2 时两点重合，故 `sliceSet` 退化为单点集。
+- ★★★★`sliceSet_ncard_char_two : (sliceSet p).ncard = 1`。
+
+即：`c = 1` 截面在每个双非零轨道上截出 **2 个点（奇）/ 1 个点（特征 2）**。
+这正是 §140 里轨道大小 `2|Kˣ| → |Kˣ|` 与稳定子 `1 → 2` 翻转的几何来源：
+特征 2 时 `flipFirst` 不再是「另一个点」，它就是同一个点，`±` 这个自由度塌掉了。
+
+### 145.5 轨道相等 ⟺ 规范形相同或取负
+
+- `norm_eq_norm_iff : norm p = norm q ↔ bc p = bc q`；
+- `norm_eq_flip_iff : norm p = flipFirst (norm q) ↔ ↑(bc p) = −↑(bc q)`；
+- ★★★★`moveNZ_iff_norm_eq_or_flip : moveNZ p q ↔ (norm p = norm q ∨ norm p = flipFirst (norm q))`；
+- `norm_idem`、`moveNZ_norm_norm_iff`（规范化不改轨道）。
+
+这条是本批的主定理。§144 只说了「轨道 ↦ `bc` 的 `±` 类」是双射，
+这里给出**逐对判据**：两个点同轨，当且仅当它们在 `c = 1` 截面上的代表相同或互为 `flipFirst`。
+
+### 145.6 编译期踩坑（四条）
+
+1. `mul_eq_zero` 的两支次序：本 toolchain 先给 `(2:K) = 0`、后给 `x = 0`；
+   按习惯写 `hx0 | h20` 会把两条 `exact` 接反。
+2. `rw [eq_neg_self_char_two h x] at hf` 改写的是**正向**出现（`x → −x`），
+   会把 `hf : b' = −x` 变成 `b' = −(−x)`，报「`(↑q).1 = - -↑(bc K p)` 与 `(↑q).1 = ↑(bc K p)` 不符」；
+   须 `rw [← eq_neg_self_char_two h x] at hf`（把 `−x` 收回 `x`）。
+3. `Subtype.ext` 之后 `Prod.ext` 的目标分量方向是 `q.1.1 = …`（即 `q = norm p` 的等式方向），
+   不是 `… = q.1.1`；写反会报类型不符，需要 `show q.1.1 = ↑(bc K p)`。
+4. `bc_val` 仍须显式给参：`rw [bc_val p]`；裸 `rw [bc_val]` 会让 `p` 成元变量。
+
+另外 `rw [def名]` 依旧不展开 `norm`／`flipFirst`，一律用 `norm_fst`／`norm_snd`／`flipFirst_fst`／
+`flipFirst_snd`（四条皆 `rfl`）配 `show` 落地。
+
+### 145.7 十二域数值复核（`s153_num.py`，144/144 PASS）
+
+脚本不引用本模块任何结论：`moveK` 按定义逐 `z` 枚举，`orbit_set` 也用定义枚举 `z` 建集。
+逐域核 A 片大小、B 定义级命中 `norm`／`flipFirst∘norm`、C 定义级切片点数、D 切片首坐标 `= ±bc`、
+E 轨道集 `=` 乘积 `±bc` 集（集合相等，且大小 `2(q−1)`／`q−1`）、
+F 全对等价（`q ≤ 13` 全枚举，`q > 13` 抽样 200 对）、G 幂等／`bc` 不变／轨道不变、
+H 轨道数与截面分割、I 镜像截面 `b = 1`、J 轨道大小与稳定子。
+
+| 域 | q | 特征 2 | 双非零片 | 双非零轨道 | 截面/轨 | 稳定子 |
+|---|---|---|---|---|---|---|
+| GF(2) | 2 | 是 | 1 | 1 | 1 | 2 |
+| GF(3) | 3 | 否 | 4 | 1 | 2 | 1 |
+| GF(4) | 4 | 是 | 9 | 3 | 1 | 2 |
+| GF(5) | 5 | 否 | 16 | 2 | 2 | 1 |
+| GF(7) | 7 | 否 | 36 | 3 | 2 | 1 |
+| GF(8) | 8 | 是 | 49 | 7 | 1 | 2 |
+| GF(9) | 9 | 否 | 64 | 4 | 2 | 1 |
+| GF(11) | 11 | 否 | 100 | 5 | 2 | 1 |
+| GF(13) | 13 | 否 | 144 | 6 | 2 | 1 |
+| GF(16) | 16 | 是 | 225 | 15 | 1 | 2 |
+| GF(25) | 25 | 否 | 576 | 12 | 2 | 1 |
+| GF(27) | 27 | 否 | 676 | 13 | 2 | 1 |
+
+「截面/轨」一列恒为 `2`（奇）/ `1`（特征 2），与 §145.4 的两条 `ncard` 定理逐域对上；
+「稳定子」一列由 `|G| / 轨道大小` 得 `2(q−1)/2(q−1) = 1`（奇）与 `2(q−1)/(q−1) = 2`（特征 2），
+与 §140／§141 的稳定子三分一致。H 的「截面分割」`Σ 每轨截面点数 = q−1` 说明 `c = 1` 的 `q−1` 个点
+被轨道恰好 2 等分（奇特征）或 1 等分（特征 2）；I 的「镜像截面 `b = 1`」给出同一个数，
+为 §145.8 诚实边界 1（截面选择任意）提供数值支撑——但 Lean 侧未证两种截面的对应。
+
+### 145.8 判决与诚实边界
+
+判决（`canonical_slice_verdict`，五合取）：`p ~ norm p`；截面上第二坐标为 `1` 的同轨点首坐标必为 `±bc`；
+奇特征截面 `ncard = 2`；特征 2 截面 `ncard = 1`；同轨 ⟺ 规范形相等或取负。
+
+**本批闭合的是 §144.7 边界 3**：轨道内的几何不再只是「存在一个代表」，
+而是「截面恰是两点（奇）/ 一点（特征 2），且判定同轨只需比较这两个代表」。
+配合 §144 的双射，`bc` 这条完全不变量现在有了**可计算的取代表**：`norm` 是 `bc` 的显式函数，
+不经 `Classical.choose`，因此 §144 的 `labelInv` 可以被替换成显式映射而不改商结构。
+
+诚实边界（五条）：
+
+1. 截面选在 `c = 1` 是任意的（`b = 1` 也对，数值已核），但「两种截面的对应」没写成定理。
+2. `sliceSet` 只覆盖双非零片。零点与两条轴点各只有 1 条轨道，其「截面」需另立（平凡，但未写）。
+3. 基数走 `Set.ncard`，没在 `Fintype (nzPair K)` 上做计数；`ncard` 对无限集的 `0` 约定在此不触发
+   （`sliceSet` 被 `nzPair` 限制），但代码里没有显式写出这条有限性论证。
+4. `norm`／`flipFirst` 是 `def`，签名随 `nzPair` 带 `[DecidableEq K]`；数学上不需要，
+   去前提会牵动下游。
+5. 「`±` 塌缩」与 §141 的 `stab_generic_card_char_two = 2` 之间只做了数值与文字对应，
+   没写成「特征 2 时 `flipFirst` 是恒等 ⟹ 稳定子多出 `ℤˣ` 因子」这样的链式定理。
