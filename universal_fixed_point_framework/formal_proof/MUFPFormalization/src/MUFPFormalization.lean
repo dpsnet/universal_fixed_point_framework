@@ -358,3 +358,4 @@ import MUFPFormalization.InvariantTriangle
 import MUFPFormalization.InvariantImage
 import MUFPFormalization.ActionKernel
 import MUFPFormalization.KernelInterStab
+import MUFPFormalization.KernelCardNormal

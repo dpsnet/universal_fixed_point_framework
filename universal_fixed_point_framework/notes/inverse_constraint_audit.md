@@ -12267,3 +12267,43 @@ Set.range (orbitLabel K) ≃ Fin 3 ⊕ Quotient (neSetoid K)
 3. 三条退化截面只证「轨 ∩ 截面 = 单点」，未把四类截面拼成一个 `Fintype` 分解；四类合计数仍走 §149 的 `orbitSpaceSplit` 与 §151 的像基数。
 4. `kernel` 的 `Normal` 性未显式登记（交换群下自动成立）。
 5. `slice_verdict` 带 `[DecidableEq K]`（与 §147 的 `moveK_*_iff` 同前提），`kernel_verdict` 不带。
+
+## §154 核的基数只有 1 与 2；核即子群层交（第 205 批）
+
+### 154.1 问题：核的基数能不能成定理
+
+§153 只给出核的集合形状（`kernel_set_char_two` 与 `kernel_eq_bot_iff`），边界 1「核基数未成定理」、边界 2「`kernel_eq_iInter` 只在集合层」、边界 4「`Normal` 未登记」三条挂账。本批把这三条一并收口。
+
+### 154.2 子群层的交
+
+★★★★ `kernel_eq_iInf`：`kernel K = ⨅ p, MulAction.stabilizer (Kˣ × ℤˣ) p`。证明只比 §153 的集合版多一步 `Subgroup.mem_iInf` 的改写，但结论从「集合相等」升到「子群相等」：核是稳定子族在 `Subgroup` 完备格里的下确界。
+
+★★★★ `kernel_normal`：核正规，直接由 `Subgroup.normal_of_isMulCommutative` 给出——载体 `Kˣ × ℤˣ` 交换，故每个子群（含核）正规。这条把 §153 边界 4 一次性关掉，也顺带说明：核的正规性不携带任何关于特征的信息。
+
+### 154.3 基数的两个取值
+
+- ★★★★ `kernel_ncard_odd`：`(−1:K) ≠ 1` 时 `ncard (kernel K) = 1`。走 `kernel_eq_bot_iff` 得 `kernel = ⊥`，再用 `Subgroup.coe_bot : ↑⊥ = {1}` 与 `Set.ncard_singleton`。
+- ★★★★ `kernel_ncard_char_two`：`(−1:K) = 1` 时 `ncard (kernel K) = 2`。走 `kernel_set_char_two` 得核 = `{1,(1,−1)}`，再用 `Set.ncard_pair`；去重条件正是 §152 的 `one_neg_ne_one`（取 `Ne.symm`，因为集合写法是 `{1, x}`）。
+- ★★★★ `kernel_ncard`：`ncard (kernel K) = if (−1:K) = 1 then 2 else 1`（`split_ifs` 两支分别落到上面两条）。
+- ★★★★ `kernel_ncard_eq_one_iff`：`ncard (kernel K) = 1 ↔ (−1:K) ≠ 1`。（⟹）反设特征 2，则 `ncard = 2`，与 `= 1` 冲突（`omega`）。（⟸）即 `kernel_ncard_odd`。
+
+### 154.4 判决
+
+`kernel_card_verdict`：子群层交 ∧ 正规 ∧ 基数公式 ∧（基数 1 ⟺ 忠实）。
+
+1. 核的基数只有两个取值，且由 `(−1:K) = 1` 完全决定：奇特征 1，特征 2 为 2。
+2. 「作用是否忠实」因此等价于「核基数是否等于 1」——一条基数判据，不再是逐点检查 §152 的 `faithful_iff` 是同一件事的逐点版。
+3. 核正规性与特征无关；§153 边界 1、2、4 闭合，边界 3（四类截面的 `Fintype` 分解）继续挂账。
+
+### 154.5 数值对照与诚实边界
+
+`s162_num.py` 15 域 **90/90 PASS**：A `|ker| = 1/2`；B 公式口径；C `|ker| = 1 ⟺` 核只含单位元（忠实）；D 核成员表；E 共轭闭（正规）；F `|G|/|ker| = 2(q−1)`（奇）／`q−1`（特征 2）且整除。
+
+表（`q / char2 / |ker| / faithful / |G| / |G|/|ker|`）：`2 / 1 / 2 / 0 / 2 / 1`；`3 → 1 / 1 / 4 / 4`；`5`、`7`、`11`、`13`、`17`、`19`、`23`、`9`、`25`、`27` 同构型（`|ker| = 1`，忠实，商 = `2(q−1)`）；`4 / 1 / 2 / 0 / 6 / 3`；`8 / 1 / 2 / 0 / 14 / 7`；`16 / 1 / 2 / 0 / 30 / 15`。
+
+边界：
+
+1. 基数走 `Set.ncard`（集合层），未在 `Subgroup` 上装 `Fintype` 实例，故不声称 `Nat.card (kernel K) = …`；`Set.ncard` 与 `Nat.card` 在有限型上同值。
+2. `kernel_normal` 依赖载体交换；非交换载体下的正规性未讨论（本框架的载体恒为 `Kˣ × ℤˣ`）。
+3. 四类截面仍未拼成 `Fintype` 分解。
+4. `kernel_ncard` 与 `kernel_card_verdict` 需 `[DecidableEq K]`（`if` 的可判定性）；`kernel_ncard_odd`、`kernel_ncard_char_two`、`kernel_ncard_eq_one_iff`、`kernel_eq_iInf`、`kernel_normal` 不需。
