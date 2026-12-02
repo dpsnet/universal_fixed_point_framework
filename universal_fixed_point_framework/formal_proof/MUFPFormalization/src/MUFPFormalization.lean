@@ -359,3 +359,4 @@ import MUFPFormalization.InvariantImage
 import MUFPFormalization.ActionKernel
 import MUFPFormalization.KernelInterStab
 import MUFPFormalization.KernelCardNormal
+import MUFPFormalization.SupportCardPartition

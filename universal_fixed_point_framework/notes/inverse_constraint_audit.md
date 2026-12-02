@@ -12307,3 +12307,47 @@ Set.range (orbitLabel K) ≃ Fin 3 ⊕ Quotient (neSetoid K)
 2. `kernel_normal` 依赖载体交换；非交换载体下的正规性未讨论（本框架的载体恒为 `Kˣ × ℤˣ`）。
 3. 四类截面仍未拼成 `Fintype` 分解。
 4. `kernel_ncard` 与 `kernel_card_verdict` 需 `[DecidableEq K]`（`if` 的可判定性）；`kernel_ncard_odd`、`kernel_ncard_char_two`、`kernel_ncard_eq_one_iff`、`kernel_eq_iInf`、`kernel_normal` 不需。
+
+## §155 点集按支撑四分：四类基数 1, q−1, q−1, (q−1)²（第 206 批）
+
+### 155.1 问题：四类截面能不能拼成一次计数
+
+§153 边界 3 一直挂着「四类截面未拼成 `Fintype` 分解」，此前只分别算出轨道侧的截面点数（`1,1,1,2` / `1,1,1,1`）。本批改从**点集**一侧做：把 `K × K` 按支撑分成四块，逐块给出 `Equiv`，再把四块基数加起来。
+
+### 155.2 四个支撑子类型与四条等价
+
+- `ZeroPt`：`{p | p.1 = 0 ∧ p.2 = 0}`；★★★★ `zeroPtEquiv : ZeroPt ≃ Fin 1`（反向送 `(0,0)`，`left_inv` 由两条坐标等式取 `symm` 合成 `Prod.ext`）。
+- `FirstPt`：`{p | p.1 = 0 ∧ p.2 ≠ 0}`；★★★★ `firstPtEquiv : FirstPt ≃ Kˣ`，`p ↦ Units.mk0 p.1.2`，反向 `u ↦ (0, u)`（`Units.ne_zero`）。
+- `SecondPt`：`{p | p.1 ≠ 0 ∧ p.2 = 0}`；★★★★ `secondPtEquiv : SecondPt ≃ Kˣ`，对称构造。
+- `DoublePt`：`{p | p.1 ≠ 0 ∧ p.2 ≠ 0}`；★★★★ `doublePtEquiv : DoublePt ≃ Kˣ × Kˣ`，两坐标各自 `Units.mk0`。
+
+四条等价的 `left_inv` 全部归约到 `Units.val_mk0` 加一次 `Prod.ext`；`right_inv` 归约到 `Units.ext rfl`（零点类用 `fin_cases`）。
+
+### 155.3 四条基数与合计
+
+- ★★★★ `card_zero_part = 1`（`Fintype.card_congr` + `Fintype.card_fin`）。
+- ★★★★ `card_first_part = |Kˣ|`、`card_second_part = |Kˣ|`（直接 `Fintype.card_congr`）。
+- ★★★★ `card_double_part = |Kˣ| * |Kˣ|`（`Fintype.card_congr` + `Fintype.card_prod`）。
+- ★★★★ `card_units_add_one : |K| = |Kˣ| + 1`（`Fintype.card_units` 加 `omega`，只用 `0 < |K|`）。
+- ★★★★ `support_card_sum : |K × K| = 1 + |Kˣ| + |Kˣ| + |Kˣ| * |Kˣ|`（`Fintype.card_prod`、`card_units_add_one`、`ring`）。
+
+### 155.4 判决
+
+`support_partition_verdict`（六合取）。
+
+1. 点集四类支撑基数 `1, q−1, q−1, (q−1)²` 合计 `q²`，且**与特征无关**——`Kˣ` 的阶恒为 `q−1`，符号位不进入点层计数。
+2. 与轨道层对照：§153 的四类截面表在奇特征为 `1,1,1,2`、特征 2 为 `1,1,1,1`。两点结论合起来读：**符号位只改写轨道层，不改写点层**；轨道数从 `3+|Kˣ|` 降到 `3+(|Kˣ|)/…` 的差异全部来自 `±1` 的合并，与支撑分类无关。
+3. §153 边界 3 的「计数」部分由此闭合：四块各有 `Equiv`、各有基数、合计对上 `|K × K|`。
+
+### 155.5 数值对照与诚实边界
+
+`s163_num.py` 15 域 **90/90 PASS**：A 零点 1；B/C 两轴各 `q−1`；D 双非零 `(q−1)²`；E 合计 `q²`；F 互斥穷尽。
+
+表（`q / char2 / zero / first / second / double / total`）：`2 / 1 / 1 / 1 / 1 / 1 / 4`；`3 / 0 / 1 / 2 / 2 / 4 / 9`；`5 → 1 / 4 / 4 / 16 / 25`；`7`、`11`、`13`、`17`、`19`、`23`、`9`、`25`、`27` 同构型；`4 / 1 / 1 / 3 / 3 / 9 / 16`；`8 / 1 / 1 / 7 / 7 / 49 / 64`；`16 / 1 / 1 / 15 / 15 / 225 / 256`。
+
+边界：
+
+1. 未造显式的四路直和等价 `K × K ≃ ZeroPt ⊕ FirstPt ⊕ SecondPt ⊕ DoublePt`：合计恒等式走的是 `|K| = |Kˣ| + 1` 的算术，互斥穷尽由 §147 `support_quadrichotomy` 保证，两者尚未拼成一个 `Equiv`。
+2. 双非零块用 `Kˣ × Kˣ` 而非 §144 的 `nzPair K`；两者等基数是 §144 `nzPair_card` 的内容，本批未做两条 `Equiv` 之间的显式换算。
+3. 全部结论带 `[Fintype K]` 与 `[DecidableEq K]`；子类型上的 `Fintype` 由谓词可判定性自动得到，四个子类型写作 `abbrev` 才让实例搜索展开。
+4. 四类基数与 `moveK` 轨道数的关系只做对照陈述（判决 2），未写成「点数 = 轨道数 × 轨道大小」的逐块乘式。
