@@ -14295,3 +14295,87 @@ Set.range (fullInv (K := K)) =
   接口齐备（`CharTwoCollapse` 的 `sqRel_eq_eq`），预计一批可收；
 - **§169 的 `(p, n)` 唯一性**：需 `Nat.Prime` 分解唯一性，属算术层；
 - **`degenerate_ncard` 的 `Fin n` 参数化**：跨批挂账，收益是把「3」从 `Fin 4` 特例升到 `Fin (n+1)`。
+
+## §173 `x² = 1` 的解数：特征 2 唯一、奇特征 2 个（第 224 批）
+
+### §173.1 缺口来源
+
+§172.4 的四格表第四格（特征 2、`x² = -1`）只有数值 4/4 支撑，机检停在「`1` 是根」，
+「只有 `1`」没证。本批把这一格与它对称的另一半（`x² = 1` 自身）一起机检：
+奇特征 2 解、特征 2 1 解。这样四格表的四格全部有定理，而不是三格定理 + 一格数值。
+
+### §173.2 证明路线
+
+关键是把问题的「多解」结构定位到 **`±` 关系**上，而不是定位到「重根」上：
+
+1. `a*a = 1` 经 `pow_two` 抬成 `a^2 = 1`，`sq_eq_one_iff`（`Commute.lean:174`）摊成 `a = 1 ∨ a = -1`；
+2. 这两支正好是 `sqRel a 1` 的定义（`FieldOrbitComplete.lean:86`：`sqRel a b := a = b ∨ a = -b`）；
+3. §143 `CharTwoCollapse.sqRel_eq_eq (h : (-1:K) = 1) : sqRel a b ↔ a = b` 把两支压成一支。
+
+所以「特征 2 下唯一根」= 「`±` 塌缩」的直接推论，而**不是**重根论证（`(a-1)² = 0` 那条路也可以走，
+但要多一次 `mul_eq_zero` + `a + a = 0`，且不揭示机制）。这是本批唯一的方法论判断：
+**同一件事有两条机检路，选能显示机制的那条**，并在此登记另一条未走。
+
+### §173.3 接口清单（`MUFPF.UnitRootCount`，9 定理 / 0 def / 0 sorry）
+
+| 定理 | 陈述 | 依赖 |
+| --- | --- | --- |
+| ★★★★`sq_eq_one_of_char_two` | `(-1:K) = 1 → a*a = 1 → a = 1` | `sq_eq_one_iff` + `sqRel_eq_eq` |
+| ★★★★`sq_eq_one_set_eq_singleton_of_char_two` | `{y ∣ y*y = 1} = {1}` | 上一条 |
+| ★★★★`ncard_sq_eq_one_of_char_two` | 势 = 1 | `Set.ncard_singleton` |
+| ★★★★`sq_eq_neg_one_set_eq_singleton_of_char_two` | `{y ∣ y*y = -1} = {1}` | `h` 重写 + 上上条 |
+| ★★★★`ncard_sq_eq_neg_one_of_char_two` | 势 = 1（**§172.4 第四格闭合**） | `Set.ncard_singleton` |
+| ★★★★`sq_eq_one_set_eq_pair_of_neg_one_ne_one` | 奇特征 `{y ∣ y*y = 1} = {1, -1}` | `sq_eq_one_iff` |
+| ★★★★`ncard_sq_eq_one_of_neg_one_ne_one` | 势 = 2 | `Set.ncard_pair` |
+| ★★★★`unit_root_count_verdict_char_two` | 三合取：两势皆 1 且 `-1` 解集 = `{1}` | 上面三条 |
+| ★★★★`unit_root_count_verdict_odd` | `x²=1` 势 2 ∧ (`x²=-1` 势 2 ↔ `4 ∣ q−1`) | §172 `neg_one_root_count_verdict` |
+
+`variable {K : Type u} [Field K] [Fintype K] [DecidableEq K]`；`open` 四个模块
+（`CharTwoCollapse`／`FieldOrbitComplete`／`NegOneRootCount`，`Fintype` 由 §159 起的口径带入）。
+`[Fintype K]` 在本模块只被两条 `verdict` 与 `unit_root_count_verdict_odd` 用到，
+集合恒等式与 `ncard` 形式不需要——但按 §159 的 `classOf` 口径统一带着，避免下一批再改签名。
+
+### §173.4 四格表（现在四格全是定理）
+
+| 特征 | `4 ∣ q−1` | `x² = -1` 解数 | `x² = 1` 解数 | 机检 |
+| --- | --- | --- | --- | --- |
+| 奇 | 是 | 2 | 2 | §172 `ncard_sq_eq_neg_one_of_four_dvd` + 本批 |
+| 奇 | 否（`n ≡ 2 mod 4`） | 0 | 2 | §172 `ncard_sq_eq_neg_one_of_not_four_dvd` + 本批 |
+| 2 | — | 1 | 1 | 本批两条 `_of_char_two` |
+| 2（旧缺口） | — | 1 | — | 本批 `ncard_sq_eq_neg_one_of_char_two` |
+
+### §173.5 构建与数值
+
+- 单模块 `b226mod.log`：**3213 jobs / 0 warning / 0 error**（基线 §172 = 3212）；
+- 全库 `b226lib.log`：**4073 jobs / 0 error / 10 warning**，10 条位置与基线逐条相同
+  （`ICVerification` 82:8 / 86:10、`RAP4_silence_strictification` 123:2 / 124:2、
+  `RAP5a_explicit_adjunction` 413:2、`SignatureFiber` 342:48、`SpectralBundle/Core` 69:2、
+  `SpectralBundle/PinchTopology` 389:4 / 492:2、`HallEmergence` 1170:2）；
+- 模块体量 **137 行 / 5587 字节 / 4567 字符**，LF、无 BOM、0 `sorry`；
+- 数值 `s182_num.py`：15 域 **50 项 = 50/50 PASS**（`P1` 15、`P2` 15、`P3` 3、`P4` 12、`P5` 5），
+  其中 `P1` 覆盖「特征 2 域解数 1（GF(4)/GF(8)/GF(16)）、奇特征域解数 2（12 域）」，
+  `P3` 覆盖「特征 2 下 `x² = -1` 解集恰为 `{1}`」，`P5` 覆盖「奇特征且存在根时解集恰为 `{z, -z}`」。
+
+### §173.6 诚实边界
+
+1. **只做 `1` 与 `-1` 两个目标值**。一般 `c` 的 `{y ∣ y*y = c}` 计数（`c` 平方 / 非平方）需要二次特征，
+   纯内生口径不可用——与 §171.6-2／§172.6-2 同一阻塞，本批未越过，也未绕开（没有引入外部特征标）。
+2. **重根几何没写**：证明走 `±` 塌缩，`(a−1)² = 0` 这条（更能说明「二重根」的）路只记录未机检。
+   若要把它做成定理，需要 `a + a = 0` 与 `mul_eq_zero` 两步，工作量小但本批未做，**不宣称已做**。
+3. **`degenerate_ncard` 的 `Fin n` 参数化、`(p, n)` 唯一性、§166「特征 = 2 本身未机检」照旧挂账**：
+   本批用 `h : (-1:K) = 1` 而非 `[CharP K 2]`，与 §166 的类型级口径**尚未打通**
+   （`CharP K 2 → (-1:K) = 1` 的桥未在本批内建立，§166 只有 `(2:K) = 0 ↔ -1 = 1` 的分支式）。
+
+### §173.7 踩坑（三条）
+
+1. **`Set.mem_setOf_eq` 已弃用**：本 toolchain 上 `simp only [Set.mem_setOf_eq, ...]` 报 deprecated warning
+   （建议 `Set.mem_ofPred_eq`）。三处全改成 `Set.mem_ofPred_eq` 后归零——否则会给全库加 3 条新警告，
+   把 10 条基线抬到 13 条。
+2. **`Set.ncard_pair` 的 `rw` 反序匹配**：目标 `{1, -1}.ncard = 2`，`rw [..., Set.ncard_pair h2]`（`h2 : -1 ≠ 1`）
+   报「找不到 `{-1, 1}.ncard`」——unifier 把 `a b` 解成了 `(-1, 1)` 与目标的 `(1, -1)` 反序，
+   于是 side goal 变成 `1 ≠ -1` 而 `h2` 是 `-1 ≠ 1`。必须显式
+   `Set.ncard_pair (a := (1 : K)) (b := (-1 : K)) (Ne.symm h2)`。
+3. **`sqRel` 不是「平方相等」**：`FieldOrbitComplete.lean:86` 的 `sqRel a b := a = b ∨ a = -b`，
+   命名容易误导成 `a*a = b*b`。这决定了本批的证明必须 `sq_eq_one_iff` → `sqRel` → `sqRel_eq_eq` 三步走，
+   若按「平方相等」去构造（先证 `a*a = 1*1` 再 `mul_self_eq_mul_self_iff`）则落到 §172 已走过的 `±z` 路，
+   与特征 2 无关（在特征 2 下那条路仍然给 `{z, -z}` 而 `z = -z`，要额外一步才能塌缩）。
