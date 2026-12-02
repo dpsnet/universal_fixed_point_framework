@@ -11832,3 +11832,96 @@ D 三条两两不等；E 每点恰属四格之一、且 `#轨道 = 3 + #双非�
 2. 未涉及 `ztag`／`gtag`：`ztag` 是「三点型」标签（`0/1/2` 按 `b = 0` 与否分），
    与坐标支撑四分不是同一个函数（`ztag = 1` 同时覆盖第一轴与双非零）；两者的关系待立。
 3. 代表选取固定为 `(1,0)`／`(0,1)`；特征 2 下 `(1,0)` 与 `(−1,0)` 同轨，代表极性未讨论。
+
+## §148 镜像截面 `b = 1`：任意性没有后果（第 199 批）
+
+§145.8 边界 1 与 §146 边界 1 是同一句话的两种说法：「截面选 `c = 1` 是任意的，也可取 `b = 1`，未证两种截面的对应」。§147 补的是「`3` 的位」（零／第一轴／第二轴），与本条无关；本批把这条单独闭合。
+
+### 148.1 坐标交换：把两个截面接起来
+
+`swap p = (p.2, p.1)`（`MirrorSlice.swap`），三条性质：
+
+- `swap_fst`／`swap_snd`（皆 `rfl`）、`swap_swap : swap (swap p) = p`（`rfl`）——`nzPair` 是子类型包 `K × K`，交换两次在项上就是同一个项，不需要 `Subtype.ext`；
+- ★★★★ `bc_swap : bc (swap p) = bc p`——`bc_val` 展开后 `p.2 * p.1 = p.1 * p.2` 走 `mul_comm`；
+- ★★★★ `moveNZ_swap : moveNZ (swap p) (swap q) ↔ moveNZ p q`——不碰 `moveK` 的 `∃ z` 结构，直接走 §144 的 `moveNZ_iff_neRel_bc` 双边 + `bc_swap`，四行。
+
+这一步的意义是：`swap` 是**保轨道结构**的对合。凡是在双非零片上用坐标写出的命题，交换后仍成立，只是「第一坐标」与「第二坐标」互换。
+
+### 148.2 镜像规范形
+
+`mirror p = (1, bc p)`（`MirrorSlice.mirror`），与 §145 的 `norm p = (bc p, 1)` 逐位对偶：
+
+- `mirror_fst`／`mirror_snd`（`rfl`）；`bc_mirror : bc (mirror p) = bc p`（`bc_val` 后 `one_mul`）；
+- ★★★★ `moveNZ_mirror : moveNZ p (mirror p)`——`moveNZ_iff_neRel_bc` + `bc_mirror` + `neRel_refl`。
+
+换句话说：**每个双非零轨道都同时经过两个截面**，一条在 `c = 1` 上，一条在 `b = 1` 上。这是比 §145 更强的陈述（§145 只知道经过 `c = 1`）。
+
+### 148.3 镜像截面的两点结构
+
+`flipSecond q = (q.1, −q.2)`、`bc_flipSecond_val : bc (flipSecond q) = −bc q`（`mul_neg`）、`moveNZ_flipSecond_mirror`（同一 `Or.inr` + `neg_neg` 套路）。
+
+★ `first_one_form`：`moveNZ p q → q.1 = 1 → q.2 = bc p ∨ q.2 = −bc p`。它的证明与 §145 `second_one_form` 不同，值得记下来：
+
+- `moveK` 给出 `z ≠ 0` 与两支。取第一支 `q.1 = z * p.1`，由 `q.1 = 1` 得 `hz1 : z * p.1 = 1`；
+- `hc : q.2 = p.2 / z` 经 `div_mul_cancel₀ p.2 hz` 得 `hqz : q.2 * z = p.2`；
+- 于是 `q.2 = q.2 * 1 = q.2 * (z * p.1) = (q.2 * z) * p.1 = p.2 * p.1 = bc p`。
+- 第二支 `q.1 = −(z * p.1)` 同法，只是把 `1` 换成 `−(z * p.1)`，中间多一次 `mul_neg`，最后得 `−(bc p)`。
+
+§145 里同一步是「先解出 `p.2 = z`，再代回 `q.1`」；这里坐标换了位，解 `z` 不如直接把 `z * p.1 = 1` 当乘法单位元用。两种写法都对，后一种不产生 `z = p.1⁻¹` 这种中间项，`field_simp` 也不用出场。
+
+- `sliceSnd K p = {q | moveNZ p q ∧ q.1 = 1}`、`mem_sliceSnd`（`Iff.rfl`）；
+- ★★★★ `sliceSnd_eq_pair`（奇特征）：ext + `first_one_form` 两支，各给 `Subtype.ext (Prod.ext ?_ ?_)` 再 `show`；
+- ★★★★ `sliceSnd_ncard_odd = 2`（`Set.ncard_pair (mirror_ne_flip p h)`）；
+- 特征 2：`mirror_eq_flip_char_two`（用 `eq_neg_self_char_two`，`.2` 分量 `rfl`）、`sliceSnd_ncard_char_two = 1`（先把截面化成单点集，再 `Set.ncard_singleton`）。
+
+`mirror_ne_flip` 走的是第二坐标：`congrArg (fun q => q.1.2) h'` 后 `simpa [mirror_snd, flipSecond_snd]`，再 `neg_ne_self h (bc p).2 hh.symm`。§145 的 `norm_ne_flip` 走第一坐标，结构完全平行。
+
+### 148.4 两种截面同一账
+
+- ★★★★ `slices_ncard_eq (p) : (sliceSet p).ncard = (sliceSnd p).ncard`——`by_cases h : (−1 : K) = 1`，两支各把两个 `ncard` 换成 1 或 2。
+- ★★★★ `sliceSnd_eq_image_sliceSet (p) : sliceSnd p = swap '' sliceSet (swap p)`——镜像截面不是「另一个截面」，它是「换位参数下的 `c = 1` 截面」的换位像。正向：`q ∈ sliceSnd p` 取见证 `swap q`，`moveNZ_swap p q` 反向用；反向：给 `r ∈ sliceSet (swap p)`，先 `have h1' : moveNZ (swap p) (swap (swap r)) := by simpa [swap_swap] using h1`，再 `(moveNZ_swap (p := p) (q := swap r)).mp h1'`。
+
+两条合起来就是边界 1 的答案：**截面选在哪条坐标轴上是任意的，但任意性不产生任何可观测差别**——点数相同，且两者是同一个构造在 `swap` 下的像。
+
+### 148.5 镜像版的完全性
+
+与 §145 尾部三条一一对应：
+
+- `mirror_eq_mirror_iff : mirror p = mirror q ↔ bc p = bc q`；
+- `mirror_eq_flip_iff : mirror p = flipSecond (mirror q) ↔ bc p = −bc q`；
+- ★★★★ `moveNZ_iff_mirror_eq_or_flip : moveNZ p q ↔ (mirror p = mirror q ∨ mirror p = flipSecond (mirror q))`。
+
+### 148.6 判决与数值
+
+`mirror_slice_verdict` 七合取：`moveNZ_mirror`／`first_one_form`／`sliceSnd_ncard_odd`／`sliceSnd_ncard_char_two`／`slices_ncard_eq`／`sliceSnd_eq_image_sliceSet`／`moveNZ_iff_mirror_eq_or_flip`。
+
+`s156_num.py`：十五域（GF(2/3/5/7/11/13/17/19/23) 与 GF(4/8/9/16/25/27)）**26581/26581 PASS**。逐条检查 A–G：
+
+| 域 | q | 特征 2 | 双非零轨道 | 截面点数 |
+|---|---|---|---|---|
+| GF(2) | 2 | 是 | 1 | 1 |
+| GF(3) | 3 | 否 | 1 | 2 |
+| GF(5) | 5 | 否 | 2 | 2 |
+| GF(7) | 7 | 否 | 3 | 2 |
+| GF(11) | 11 | 否 | 5 | 2 |
+| GF(13) | 13 | 否 | 6 | 2 |
+| GF(17) | 17 | 否 | 8 | 2 |
+| GF(19) | 19 | 否 | 9 | 2 |
+| GF(23) | 23 | 否 | 11 | 2 |
+| GF(4) | 4 | 是 | 3 | 1 |
+| GF(8) | 8 | 是 | 7 | 1 |
+| GF(9) | 9 | 否 | 4 | 2 |
+| GF(16) | 16 | 是 | 15 | 1 |
+| GF(25) | 25 | 否 | 12 | 2 |
+| GF(27) | 27 | 否 | 13 | 2 |
+
+轨道数与 §143/§144/§147 表逐行一致（GF(17) 8 = §139 的 `11 − 3`、GF(19) 9 = `12 − 3`、GF(23) 11 = `14 − 3`）。
+
+数值里踩到一个与 Lean 无关的坑：素域用 `int` 表示元素、扩域用 `tuple`，`moveK` 邻接判定写成 `if b2 in idx and (b2, cz) in idx`，素域上 `b2` 是 `int` 而 `idx` 的键是 `(b, c)`，第一个合取恒假，并查集完全不合并——表面现象是「每个点自成轨道」，被断言 A 当场抓出。改为只查 `(b2, cz) in idx` 即通。教训：数值脚本里**键的类型必须与构造元素的方式一致**，混合表示要在入口统一。
+
+### 148.7 诚实边界
+
+1. 仍不做 `Fintype` 实例化，基数走 `Set.ncard`（与 §145/§146 同口径，§145.8 边界 3 仍开）。
+2. 两截面的同一性只到「换位像」+「点数相等」；`swap` 本身已作为 `def` 给出，但未写成 `nzPair K ≃ nzPair K` 的 `Equiv` 实例并证明它把 `sliceSet` 送到 `sliceSnd`（要做只是一层包装，本批按「不增实体」略过）。
+3. 轴点与零点的「截面」（各 1 条轨道）仍不在此模块——§145.8 边界 2 保持打开。
+4. 特征 2 与奇特征都只证「截面点数」，未证「截面上 `±` 两点恰是稳定子的两个陪集代表」——那需要 §142 的 `stabAxisEquiv` 那类显式同构，属 §149 起的候选。
