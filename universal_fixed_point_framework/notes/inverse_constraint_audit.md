@@ -12407,3 +12407,76 @@ supportSplitEquiv : K × K ≃ ZeroPt ⊕ (FirstPt ⊕ (SecondPt ⊕ DoublePt))
 3. `doublePtEquivNz` 成立靠 `DoublePt` 与 `nzPair` 定义体相同（`abbrev` 与 `def` 的展开），不是内容性定理。
 4. 全部结论仍带 `[Fintype K]` 与 `[DecidableEq K]`。
 5. 判决 2 的「点数 = 轨道数 × 轨道大小」逐块乘式仍未写（`(q−1)² = k_双非零 × 2(q−1)` 这一层需要轨道-稳定子计数），留待后批。
+
+## §157 把「点数 = 轨道数 × 轨道大小」写成定理：商纤维 ≃ 轨道 + 常数纤维计数（第 208 批）
+
+### 157.1 问题：乘式此前只是数值核对
+
+§149 的 ★★★★`orbit_card_via_split : |Quotient (ms K)| = 3 + |Quotient (nzSetoid K)|` 只把轨道空间拆成「3 + k」，`k` 本身仍是一个商类型的基数；「点数 = 轨道数 × 轨道大小」在 §147／§149／§155 里靠逐域数值表核对，Lean 侧没有任何乘式。本批把乘式落成定理，先做双非零块（`nzPair`），因为三块轴侧各只有一条轨道、乘式是 `1 = 1 × 1` 与 `q−1 = 1 × (q−1)`，无信息量。
+
+### 157.2 ★★★★ 商纤维 ≃ 轨道：`fiberEquivOrbit`
+
+```text
+fiberEquivOrbit (p : nzPair K) :
+  {x : nzPair K // Quotient.mk (nzSetoid K) x = Quotient.mk (nzSetoid K) p}
+    ≃ MulAction.orbit (Kˣ × ℤˣ) p.1
+```
+
+- 正向 `x ↦ ⟨x.1.1, _⟩`：`Quotient.exact x.2` 给出 `moveNZ K x.1 p`，经 §139 `moveK_iff_exists_act` 得 `∃ g, g • x.1.1 = p.1`，取 `g⁻¹` 用 `inv_smul_smul` 回推 `g⁻¹ • p.1 = x.1.1`。**方向要逆**：`moveK_iff_exists_act` 的 `∃ g` 是把第一点送到第二点，故取逆元。
+- 逆向 `y ↦ ⟨⟨y.1, _, _⟩, Quotient.sound _⟩`：两个坐标非零由本批新引理 `mem_orbit_fst_ne_zero`／`mem_orbit_snd_ne_zero` 供给（§139 `act_fst`／`act_snd` 配 `mul_ne_zero`／`div_ne_zero`，`ℤˣ` 的整数值非零由 `OrbitStabilizer.cast_ne_zero` 处理）；商的证明再取一次 `g⁻¹`。
+- `left_inv`／`right_inv` 均为 `Subtype.ext (Subtype.ext rfl)`／`Subtype.ext rfl`——双向保持底层点不动，逆映射在代表点层是恒等。
+
+由此 `card_fiber_eq_orbit_card : |{x // mk x = mk p}| = Nat.card (orbit p.1)`（`Fintype.card_congr` + `Nat.card_eq_fintype_card`），把 §119 全局 `instFintypeQuotient` 的商口径与 §139 的 `MulAction.orbit` 口径接通。
+
+### 157.3 ★★★★ 常数纤维 ⇒ 乘式：`card_nzPair_of_fiber_const`
+
+```text
+card_nzPair_of_fiber_const (c : ℕ)
+  (hc : ∀ q : Quotient (nzSetoid K), |{x // mk x = q}| = c) :
+  |nzPair K| = |Quotient (nzSetoid K)| * c
+```
+
+路线：`Equiv.sigmaFiberEquiv` 把 `nzPair` 展成 `Σ q, fiber q`（`Fintype.card_congr` 反向使用），`Fintype.card_sigma` 展成 `Σ_q |fiber q|`，`Finset.sum_congr` 把被加项换成 `c`，`Finset.sum_const` + `Finset.card_univ` + `smul_eq_mul` 收成 `k * c`。
+
+此定理只证一次、两特征复用：`c` 是参数，奇特征取 `2|Kˣ|`、特征 2 取 `|Kˣ|`。它同时是 §152.3 所提仓的「结构 routed」——若某域纤维不常数，则本定理不适用（`hc` 不可满足），不留缺口。
+
+### 157.4 两条特征各自填常数
+
+奇特征（`h2 : (-1 : K) ≠ 1`）：
+
+- ★★★★ `orbit_card_of_pair p h2 : Nat.card (orbit p.1) = 2 * |Kˣ|`（§142 `mathlib_orbit_card_generic` + `Nat.card_eq_fintype_card`）；
+- ★★★★ `card_fiber_of p h2`、`card_fiber_odd q h2`（后者用 `Quotient.out_eq` 把任意 `q` 归到 `mk (out q)`；注意方向是 `q = mk (out q)`，故 `rw [hq]`）；
+- ★★★★ `nzPair_card_via_orbits h2 : |nzPair K| = |Quotient (nzSetoid K)| * (2 * |Kˣ|)`。
+
+特征 2（`h2 : (-1 : K) = 1`）：
+
+- ★★★★ `orbit_card_of_pair_char_two p h2 : Nat.card (orbit p.1) = |Kˣ|`——先 `Nat.card_coe_set_eq` 把 `Nat.card` 换成 `Set.ncard` 才能套 §143 `orbit_generic_card_char_two`，再 `Nat.card_eq_fintype_card` 回到 `Fintype` 口径，两步口径不能省；
+- ★★★★ `card_fiber_char_two q h2`、`nzPair_card_via_orbits_char_two h2 : |nzPair K| = |Quotient (nzSetoid K)| * |Kˣ|`。
+
+另给 ★★★`nzPair_card_orbit_form p h2 : |nzPair K| = k * Nat.card (orbit p.1)`：把常数换成任一代表点的轨道大小，是纯轨道口径的乘式（不必先知道 `2|Kˣ|`）。
+
+### 157.5 与 §155／§156 合成
+
+- ★★★★`card_double_via_orbits h2 : |DoublePt K| = |Quotient (nzSetoid K)| * (2 * |Kˣ|)`；
+- ★★★★`card_double_via_orbits_char_two h2 : |DoublePt K| = |Quotient (nzSetoid K)| * |Kˣ|`。
+
+两式 = §156 `card_double_part_nzPair`（`|DoublePt| = |nzPair|`）× 本批 `nzPair_card_via_orbits(_char_two)`。至此 §156 边界 5 所留的「`(q−1)² = k_双非零 × 2(q−1)` 这一层需要轨道-稳定子计数」已闭合：乘式的两因子都是 Lean 项，`k` 是 §149 类型级分解里的商基数。
+
+判决 `orbit_bundle_verdict`（奇特征下四合取）。
+
+### 157.6 数值对照与诚实边界
+
+`s165_num.py` 15 域 **90/90 PASS**：A 双非零点数 `(q−1)²`；B 符号商（`neRel`，即 §148 `bc` 的 ± 商）每条类基数相同；C 常数 `c0 = 2|Kˣ|`（奇）／`|Kˣ|`（特征 2）；D 点数 = 轨道数 × `c0`；E 轨道-稳定子逐点 `c0 · |Stab| = |G|`（`G = Kˣ × ℤˣ`，`|G| = 2(q−1)`）；F 两条独立路径的轨道数相等——符号商类数 vs `moveK` 全点轨道划分。
+
+表（`q / char2 / |nz2| / k / c0 / |G|`）：`2 / 1 / 1 / 1 / 1 / 2`；`3 / 0 / 4 / 1 / 4 / 4`；`5 / 0 / 16 / 2 / 8 / 8`；`7 / 0 / 36 / 3 / 12 / 12`；`11 / 0 / 100 / 5 / 20 / 20`；`13 / 0 / 144 / 6 / 24 / 24`；`17 / 0 / 256 / 8 / 32 / 32`；`19 / 0 / 324 / 9 / 36 / 36`；`23 / 0 / 484 / 11 / 44 / 44`；`4 / 1 / 9 / 3 / 3 / 6`；`8 / 1 / 49 / 7 / 7 / 14`；`9 / 0 / 64 / 4 / 16 / 16`；`16 / 1 / 225 / 15 / 15 / 30`；`25 / 0 / 576 / 12 / 48 / 48`；`27 / 0 / 676 / 13 / 52 / 52`。
+
+`k` 列与 §147／§149 的轨道表的双非零列逐域一致（`2,1,2,3,5,6,8,9,11,3,7,4,15,12,13`），故本批乘式与前三批的独立计数互为校验。
+
+边界：
+
+1. `fiberFintype`（`Fintype {x // mk x = q}`）只能由 `Fintype.ofFinite` 装——`Quotient (nzSetoid K)` 上的相等不可判定（`DecidableEq` 不自动合成），故走 `Classical.choice`，`Fintype.card` 只作 `Nat.card` 口径使用，不能 `#eval`。这是 §119 全局实例的同一条限制，本批没有绕开它，只是让它可用。
+2. `card_nzPair_of_fiber_const` 里「纤维为常数」是**假设** `hc`，它不证明常数性；常数性由 §142／§143 的轨道基数 + `card_fiber_eq_orbit_card` 在两条特征下分别供给。结构上保证：某域若纤维不常数，则该域的乘式定理不可实例化，不产生假定理——但这仍是「逐特征」而非「任意载体」的结论。
+3. 三块轴侧的乘积式未写：`1 = 1 × 1`、`q−1 = 1 × (q−1)` 这类乘式没有 Lean 项；本轮只做双非零块，轴侧乘积式留待后批（数值上平凡，但「每块都是轨道数 × 轨道大小」这一全称形式仍缺三块）。
+4. 轨道数 `k` 仍是商类型基数，未换成 `(q−1)/2` 一类域闭式；闭式化需要 `Kˣ/{±1}` 的显式商结构与 `±1` 作用，留待后批。
+5. `nzPair_card_orbit_form` 以「轨道大小与代表点无关」为隐含前提，该前提由 `Nat.card (MulAction.orbit ·)` 的单值性保证，不是本批新定理。
+6. 全部结论仍带 `[Fintype K]` 与 `[DecidableEq K]`；后者只服务 §148 `bc`／`neRel` 的判定，不进入结论的语义。

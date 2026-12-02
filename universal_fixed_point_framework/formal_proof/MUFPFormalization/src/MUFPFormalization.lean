@@ -361,3 +361,4 @@ import MUFPFormalization.KernelInterStab
 import MUFPFormalization.KernelCardNormal
 import MUFPFormalization.SupportCardPartition
 import MUFPFormalization.SupportSplitEquiv
+import MUFPFormalization.OrbitBundleCount
