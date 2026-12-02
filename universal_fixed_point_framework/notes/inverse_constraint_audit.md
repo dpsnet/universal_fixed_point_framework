@@ -14379,3 +14379,82 @@ Set.range (fullInv (K := K)) =
    命名容易误导成 `a*a = b*b`。这决定了本批的证明必须 `sq_eq_one_iff` → `sqRel` → `sqRel_eq_eq` 三步走，
    若按「平方相等」去构造（先证 `a*a = 1*1` 再 `mul_self_eq_mul_self_iff`）则落到 §172 已走过的 `±z` 路，
    与特征 2 无关（在特征 2 下那条路仍然给 `{z, -z}` 而 `z = -z`，要额外一步才能塌缩）。
+
+## §174 平方根集势的上界与二歧：把 `c = ±1` 推广到任意 `c`（第 225 批）
+
+### §174.1 缺口的切分
+
+§173.6-1 记的是「一般 `c` 的 `{y ∣ y*y = c}` 计数需二次特征，纯内生口径不可用」。这句对
+**「哪些 `c` 有根」**（判别）成立，对**「有根时几个根」**（计数）不成立——后半不需要二次特征，
+只需要 `±` 结构。本批把判别与计数切开：计数机检，判别明确留开，不再把两件事混记为一条阻塞。
+
+### §174.2 证明路线
+
+1. 给定一个根 `z`，任意根 `y` 满足 `y*y = z*z`，`mul_self_eq_mul_self_iff` 给出 `y = z ∨ y = -z`，
+   故解集 ⊆ `{z, -z}`（**吸收引理**，本批的枢纽）；
+2. 根集对 `y ↦ -y` 封闭（`neg_mul_neg`）——这一步使「吸收」升成「相等」：
+   `{z, -z} ⊆ s` 与 `s ⊆ {z, -z}` 夹出 `s = {z, -z}`；
+3. `z ≠ -z` 时势 = 2（`Set.ncard_pair`）；`z = -z` 时 `{z, -z}` 退化成单点，势 ≤ 1；
+4. 任意 `c` 的 `≤ 2`：分「空 / 非空」——非空时取根 `z`，用吸收引理 + `Set.ncard_le_ncard`；
+5. 奇特征 + `c ≠ 0`：`z ≠ 0`（否则 `c = 0`）与 `z ≠ -z`（否则 `(2:K) * z = 0` 逼 `2 = 0`，
+   与 `-1 ≠ 1` 矛盾），于是非空时恰 2、空时 0——**没有 1**；
+6. 特征 2：`y*y = z*z ⟹ y = ±z`，而 `±` 塌缩（`-z = (-1)*z`，`-1 = 1`）故 `y = z`，至多一个。
+
+### §174.3 接口清单（`MUFPF.SquareRootBound`，9 定理 / 0 def / 0 sorry）
+
+| 定理 | 陈述 |
+| --- | --- |
+| ★★★★`sq_roots_subset_pair` | `z*z = c → {y ∣ y*y = c} ⊆ {z, -z}` |
+| ★★★★`neg_mem_sq_roots` | `z*z = c → -z ∈ {y ∣ y*y = c}` |
+| ★★★★`sq_roots_eq_pair` | 再加 `z ≠ -z` ⟹ 解集 = `{z, -z}` |
+| ★★★★`ncard_sq_roots_eq_two` | 同上 ⟹ 势 = 2 |
+| ★★★★`ncard_sq_roots_le_two` | **任意** `c`（含 0）⟹ 势 ≤ 2 |
+| ★★★★`ncard_sq_roots_eq_two_of_root` | 奇特征 + `c ≠ 0` + 有根 ⟹ 势 = 2 |
+| ★★★★`ncard_sq_roots_dichotomy` | 奇特征 + `c ≠ 0` ⟹ 势 = 0 或 2 |
+| ★★★★`ncard_sq_roots_char_two_le_one` | 特征 2 ⟹ 势 ≤ 1（任意 `c`） |
+| ★★★★`square_root_bound_verdict` | 三合取总表 |
+
+`variable {K : Type u} [Field K] [Fintype K] [DecidableEq K]`；`open MUFPF.CharTwoCollapse / UnitRootCount`。
+
+### §174.4 这条定理的语义（重要）
+
+「势 = 0 或 2」**不是**计数完备，而是把计数问题**归约**为判别问题：
+`#{x : x² = c} = 2 · [c 是平方]`。所以 §174 之后，「平方根个数」这条线上的**唯一**剩余自由度
+是「`c` 是否平方」，而不是「几个」。这与 §171（存在性）、§172（`-1` 格恰 2）、§173（`c = ±1` 格）
+拼起来，恰好把 `c = 1`、`c = -1` 两格填满，一般 `c` 只剩判别。
+
+一个副产品：`c = 0` 时解集 = `{0}`、势 = 1，这正是二歧在 `c = 0` 处**失效**的原因——
+`0` 是唯一「非平方也非非平方」的元素（`0 * 0 = 0`，且 `z = -z = 0`）。本批只给 `≤ 2` 的弱形式
+覆盖它，没有把「`c = 0` ⟹ 势 = 1」单独成定理（登记为未做）。
+
+### §174.5 构建与数值
+
+- 单模块 `b227mod.log`：**3214 jobs / 0 warning / 0 error**（基线 §173 = 3213）；
+- 全库 `b227lib.log`：**4074 jobs / 0 error / 10 warning**，10 条位置与基线逐条相同；
+- 模块体量 **179 行 / 7425 字节 / 6213 字符**，9 定理、0 `sorry`、LF、无 BOM；
+- 数值 `s183_num.py`：15 域 **56 项 = 56/56 PASS**，逐 `c` 穷举（GF(27) 上 27 个 `c` 全查）：
+  `Q1` 15（势 ≤ 2）、`Q2` 12（奇特征 `c ≠ 0` 势 ∈ {0,2}）、`Q3` 3（特征 2 势 ≤ 1）、
+  `Q4` 15（`c = 0` 势 = 1）、`Q5` 12（两支都真实出现，二歧非空）；
+- 库根 380 → **381 行**、357 → **358 imports**，末行 `import MUFPFormalization.SquareRootBound`。
+
+### §174.6 诚实边界
+
+1. **判别侧空白照旧**：「哪些 `c` 是平方」需二次特征（Legendre / `IsSquare` 判别），纯内生口径不可用；
+   `±1` 两格已由 §170–§173 填满，一般 `c` 未做，也未引入外部特征标绕过。
+2. `c = 0` 的「势 = 1」未成定理（只有 `≤ 2` 覆盖）。
+3. 特征 2 的 `≤ 1` 是「至多一个」，**不给非空**；§173 的「`c = 1` 恰一个」需要单独的非空证明。
+4. `CharP K 2` 类型级桥仍未建（沿用 `h : (-1:K) = 1`）。
+5. `Fin n` 参数化、`(p, n)` 唯一性、`degenerate_ncard` 一般化，照旧挂账。
+
+### §174.7 踩坑（四条）
+
+1. **`Set.finite_pair` 不存在**：`Set.finite_singleton` 有，成对有限性要 `(Set.finite_singleton b).insert a`；
+   且 `insert` 是**前置**——`(Set.finite_singleton z).insert (-z)` 的类型是 `{-z, z}.Finite`，
+   与目标 `{z, -z}.Finite` 不匹配，必须写成 `(Set.finite_singleton (-z)).insert z`。
+2. **`by_cases h : z = -z` 里的 `rw [h, Set.insert_eq_self, ...]` 会重写目标两侧**（得 `{-z, - -z}`），
+   `Set.insert_eq_self` 随即失配。改走「`⊆ {z}` + `Set.ncard_le_ncard` + `Set.ncard_singleton`」，
+   不做集合重写。
+3. **特征 2 的 `-z = z` 不能由 `h : -1 = 1` 直接 `Eq.symm`**（类型不符：`h` 是 `K` 上的等式，
+   目标是 `-z = z`）。须 `rw [← neg_one_mul, h, one_mul]`——先把 `-z` 写成 `(-1)*z`。
+4. **`neg_one_eq_one_iff_two_eq_zero` 在 `MUFPF.CharTwoCollapse`**，而 `open` **不传递**：
+   本模块只 `open MUFPF.UnitRootCount` 时它不在作用域，须再 `open MUFPF.CharTwoCollapse`。
