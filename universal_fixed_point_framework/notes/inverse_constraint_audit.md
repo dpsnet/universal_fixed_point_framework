@@ -12031,3 +12031,65 @@ D 三条两两不等；E 每点恰属四格之一、且 `#轨道 = 3 + #双非�
 3. `orbit_card_via_split` 需要 `[Fintype K]`；`Fintype (Quotient (nzSetoid K))` 的实例化仍未做（§137.7-5、§145.8 边界 3 同款口径）。
 4. 特征 2 下 `inl 1` 与 `inl 2` 的轨道大小同为 `q−1`，此时「第一轴」与「第二轴」在**类型上仍分属两个位**（`axisClass 1 ≠ axisClass 2` 已由 §147 的 `axisClass_injective` 保证），但两者的稳定子都退化为 `2`（§141），语义上不可再由大小区分——本批不处理，属「三轴语义」开口。
 5. 仍未把 `gtag` 的 `Fin 3`（支撑分档）与 `axisClass` 的 `Fin 3`（轨道命名）写成同一个映射的两面；本批只做到「`axisClass` 与分解的三个位对齐」，`ztag = 1` 覆盖「第一轴 + 双非零」这件事依然只能由第二分量读出（§147.2 边界 ② 保持打开）。
+
+## §150 三条完全不变量同源（第 201 批）
+
+### 150.1 问题：三个「完备」互不相识
+
+到 §149 为止，同一个商 `Quotient (ms K)` 上有三条互不引用的不变量：
+
+- §130 的 `gtag : K × K → Fin 3 × Quotient (sqSetoid K)`，完备性写作 `moveK_iff_gtag`；
+- §130 的 `orbitLabel := Quotient.liftOn q (gtag K) …`，单射性写作 `orbitLabel_injective`；
+- §149 的 `orbitSpaceSplit : Quotient (ms K) ≃ Fin 3 ⊕ Quotient (nzSetoid K)`，完备性写作 `split_mk_iff`。
+
+三条各说各的「两轨道相等 ⟺ 标签相等」，但没有一条定理说**它们划分同一批等价类**。这正是「完全不变量」这个词的薄弱处：完备性只保证「同轨 ⟹ 同标签」，单射性只保证「同标签 ⟹ 同轨」，三者分别成立并不等于三者同源。
+
+### 150.2 三条拼在一起
+
+`split_mk_iff`：在 `K × K` 层把分解的完备性写成双向等价（`(orbitSpaceSplit K).injective` 与 `Quotient.sound` 各一支，`Quotient.exact` 给的正是 `moveK`，因为 `ms` 的 `r` 就是它）。
+
+`gtag_eq_iff_split_eq`：`gtag K p = gtag K q ↔ split ⟦p⟧ = split ⟦q⟧`，一行 `rw [← moveK_iff_gtag …, ← split_mk_iff …]`——两条链路都在 `moveK` 上落脚，这是它们同源的**唯一原因**。
+
+`orbitLabel_mk`：`orbitLabel K ⟦p⟧ = gtag K p`，`rfl`（`orbitLabel` 本来就是 `Quotient.liftOn`）。
+
+`orbitLabel_eq_iff_split_eq`：商层双向。正向 `orbitLabel_injective` 得 `a = b` 再 `congrArg`，反向 `(orbitSpaceSplit K).injective` 得 `a = b` 再 `congrArg`。于是
+
+**判决**：`gtag`／`orbitLabel`／`orbitSpaceSplit` 给出同一个划分，差别只在**码的选择**——`Fin 3 × Quotient sqSetoid` 把「零区三型 × ± 类」写成矩形表，`Fin 3 ⊕ Quotient nzSetoid` 把它写成「三个退化位 + 双非零部分」。
+
+### 150.3 第一个 `Fin 3` 分量为何不足以定位轨道
+
+§147.2 边界 ② 一直写着「`ztag = 1` 同时覆盖第一轴与双非零部分，要靠第二个分量才分得开」。本批把它写成三条定理：
+
+- `orbitLabel_axisClass_fst (i) : (orbitLabel K (axisClass K i)).1 = i`——三个轴位的标签第一分量**就是位号**（`fin_cases` 三段，分别 `gtag_zero_zero`／`gtag_one_zero`／`gtag_zero_one` 后 `rfl`）。
+- `orbitLabel_double_fst (p) : (orbitLabel K ⟦(p.1.1,p.1.2)⟧).1 = 1`——双非零部分的标签第一分量**恒为 1**（`gtag_of_ne_fst`，`p.2.1` 供 `b ≠ 0`）。
+- `label_fst_collision (p)`：把两条拼起来，第一轴与双非零轨道在 `Fin 3` 分量上取同一值。
+
+**补救**：`split_separates_axis_from_double` 说明真正区分它们的是分解的 `inl/inr` 分支——`axisClass 1` 落 `inl 1`，双非零点落某个 `inr x`，且 `axisClass 1` **不可能**落 `inr`（`Sum.inl_ne_inr`）。所以「第二分量可分」这句话的准确形式是「分支可分」，不是「第一个 `Fin 3` 可分」。
+
+值得注意的是这里没有引入任何新对象：`Fin 3` 还是那个 `Fin 3`，只是它在两个码里承担的角色不同——在 `Fin 3 × …` 里它是 `ztag`（按支撑坐标分档），在 `Fin 3 ⊕ …` 里它是轨道名。两条定理族（§147 的 `axisClass_*` 与 §133 的 `gtag_*`）此前各自独立，本批通过 `moveK` 把它们接起来。
+
+### 150.4 `Fintype` 口径
+
+- `fintypeCard_split [Fintype K] : Fintype.card (Quotient (ms K)) = 3 + Fintype.card (Quotient (nzSetoid K))`——`rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]` 后交给 §149 的 `orbit_card_via_split`。这关闭了 §149.8 边界 3 的一半（`k` 侧仍走 §119 的全局实例，故 `noncomputable`）。
+- `fintypeCard_nz_eq_ne`：`Fintype.card (Quotient (nzSetoid K)) = Fintype.card (Quotient (neSetoid K))`，`Fintype.card_congr (doubleOrbitLabel K)`。这条把 §144 的双射升级为**基数的同一**，于是 `k` 的两个口径（双非零轨道商 / 乘积标签 `±` 商）在 `Fintype.card` 层再无区别。
+
+### 150.5 数值对照：75/75
+
+`s158_num.py` 在同样的十五个有限域上检查五项（A–E），全部 PASS：
+
+- A `#distinct gtag 键 = 轨道数`；
+- B `#distinct 分解键 = 轨道数`；
+- C 两套键**逐点对**给出同一划分（`gtag x = gtag y ⟺ split x = split y`，对全部 `q⁴` 个点对）；
+- D 双非零点与第一轴点的 `ztag` 同为 1；
+- E `#轨道 = 3 + #双非零轨道`。
+
+轨道数表与 §147／§148／§149 逐行一致（GF(2) 4、GF(3) 4、GF(5) 5、GF(7) 6、GF(11) 8、GF(13) 9、GF(17) 11、GF(19) 12、GF(23) 14、GF(4) 6、GF(8) 10、GF(9) 7、GF(16) 18、GF(25) 15、GF(27) 16）。
+
+本轮又踩了同一个族的坑，值得记下：`ztag` 写成 `if b == 0` 时，素域（元素是 `int`）全对，扩域（元素是 `tuple`）里 `b == 0` **恒假**（元组永不等于整数 0），于是 `ztag` 恒返回 1，A/B/C 在六个扩域上全灭、素域全过。修法是把零元当参数传进 `ztag(p, Z)` 与 `Z` 比较。这是 §148 那个「键的类型必须与构造元素的方式一致」的**第二次**同族事故，且这次表现更隐蔽：断言 D 仍然 PASS（它断言的正是「恒为 1」），只有 A/B/C 一起失败才暴露 `ztag` 从未取到 0 或 2。教训：数值脚本里凡与「零」比较，都要用域自带的零元，不要用字面量。
+
+### 150.6 诚实边界
+
+1. 未构造 `Fin 3 × Quotient (sqSetoid K)` 与 `Fin 3 ⊕ Quotient (neSetoid K)` 之间的显式 `Equiv`。原因是两者第二项的**类型不同**：矩形码的第二项在轴上取 `sq0`、在双非零部分取非零平方类，直和码则把轴上三型留在 `Fin 3`、把双非零部分整块搬到 `Quotient (neSetoid K)`。要做 `Equiv` 必须先把 `Fin 3 × Quotient sqSetoid` 里的「轴上三行」拆出来，那本质上就是重写 `tagToSum`——已有 `quotToSum_tag0/1/2` 覆盖了像上的可逆性，故本批判定「不必再构造」。
+2. `label_fst_collision` 只说明第一分量不足以区分，未给「第二分量足以区分」的定量刻画。严格说，`gtag` 的第二分量在轴上恒为 `sq0`、在双非零部分非零，这一点由 `sqClass_zero_eq_iff` 与 `mul_ne_zero` 保证，但本模块没有把「第二分量可分 ⟺ 支撑型不同」写成定理。
+3. `Fintype` 侧仍依赖 §119 的全局 `noncomputable instance`，不能 `#eval`。`Quotient (ms K)` 的 `Fintype` 实例化没有单独命名，靠类型类搜索获得，故实例名不可引用。
+4. 特征 2 下 `axisClass 1` 与 `axisClass 2` 的标签第一分量仍为 1 与 2（`orbitLabel_axisClass_fst` 在 `q = 2` 时照样成立），但两者是否同轨由 `axisClass_injective` 决定（不同轨）。「同为特征 2、同大小、不同位」这件事在三轴语义上仍只是登记，不是定理。
