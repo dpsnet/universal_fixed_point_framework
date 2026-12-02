@@ -11336,3 +11336,145 @@ pairToK (z : Quotient (neSetoid K) × Bool) := bif z.2 then negUnit (Quotient.ou
 3. 「零点分类四分」的名称可以再收紧：`±` 商是**标签空间**，`bc` 是它的坐标。四型 = 零（无标签）／
    第一轴（`bc = 0`，`b ≠ 0`）／第二轴（`bc = 0`，`c ≠ 0`）／双非零（`bc ∈ K*`，标签取 `±` 类）。
    下一步（§144）应把这条改写成 `doubleNonzeroOrbitEquiv : Quotient (restricted ms) ≃ Quotient (neSetoid K)`。
+
+## §144 双非零轨道的标签双射：`{双非零轨道} ≃ K*/(±)`（第 195 批）
+
+### 144.1 目标与素材
+
+§143.7 的诚实边界 5 把「`bc` 标签双射」列为「只有数值证据」。本批把它提升为类型级：
+
+```
+doubleOrbitLabel : Quotient (nzSetoid K) ≃ Quotient (neSetoid K)
+```
+
+即双非零片的轨道商与非零元素的 `±` 商**同构**——不是「标签单射」，而是两侧同基数且映射可逆。
+新模块 `DoubleOrbitLabel.lean`：225 行 / 9635 字节 / 8220 字符 / 22 条声明 / 0 sorry，
+namespace `MUFPF.DoubleOrbitLabel`，imports `FieldOrbitComplete` + `NonzeroParamSpace` +
+`SignHalving` + `Mathlib.Tactic`。
+
+素材：`moveK`（`ZeroClassFieldGeneric`）、`moveK_iff_sq_of_ne`（§130，`FieldOrbitComplete:297`）、
+`neRel`／`neSetoid`／`neClass`／`neClass_eq_iff`／`neRel_iff_sq`（§134，`NonzeroParamSpace`）、
+`neQuot_card_odd`／`neQuot_card_char_two_sub`／`fullOrbitCardClosed_nat`／`card_neZero`（§143）。
+
+### 144.2 把 §130 的判据限制到双非零片
+
+`ztag` 在双非零片上恒为 1，所以 §130 的两标签判据退化成单标签判据——不是新证明，是**限制**：
+
+- `nzPair K := {p : K × K // p.1 ≠ 0 ∧ p.2 ≠ 0}`；
+- `bc p := ⟨p.1.1 * p.1.2, mul_ne_zero p.2.1 p.2.2⟩`，`bc_val`（rfl）；
+- `moveNZ p q := moveK p.1.1 p.1.2 q.1.1 q.1.2`；
+- ★★★★ `moveNZ_iff_sq`：`moveNZ p q ↔ (q.b·q.c)² = (p.b·p.c)²`，证明只有一行
+  `rw [moveNZ, moveK_iff_sq_of_ne (mul_ne_zero p.2.1 p.2.2) (mul_ne_zero q.2.1 q.2.2)]`
+  ——两个非零前提由 `nzPair` 的第二个分量直接给出，这是把判据搬到子类型上的**唯一**代价；
+- ★★★★ `moveNZ_iff_neRel_bc`：`moveNZ p q ↔ neRel K (bc p) (bc q)`，由 `moveNZ_iff_sq` 与
+  `neRel_iff_sq` 拼，两侧各补一次 `.symm`（`bc_val` 后是 `pb·pc` 与 `qb·qc` 的次序问题）。
+
+`moveNZ_iff_neRel_bc` 是本批的核心：它是**双向**等价，所以 `bc` 不只是不变量，而是**完全不变量**。
+
+### 144.3 商与双射
+
+`nzSetoid K` 由 `moveNZ_iff_neRel_bc` 逐条转写 `neRel_refl`／`neRel_symm`／`neRel_trans` 得到
+（`symm` 一支要写成 `(moveNZ_iff_neRel_bc q p).mpr (neRel_symm …)`，方向错了会在 `Equivalence`
+结构里报「期望 `neRel (bc q) (bc p)`、实得 `neRel (bc p) (bc q)`」）。
+
+双向映射两侧都从**商**出发：
+
+```
+labelFun  := Quotient.lift (fun p => neClass K (bc p))   -- 轨道 ↦ ± 类
+labelInv  := Quotient.lift (fun a => Quotient.mk _ (pointOf a))   -- ± 类 ↦ 轨道
+pointOf a := ⟨(a, 1), a.2, one_ne_zero⟩
+```
+
+`pointOf` 是关键：它把非零元素摆到第一坐标、第二坐标取 `1`，由 `bc_pointOf`（`mul_one`）得
+`bc (pointOf a) = a`，于是 `labelInv` 良定义只需 `moveNZ (pointOf a) (pointOf b)`，
+而这只用 `moveNZ_iff_neRel_bc` + `bc_pointOf` 就落到假设本身。
+
+- `labelFun_labelInv`：`Quotient.inductionOn` 后 `bc_pointOf` 一步收（右逆）；
+- `labelInv_labelFun`：左逆要 `pointOf (bc p) ≈ p`，由 `moveNZ_iff_neRel_bc` 化为
+  `neRel (bc p) (bc p)`，`neRel_refl` 收；
+- ★★★★ `doubleOrbitLabel : Quotient (nzSetoid K) ≃ Quotient (neSetoid K)`。
+
+两侧的 `sound` 都要先 `change moveNZ K …`：`Quotient.sound` 打印出的目标是 `a ≈ b`，
+`rw [moveNZ_iff_neRel_bc]` 匹配不到，必须先 `change` 成 `nzSetoid` 的 `r` 展开式。
+
+### 144.4 计数与四型记账
+
+- ★★★★ `doubleOrbitCard : #双非零轨道 = #(K*/±)`（`Nat.card_congr (doubleOrbitLabel K)`）；
+- ★★★★ `doubleOrbitCard_odd`：`= (|K| − 1)/2`（奇特征，接 §143 `neQuot_card_odd`）；
+- ★★★★ `doubleOrbitCard_char_two`：`= |K| − 1`（接 §143 `neQuot_card_char_two_sub`）；
+- `nzPairEquivProd : nzPair K ≃ K* × K*`（两坐标各自取子类型，`left_inv`／`right_inv` 全 rfl），
+  由此 `instance nzPairFintype [Fintype K]`，★★★ `nzPair_card : #双非零片 = (|K| − 1)²`；
+- ★★★★ `fullOrbitCard_via_double : #轨道 = 3 + #双非零轨道`
+  （`fullOrbitCardClosed_nat` 与 `doubleOrbitCard` 合并）。
+
+`nzPair_card` 的副产品是四型点数守恒的另一半：`1 + (q−1) + (q−1) + (q−1)² = q²` 里，
+双非零那块的点数现在有独立等式，不再靠减法。
+
+### 144.5 编译期踩坑（本批新增）
+
+1. `Equivalence` 的 `symm` 字段方向：`fun {p q} h => …` 里 `h : r p q`、目标是 `r q p`，
+   写 `(moveNZ_iff_neRel_bc p q).mpr` 会直接报类型不符，须 `(… q p).mpr`。
+2. `Quotient.sound` 的目标显示为 `pointOf a ≈ pointOf b`（`Setoid.r` 未展开），
+   `rw [moveNZ_iff_neRel_bc]` 静默不匹配、报 "Did not find an occurrence"；先 `change moveNZ K …`。
+3. `nzPair K` 是 `def` 包出的子类型，**没有**自动 `Fintype` 实例：`Fintype.card (nzPair K)` 报
+   `synthInstanceFailed`。补法是先给等值 `nzPairEquivProd`，再
+   `instance nzPairFintype [Fintype K] := Fintype.ofEquiv _ (nzPairEquivProd).symm`。
+4. 判决定理里用匿名构造子写 `fun K _ _ p q => …` 会把实例参数**当显式参数**绑上，
+   报「类型里是 `[inst : Field K]`、实参是 `(x : Field K)`」；改成
+   `refine ⟨?_, …⟩` + `· intro K _ _ p q; exact …` 即通过。
+5. `NeZero` 之外的零：`F.div` 在 `c = 0` 时不能直接调用（脚本侧），先 `if c = 0 then 0`。
+
+### 144.6 十二域数值复核（`s152_num.py`，144/144 PASS）
+
+脚本用「元素编号 + 乘法表」表示有限域，`moveK` 仍按定义逐 `z` 枚举（不引用本批任何结论），
+对每个域逐项核：A 点数、B 邻域一致（每个点的 `moveK` 邻域 == `bc` 的 `±` 邻域）、
+C 轨道数、D 轨道内 `bc` 同 `±` 类且不同轨道必不同类、E 双射、F 全空间轨道数 = 3 + 双非零、
+四型各 1/1/1/余、G `pointOf` 代表互不同轨。
+
+| 域 | q | #(K*/±) | #双非零点 | 双非零轨道 | 全空间轨道 | 轨道大小 |
+|---|---|---|---|---|---|---|
+| GF(2) | 2 | 1 | 1 | 1 | 4 | 1 |
+| GF(3) | 3 | 1 | 4 | 1 | 4 | 4 |
+| GF(4) | 4 | 3 | 9 | 3 | 6 | 3 |
+| GF(5) | 5 | 2 | 16 | 2 | 5 | 8 |
+| GF(7) | 7 | 3 | 36 | 3 | 6 | 12 |
+| GF(8) | 8 | 7 | 49 | 7 | 10 | 7 |
+| GF(9) | 9 | 4 | 64 | 4 | 7 | 16 |
+| GF(11) | 11 | 5 | 100 | 5 | 8 | 20 |
+| GF(13) | 13 | 6 | 144 | 6 | 9 | 24 |
+| GF(16) | 16 | 15 | 225 | 15 | 18 | 15 |
+| GF(25) | 25 | 12 | 576 | 12 | 15 | 48 |
+| GF(27) | 27 | 13 | 676 | 13 | 16 | 52 |
+
+轨道大小一列与 §140 的稳定子三分吻合：奇特征 `= 2(q−1)`（`stab` 平凡），
+特征 2 `= q−1`（`stab` 为 `ℤˣ`，§141 `orbit_generic_card_char_two`）。
+全空间轨道数一列与 §143 的 `3 + #(K*/±)` 逐域一致（4/4/6/5/6/10/7/8/9/18/15/16）。
+
+首版脚本用 `(-1) % q != 1` 判特征 2，在 `q = 4, 8, 16` 上误判（`(-1) % 4 = 3`），
+三条 `C-expect` 失败；改为在域内判 `NEG[one] == one` 后全通过。这正好说明「特征 2」必须由域运算判定，
+不能由 `q` 的十进制形状推断。
+
+### 144.7 判决与诚实边界
+
+判决（`double_orbit_label_verdict`，六合取）：`bc` 是完全不变量；两侧商同基数；
+奇特征 `#双非零轨道 = (|K|−1)/2`；特征 2 `= |K|−1`；`#双非零片 = (|K|−1)²`；
+`#轨道 = 3 + #双非零轨道`。
+
+**这一批真正闭合的是 §143.4 那条「只有数值证据」的双射**：
+`{双非零轨道} ≃ K*/(±)` 现在是 `Equiv`，故 §143 的 `#轨道 = 3 + #(K*/±)` 里的第二项有了类型级承载。
+
+诚实边界（五条）：
+
+1. `bc` 只对双非零片有定义。轴点与零点仍靠 `ztag`（§129／§130）；要把三段统一成单个不变量，
+   需要一个在 `ztag = 0,1,2` 上分段、且在双非零段退化为 `bc` 的映射，本批没做。
+2. `labelFun`／`labelInv` 用 `Quotient.lift`，经 `Classical.choice`，非可计算。
+3. 轨道内的几何（由 `bc` 复原 `(b,c)` 的规范代表）只以存在性出现：`labelInv` 给的是
+   `pointOf (bc p)`，而 `pointOf (bc p) ≈ p` 这条只在证明里用，没写成「每个轨道恰有一个
+   `second = 1` 的点」这种横截性定理。
+4. `nzSetoid` 实例签名带 `[DecidableEq K]`：数学上不需要（`moveNZ_iff_neRel_bc` 全程不用），
+   但实例已按此签名固定，去前提要改实例签名并重编下游。
+5. `fullOrbitCard_via_double` 里的 `3` 仍来自 §134 的 `Fin 3 ⊕ Quotient (neSetoid K)` 分解，
+   即三个退化型各占一个 `Fin 3` 位；本批**没有**重新证明「这三个位分别就是零、第一轴、第二轴」，
+   那部分是 §134 的构造，§142 的 `orbit_zero_card`／`orbit_stabilizer_axis`／
+   `stab_second_axis_iff` 只在稳定子侧对上。要把 `3` 变成三个成立的轨道计数，还差一条
+   「`Fin 3` 的每个位上的轨道型恰为……」的逐位接口。
