@@ -12221,3 +12221,49 @@ Set.range (orbitLabel K) ≃ Fin 3 ⊕ Quotient (neSetoid K)
 3. 只给「核 ⊆ 每个稳定子」的特征 2 一支，未证「核 = 所有稳定子之交」。
 4. 与 §141 `orbit_card_char_two` 的连接走 `Nat.card` 口径，未在 `Fintype.card` 层重述。
 5. `(−1:K) = 1 ⟺ (2:K) = 0` 沿用 §141 的 `neg_one_eq_one_iff_two_eq_zero`，本批未重证。
+
+## §153 作用核即稳定子之交；三条退化截面各 1 点（第 204 批）
+
+### 153.1 问题：核是不是稳定子族的交
+
+§152 只证了「特征 2 下核 ⊆ 每个稳定子」。一般情形下，核（固定全部点）与「每个稳定子的交」只差量词次序，但这条等式一直没落成定理；它一旦成立，「核平凡 ⟺ 作用忠实」就是一个集合等式，而不只是 §152 的逐点判别。
+
+三条退化截面的悬案同理：§145 只做了双非零截面（`c = 1`），零点与两条轴的「截面各 1 轨」是 §145.8 第 2 条挂账。
+
+### 153.2 核 = 交
+
+`kernel` 装成 `Subgroup (Kˣ × ℤˣ)`：单位由 `one_smul`，复合由 `mul_smul`，逆由 `inv_smul_smul`（先把 `a⁻¹ • p` 写成 `a⁻¹ • (a • p)`，再用 `a • p = p`）。
+
+- ★★★★ `kernel_eq_iInter`：作为集合，`(kernel K : Set _) = ⋂ p, stab p`。证明只是 `Set.mem_iInter` 加 `MulAction.mem_stabilizer_iff` 的双向改写，但结论把 §152 的核分类读成「稳定子族的最小公共部分」。
+- ★★★★ `kernel_le_stab`：`kernel K ≤ stab p` 对**每个** `p`（无条件）——§152 边界 3 的 `⊆` 一支由此对全部点成立。
+- ★★★★ `kernel_eq_bot_iff`：`kernel K = ⊥ ⟺ (−1:K) ≠ 1`。（⟹）反设 `(−1:K) = 1`，则 `(1,−1)` 逐点固定故在核里，核 `= ⊥` 逼它等于 `1`，与 `one_neg_ne_one` 冲突（走 §152 `not_faithful_of_char_two`）。（⟸）核元逐点固定，§152 `faithful_of_ne_one` 直接给出 `g = 1`。
+- ★★★★ `kernel_set_char_two`：特征 2 下核恰为 `{1,(1,−1)}`（§152 `mem_kernel_iff` 的集合版）。
+
+### 153.3 三条退化截面
+
+- `singleton_slice_zero`：`{q | moveK 0 0 q.1 q.2} = {(0,0)}`（§147 `moveK_zero_iff`）。
+- `singleton_slice_first`：`{q | moveK 1 0 q.1 q.2 ∧ q.1 = 1} = {(1,0)}`；正向由 `moveK_snd_zero_iff` 得 `q.2 = 0`。
+- `singleton_slice_second`：`{q | moveK 0 1 q.1 q.2 ∧ q.2 = 1} = {(0,1)}`；正向由 `moveK_fst_zero_iff` 得 `q.1 = 0`。
+- `degenerate_slice_ncard`：三条基数各为 1（`Set.ncard_singleton`）。
+
+### 153.4 判决
+
+`kernel_verdict`（四合取，不需 `[DecidableEq K]`）＋ `slice_verdict`（六合取，需 `[DecidableEq K]`，沿用 §147 前提）。
+
+1. 核 = 稳定子之交 ⟹ 「核平凡」与「作用忠实」是同一件事；§152 的二元核分类正是这条交等式在特征 2 处的取值。
+2. 四类截面点数表完整：`1, 1, 1, 2`（奇特征）／`1, 1, 1, 1`（特征 2）。「每轨恰有一个退化代表」是相交基数的定理，不是约定。
+3. §145.8 第 2 条（零点与两轴的截面各 1 轨）由此闭合；第 1 条（镜像截面的 `Equiv` 包装）仍未做。
+
+### 153.5 数值对照与诚实边界
+
+`s161_num.py` 15 域 **105/105 PASS**：A 核 = 全体稳定子之交（逐点求交）；B 核成员；C／D／E 三条退化截面各命中 1 点；F 四类截面点数 `1,1,1,2` 或 `1,1,1,1`；G 三条轴轨道互异（大小 `1, q−1, q−1`）。
+
+表（`q / char2 / |ker| / zero / first / second / generic`）：`2 / 1 / 2 / 1 / 1 / 1 / 1`；`3 → 1 / 1 / 1 / 1 / 2`；`5`、`7`、`11`、`13`、`17`、`19`、`23`、`9`、`25`、`27` 同构型（`|ker| = 1`，generic = 2）；`4 / 1 / 2 / 1 / 1 / 1 / 1`；`8`、`16` 同构型（`|ker| = 2`，generic = 1）。
+
+诚实边界：
+
+1. 核的基数（`Nat.card (kernel K)`）未成定理：`Subtype` 上的 `Fintype` 需要 `∀ p` 在有限型上的可判定性，本批改用 `kernel_set_char_two` 的集合等式替代。
+2. `kernel_eq_iInter` 是集合层等式，未升为 `Subgroup` 层的 `iInf`。
+3. 三条退化截面只证「轨 ∩ 截面 = 单点」，未把四类截面拼成一个 `Fintype` 分解；四类合计数仍走 §149 的 `orbitSpaceSplit` 与 §151 的像基数。
+4. `kernel` 的 `Normal` 性未显式登记（交换群下自动成立）。
+5. `slice_verdict` 带 `[DecidableEq K]`（与 §147 的 `moveK_*_iff` 同前提），`kernel_verdict` 不带。

@@ -357,3 +357,4 @@ import MUFPFormalization.ThreePlusDouble
 import MUFPFormalization.InvariantTriangle
 import MUFPFormalization.InvariantImage
 import MUFPFormalization.ActionKernel
+import MUFPFormalization.KernelInterStab
