@@ -347,3 +347,4 @@ import MUFPFormalization.OrbitAction
 import MUFPFormalization.OrbitStabilizer
 import MUFPFormalization.CharTwoCollapse
 import MUFPFormalization.StabilizerExact
+import MUFPFormalization.SignHalving
