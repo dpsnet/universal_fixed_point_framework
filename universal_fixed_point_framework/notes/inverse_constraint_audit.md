@@ -11181,3 +11181,158 @@ Nat.card (orbit p) * Nat.card (stab p) = Nat.card (Kˣ × ℤˣ)`。
 ②Mathlib 实例化要求 `[Fintype K] [DecidableEq K]`，无限域下只剩 `ncard` 版本；
 ③总表只覆盖四型点，更高阶载体与更大群作用未涉及；
 ④奇特征计数 `2·#(K*/±) = |K| − 1` 仍未证（数值 184 组里逐域核过，Lean 侧待补）。
+
+## §143 `±` 商计数的闭式：`2·#(K*/±) = |K| − 1`（第 194 批）
+
+### 143.1 目标与素材
+
+§142.7 的诚实边界 4 是「奇特征计数 `2·#(K*/±) = |K| − 1` 未证」——数值在 §142 的 184 组里逐域核过，
+Lean 侧却只到「`#轨道 = 3 + #(K*/±)`」（§138 `fullOrbitCardClosed`）与特征 2 的
+「`#(K*/±) = #Kˣ`」（§141 `neQuot_card_char_two`）。本批把 `±` 商本身的基数补成等式，并把两特征的闭式
+并列成一张判决。新模块 `SignHalving.lean`：263 行 / 11140 字符 / 25 条声明 / 0 sorry，
+namespace `MUFPF.SignHalving`。
+
+素材：`NonzeroParamSpace` 的 `neRel`／`neSetoid`／`neClass`／`neClass_eq_iff`（`Quotient.eq`）；
+`CharTwoCollapse` 的 `neg_one_eq_one_iff_two_eq_zero`／`neZeroEquivUnits`／`neQuot_card_nat`；
+`ScalarAxisSplit` 的 `sqOptionEquiv`／`fullOrbitCardClosed`；Mathlib 的 `Fintype.card_subtype_compl`
+（`Mathlib/Data/Fintype/Card.lean:401`）与 `Fintype.card_subtype_eq`（同文件 160）。
+
+### 143.2 显式双射：`K* ≃ Quotient (neSetoid K) × Bool`
+
+先在 `K*` 上放取负：`negUnit a := ⟨-(a:K), neg_ne_zero.mpr a.2⟩`，`negUnit_val`（rfl）、
+`negUnit_involutive`、`negUnit_injective`、`neClass_negUnit`（`negUnit` 不改 `±` 类，靠 `Or.inr`）。
+
+双射从**商侧出发**建，不从不商侧：
+
+```
+pairToK (z : Quotient (neSetoid K) × Bool) := bif z.2 then negUnit (Quotient.out z.1) else Quotient.out z.1
+```
+
+方向选择不是审美：若反过来在 `K*` 上定义第二分量（`if ↑x = ↑(out (class x)) then 0 else 1`），
+`Quotient.out` 不随商元素命题相等而 defeq，`if` 判定会在证明里失效；从 `Quotient` 侧出发则没有这个问题，
+`pairToK_false`／`pairToK_true` 都是 rfl。
+
+单射（`pairToK_injective`，前提 `(−1:K) ≠ 1`）按符号位四情形展开：
+
+- `(false,false)`：`pairToK_false` 后 `congrArg` 到 `K`，`Or.inl` 得类相等，`class_out_eq_iff` 回收 `q = q'`；
+- `(true,true)`：`negUnit_val` 两次后 `neg_inj.mp`，同上；
+- `(false,true)`／`(true,false)`：先 `Or.inr` 得 `q = q'`，代回后得 `x = −x`（`x ≠ 0`），
+  `two_mul` 给 `x + x = 0`，`nth_rewrite 1` 把第一个 `x` 换掉得 `−x + x = 0`（`neg_add_cancel`），
+  `mul_eq_zero` 分两支：`(2:K) = 0` 与 `(−1:K) = 1` 互斥（`two_ne_zero_of`，由
+  `neg_one_eq_one_iff_two_eq_zero` 反推），`x = 0` 与 `x ∈ K*` 冲突。
+
+矛盾部分抽成 `neg_pair_absurd`，四情形里复用三次。
+
+满射（`pairToK_surjective`）用 `Quotient.out_eq`：`neClass K (out) = neClass K x` 经 `neClass_eq_iff`
+得 `↑out = ↑x ∨ ↑out = -↑x`，两支分别取符号位 `false`／`true`（第二支要 `hx.symm`）。
+
+于是 ★★★★ `neQuotProdEquiv : K* ≃ Quotient (neSetoid K) × Bool`（`Equiv.ofBijective … |>.symm`）。
+
+### 143.3 计数
+
+- `card_neZero`：`|K*| = |K| − 1`（`Fintype.card_subtype_compl (· = 0)` + `Fintype.card_subtype_eq`）；
+- `card_units_eq`：`|Kˣ| = |K| − 1`（`neZeroEquivUnits` 转写后接上一条）；
+- ★★★★ `two_mul_neQuot_card`：`2 · #(K*/±) = |K| − 1`。做法是 `Nat.card_congr (neQuotProdEquiv h)` 把
+  `Nat.card K*` 换成 `Nat.card (Q × Bool)`，`Nat.card_prod` + `Nat.card_eq_fintype_card (α := Bool)` +
+  `Fintype.card_bool` 后 `Nat.mul_comm` 摆正次序；
+- ★★★★ `neQuot_card_odd`：`#(K*/±) = (|K| − 1)/2`（`omega` 从 `2·A = n − 1` 直接给）；
+- `fullOrbitCardClosed_nat`：`#轨道 = 3 + #(K*/±)`（从 `orbit_space_equiv_three_plus_ne` 走
+  `Nat.card_congr` + `Nat.card_sum` + `Nat.card_fin`，**不**经 §138 的 `Fintype.card` 陈述，见 143.5 踩坑 3）；
+- ★★★★ `fullOrbitCardClosed_odd`：`#轨道 = 3 + (|K| − 1)/2`；
+- ★★★★ `sqQuot_card_odd`：`#(K/±) = (|K| + 1)/2`（先证 `2·#(K/±) = |K| + 1`，再交给 `omega`，见踩坑 2）。
+
+特征 2 对照：`neQuot_card_char_two_sub`（`#(K*/±) = |K| − 1`，走 `neQuot_card_nat` + `card_units_eq`）
+与 `fullOrbitCardClosed_char_two`（`#轨道 = 3 + (|K| − 1)`）。
+
+判决 `sign_halving_verdict` 五合取并列：奇特征 `2·#(K*/±) = |K| − 1`、特征 2 `#(K*/±) = |K| − 1`、
+奇特征 `#轨道 = 3 + (|K|−1)/2`、特征 2 `#轨道 = 3 + (|K|−1)`、奇特征 `#(K/±) = (|K|+1)/2`。
+
+### 143.4 结构副产品：双非零轨道的标签是 `bc` 的 `±` 类
+
+`±` 商并不只是计数对象。双非零轨道上，`act (z,ε)(x,y) = (ε z x, y/z)` 使乘积 `xy` 只按 `xy ↦ ε·xy` 变，
+于是 `bc` 的 `±` 类在轨道上不变；反过来，若 `b'c' ∈ {bc, −bc}`，取 `z = b'/b`（或 `z = −b'/b`）即把
+`(b,c)` 送到 `(b',c')`。故
+
+```
+{双非零轨道} ≃ K*/(±) ，
+标签 = bc 的 ± 类，
+```
+
+`#双非零轨道 = #(K*/±)` 与本批的 `2·#(K*/±) = |K| − 1` 合起来就是「四型四点守衡」的机制解释
+（`1 + (q−1) + (q−1) + (q−1)² = q²`）。Lean 侧这一步尚未写成定理，只在本批数值里逐域核过（143.6 的
+`bc` 检查），列作 §144 的首要目标。
+
+### 143.5 编译期踩坑（可复用）
+
+1. `rw [neClass]` 不展开 def，`rw [Quotient.out_eq]` 就匹配不到 `neClass K (Quotient.out q)`。
+   修法：先用 defeq 重述一次（`have hc' : Quotient.mk (neSetoid K) (Quotient.out q) = … := hc`），再 rw；
+   本文件把它固化成 `class_out_eq_iff`。
+2. `omega` 不能把 `(n+1)/2` 与 `(n−1)/2` 联系起来（报 `No usable constraints found`）。
+   scratch 验证：`2*A = n → A = n/2` ✓、`A = B+1 ∧ 2*B = n−1 → 2*A = n+1` ✓（需 `0 < n`），
+   但直接要 `A = (n+1)/2` ✗。修法：先证倍数式，再让 `omega` 吃「`2·A = n`」这一形。
+3. `sqQuot_card`（§138）用的 `Fintype (Quotient (sqSetoid K))` 实例名是 `instFintypeSqQuot`，与全库
+   §119 的 `FiniteOrbitCount.instFintypeQuotient` **不是同一项**，`exact` 与 `rw` 都报类型不匹配
+   （文字相同、实例不同）。修法：绕开该定理，直接从 `sqOptionEquiv` 走 `Nat.card_congr`。
+   这也确认 §142 的判断：商类型一律 `Nat.card` 陈述，`Fintype.card` 只留在 `K`、`Kˣ` 上。
+4. `Nat.card_option` 在本 toolchain 不存在（`Unknown constant`）；要 `#Option α = #α + 1` 得自己走
+   `Nat.card_eq_fintype_card` + `Fintype.card_option`。
+5. 符号位用 `Bool` 而不是 `Fin 2`：`bif` 在 `true`/`false` 上是 rfl，`fin_cases` 之后得到的却是
+   `(fun i => i) ⟨0, _⟩`，`rw [pairToK_zero]` 匹配不到（第一版就栽在这 4 个分支上）。
+
+### 143.6 数值复核
+
+`s151_num.py`：十一域，手写 `F_p[x]/(m)` 有限域（`GF(4)=x²+x+1`、`GF(8)=x³+x+1`、`GF(16)=x⁴+x+1`、
+`GF(9)=x²+1`、`GF(25)=x²+2`）。**350 组 / 350 PASS**，逐域核：
+
+- `|K*| = q − 1`、`±` 类大小（奇特征恰 2、特征 2 恰 1）、`2·#(K*/±) = q − 1`（奇）、`#(K*/±) = q − 1`（特征 2）；
+- `#(K/±) = #(K*/±) + 1`，且 `= (q+1)/2`（奇）／`= q`（特征 2），零类单点；
+- `pairToK` 双射：像集 = `K*`、像大小 `2·#(K*/±)`、奇特征无重复、特征 2 两支重合（逐条对应 143.2 的四情形）；
+- 全空间按 `moveK` 关系 BFS 连通分量：划分覆盖 `q²` 点、轨道数 `= 3 + #(K*/±)`、零/第一轴/第二轴各为单轨道
+  （点数 `1 / q−1 / q−1`）、双非零轨道数 `= #(K*/±)`、点数守衡 `1+(q−1)+(q−1)+(q−1)² = q²`；
+- 轨道内 `bc` 至多 2 值、奇特征**恰** 2 值、`bc` 的 `±` 类数 `= #(K*/±)`（143.4 的标签断言）。
+
+| 域 | q | #(K*/±) | #(K/±) | #轨道 |
+|---|---|---|---|---|
+| GF(2) | 2 | 1 | 2 | 4 |
+| GF(3) | 3 | 1 | 2 | 4 |
+| GF(4) | 4 | 3 | 4 | 6 |
+| GF(5) | 5 | 2 | 3 | 5 |
+| GF(7) | 7 | 3 | 4 | 6 |
+| GF(8) | 8 | 7 | 8 | 10 |
+| GF(9) | 9 | 4 | 5 | 7 |
+| GF(11) | 11 | 5 | 6 | 8 |
+| GF(13) | 13 | 6 | 7 | 9 |
+| GF(16) | 16 | 15 | 16 | 18 |
+| GF(25) | 25 | 12 | 13 | 15 |
+
+与 §142 重叠的八域（GF(2/3/4/5/7/9/11/13) = 4/4/6/5/6/7/8/9）逐位一致；GF(8)、GF(16)、GF(25) 为本批新增。
+
+### 143.7 机检与诚实边界
+
+- 单文件 `lake env lean src\MUFPFormalization\SignHalving.lean`：0 输出。
+- 单模块 `lake build MUFPFormalization.SignHalving`：`✔ [3190/3190] (35s)`。
+- 全库 `lake build MUFPFormalization`：`build195lib.log` **4043 jobs / 0 error / 10 warning**
+  （十处警告位置与 §142 逐字同址，未新增）。
+- 库根追加第 327 条 import，351 行；`src` 下 `.lean` 共 530 个 = 1 库根 + 529 模块。
+
+诚实边界五条：
+
+1. `neQuotProdEquiv` 依赖 `Quotient.out`（`Classical.choice`），非可计算；`pairToK` 的证明不可执行。
+2. 闭式只对 `[Fintype K] [DecidableEq K]` 成立；无限域上 `#(K*/±)` 与 `#K` 同为无限，等式退化为无内容。
+3. `#(K/±) = (|K|+1)/2` 是从 `#(K*/±) + 1` 转写（零点单独成类），未独立计数——独立性只在数值侧
+   （`sq_quot` 直接按 `{x,−x}` 分组）核过。
+4. `#轨道 = 3 + #(K*/±)` 里的 `3` 是显式记账（零 / 第一轴 / 第二轴），不是从群作用自动得出的；
+   §142 已把三型点各证成单轨道，但「轨道总数 = 3 + 双非零轨道数」仍是拼装。
+5. 143.4 的标签双射（双非零轨道 ↔ `bc` 的 `±` 类）**只有数值证据**，Lean 侧未写；
+   这也是 §144 的第一项。
+
+### 143.8 判决
+
+1. §142.7 边界 4 **关闭**：`2·#(K*/±) = |K| − 1`（奇特征）与 `#(K*/±) = |K| − 1`（特征 2）均已成定理，
+   且两支由同一个 `pairToK` 双射驱动——特征 2 的退化不是另立一套，而是 `−x = x` 使符号位两支合并。
+2. 轨道闭式在两种特征下**同形**：`3 + #(K*/±)`。奇特征 `3 + (q−1)/2`、特征 2 `3 + (q−1)`，
+   特征 2 的 q = 2,4,8,16 给出的 4/6/10/18 与 `3 + (q−1)` 逐位吻合。特征 2 的计数增长是线性（`O(q)`），
+   奇特征是折半（`O(q/2)`）——这是「符号位数 = 2 或 1」的直接读数。
+3. 「零点分类四分」的名称可以再收紧：`±` 商是**标签空间**，`bc` 是它的坐标。四型 = 零（无标签）／
+   第一轴（`bc = 0`，`b ≠ 0`）／第二轴（`bc = 0`，`c ≠ 0`）／双非零（`bc ∈ K*`，标签取 `±` 类）。
+   下一步（§144）应把这条改写成 `doubleNonzeroOrbitEquiv : Quotient (restricted ms) ≃ Quotient (neSetoid K)`。
