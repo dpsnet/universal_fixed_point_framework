@@ -353,3 +353,4 @@ import MUFPFormalization.CanonicalSlice
 import MUFPFormalization.SliceUnitsOrbit
 import MUFPFormalization.ThreeAxisOrbits
 import MUFPFormalization.MirrorSlice
+import MUFPFormalization.ThreePlusDouble

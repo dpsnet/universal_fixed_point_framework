@@ -11925,3 +11925,109 @@ D 三条两两不等；E 每点恰属四格之一、且 `#轨道 = 3 + #双非�
 2. 两截面的同一性只到「换位像」+「点数相等」；`swap` 本身已作为 `def` 给出，但未写成 `nzPair K ≃ nzPair K` 的 `Equiv` 实例并证明它把 `sliceSet` 送到 `sliceSnd`（要做只是一层包装，本批按「不增实体」略过）。
 3. 轴点与零点的「截面」（各 1 条轨道）仍不在此模块——§145.8 边界 2 保持打开。
 4. 特征 2 与奇特征都只证「截面点数」，未证「截面上 `±` 两点恰是稳定子的两个陪集代表」——那需要 §142 的 `stabAxisEquiv` 那类显式同构，属 §149 起的候选。
+
+## §149 类型级「3 + k」：`Fin 3` 的三个位有了名字（第 200 批）
+
+### 149.1 为什么这条一直开着
+
+§133/§134 早已给出
+
+`Quotient (ms K) ≃ Fin 3 ⊕ K*/±`
+
+但这个 `Fin 3` 是 `ztag` 的 `Fin 3`：0 = 两零、1 = `b ≠ 0`、2 = `b = 0 ∧ c ≠ 0`。它不是轨道名——`ztag = 1` 同时覆盖第一轴 `(1,0)` 与整片双非零，两者要靠第二个分量（`bc` 的平方类是否为零类）才分得开。§147 又给出 `axisClass : Fin 3 → Quotient (ms K)`（零／第一轴／第二轴），于是存在两个同形的 `Fin 3`，一个按支撑坐标分档，一个按轨道命名，而它们之间**没有任何定理**。§147.2 边界 ① 说的就是这件事。
+
+§144 的 `fullOrbitCard_via_double : #轨道 = 3 + #双非零轨道` 也只是基数等式，没说清 `3` 是哪三条、`k` 是不是 `K*/±` 的别名。
+
+本批（第 200 批）把两件事一起做掉：把 §134 的等价复合上 §144 的标签双射，得到一个**以双非零轨道商为第二加项**的分解，再把三个位逐一钉到 `axisClass i` 上。
+
+### 149.2 分解：`orbitSpaceSplit`
+
+`orbitSpaceSplit K : Quotient (ms K) ≃ Fin 3 ⊕ Quotient (nzSetoid K)` 定义为
+
+`(orbit_space_equiv_three_plus_ne K).trans (Equiv.sumCongr (Equiv.refl (Fin 3)) (doubleOrbitLabel K).symm)`
+
+两段 `trans` 是有意的：第一段把 `Fin 3 ⊕ {q // q ≠ sq0}` 里的第二项留在 `sqSetoid` 层，第二段才用 §144 的 `doubleOrbitLabel` 把它换成 `nzSetoid`（双非零轨道）。因此 `k` 的类型就是 `Quotient (nzSetoid K)`，与 `K*/±` 同构但**不是**同一个商——`K*/±` 是乘积标签的商，`nzSetoid` 是点对的商，`doubleOrbitLabel` 才是两者之间的双射。
+
+### 149.3 逐位对齐
+
+`orbitSpaceSplit_axis (i) : orbitSpaceSplit K (axisClass K i) = Sum.inl i`。
+
+三段证明走同一条路：`fin_cases i` → `rw [axisClass_zero/one/two]` → `show` 成
+
+`Equiv.sumCongr (Equiv.refl (Fin 3)) (nonzeroParamEquiv K) (quotToSum K ⟦(0,0)⟧) = Sum.inl 0`
+
+→ `rw [quotToSum_mk, gtag_zero_zero, quotToSum_tag0]` → `rfl`。第二、三段分别用 `gtag_one_zero`/`quotToSum_tag1` 与 `gtag_zero_one`/`quotToSum_tag2`。
+
+这里连续踩了三个坑，都是本 toolchain 的实际行为，记下来：
+
+1. `orbit_space_equiv_three_plus K` 是 `def`，`rw [quotToSum_mk]` **不展开** `def`，报「找不到 pattern `quotToSum ?K ⟦?p⟧`」。修法：`show` 里直接写 `quotToSum K x`（`toFun := quotToSum K`，故 defeq）。
+2. `show` 里若只写第一段 `orbit_space_equiv_three_plus K`，类型对不上——`orbitSpaceSplit` 是**两段** `trans`，中间还有 `sumCongr refl (nonzeroParamEquiv K)`，必须把这一层也写出来，否则报 `Fin 3 ⊕ {q // q ≠ sq0}` 与 `Fin 3 ⊕ Quotient neSetoid` 不符。
+3. `fin_cases i` 会把 `i` 换成 `(fun i => i) ⟨0, ⋯⟩` 这种包装，`rw [axisClass_zero]` 找不到 pattern。修法：先 `change … (axisClass K (0 : Fin 3)) = Sum.inl (0 : Fin 3)` 消掉包装。
+
+另外 `Sum.inl_ne_inr` / `Sum.inr_ne_inl` 的方向极易反：手上有 `hx : Sum.inl i = Sum.inr x` 时，要用 `Sum.inl_ne_inr hx`（按「左边是什么」选名字），写成 `Sum.inr_ne_inl` 会报类型不符。
+
+### 149.4 `inl` 侧是三条轴，`inr` 侧是其余全部
+
+- `eq_axisClass_of_orbitSpaceSplit_eq_inl`：落在 `inl i` 的轨道只能是 `axisClass i`（`orbitSpaceSplit` 单射 + 上一节）。
+- `orbitSpaceSplit_inl_iff`：双向，于是三个位**没有第四个来源**。
+- `orbitSpaceSplit_inr_iff_not_axis`：`(∃ x, split q = inr x) ↔ ∀ i, q ≠ axisClass i`。反向用 `rcases hs : orbitSpaceSplit K q with i | x` 分类，正向用 `Sum.inl_ne_inr`。
+- `not_axisClass_zero/one/two_of_double`：双非零点不落三条轴轨道，证明统一为 `Quotient.exact (hi.trans (axisClass_zero K))` 得到 `ms K p.1 (0,0)`（`ms` 的 `r` 就是 `moveK`，可 defeq 喂给 §147 的 `nz_not_axis p`）。
+- `orbitSpaceSplit_inr_of_double`：对 `i` 做 `fin_cases`，三分支分别引用上三条。
+
+### 149.5 `inr` 侧不留空：截面与忠实性
+
+前三节只说「落 `inr`」，没说 `inr` 的每个 `x` 都能被取到。补三条：
+
+- `splitInr K x := (orbitSpaceSplit K).symm (Sum.inr x)`（`noncomputable`，经 `Equiv.symm`）。
+- `orbitSpaceSplit_splitInr : orbitSpaceSplit K (splitInr K x) = Sum.inr x`，`Equiv.apply_symm_apply` 一步。
+- `splitInr_exists_double : ∃ p : nzPair K, splitInr K x = ⟦(p.1.1, p.1.2)⟧`。证明用 §147 的 `orbit_trichotomy` 对 `splitInr K x` 四分：三个轴分支都与 `orbitSpaceSplit_splitInr` 撞成 `Sum.inl _ = Sum.inr _`，排除；剩下那支就是双非零代表。这条把「`k` 里每条轨道都有双非零代表」变成定理，`inr` 不再是空壳。
+- `orbitSpaceSplit_inr_inj : orbitSpaceSplit K ⟦p⟧ = orbitSpaceSplit K ⟦q⟧ ↔ moveNZ K p q`。正向 `(orbitSpaceSplit K).injective` 得 `Quotient.mk (ms K) p.1 = Quotient.mk (ms K) q.1`，`Quotient.exact` 给的正是 `moveNZ`（`ms` 与 `moveNZ` 在 `K × K` 层 defeq）；反向 `Quotient.sound` 后 `congrArg`。
+
+这条是关键：它说明 `inr` **不额外合并**任何双非零轨道，`k` 确实等于双非零轨道数，而不是某个更粗的商。
+
+### 149.6 基数回归
+
+`orbit_card_via_split [Fintype K] : Nat.card (Quotient (ms K)) = 3 + Nat.card (Quotient (nzSetoid K))`，`rw [Nat.card_congr (orbitSpaceSplit K), Nat.card_sum, Nat.card_fin]` 一次过——`Nat.card_sum` 在本 toolchain 可用，两个加项的 `Finite` 实例由 `Nat.card` 自己带，无需 `Fintype` 实例化（`[Fintype K]` 只是让左边可算）。
+
+于是 §144 的基数等式与 §149 的类型级分解互为印证：同一批数字有两条独立路径（一条数 `nzPair` 的轨道，一条走 `Fin 3 ⊕`）。
+
+### 149.7 数值对照：90/90
+
+`s157_num.py` 在 15 个有限域（GF(2/3/5/7/11/13/17/19/23) 与 GF(4/8/9/16/25/27)）上逐条检查六项，全部 PASS：
+
+- A 轨道总数 = 3 + 双非零轨道数；
+- B 三条轴轨道（`(0,0)`／`(1,0)`／`(0,1)` 所在轨道）两两互异；
+- C 每条轨道或为三条轴轨道之一，或含双非零代表；
+- D 双非零片上「同轨 ⟺ 乘积标签平方相等」（即 `inr` 忠实）；
+- E 轨道大小：零 1、两轴各 `q−1`、双非零 `2(q−1)`（奇特征）或 `q−1`（特征 2）；
+- F `k` 等于 `|K*/±|`（奇特征）或 `q−1`（特征 2）。
+
+| 域 | q | 轨道总数 | k | 特征 2 |
+|---|---|---|---|---|
+| GF(2) | 2 | 4 | 1 | 是 |
+| GF(3) | 3 | 4 | 1 | 否 |
+| GF(5) | 5 | 5 | 2 | 否 |
+| GF(7) | 7 | 6 | 3 | 否 |
+| GF(11) | 11 | 8 | 5 | 否 |
+| GF(13) | 13 | 9 | 6 | 否 |
+| GF(17) | 17 | 11 | 8 | 否 |
+| GF(19) | 19 | 12 | 9 | 否 |
+| GF(23) | 23 | 14 | 11 | 否 |
+| GF(4) | 4 | 6 | 3 | 是 |
+| GF(8) | 8 | 10 | 7 | 是 |
+| GF(9) | 9 | 7 | 4 | 否 |
+| GF(16) | 16 | 18 | 15 | 是 |
+| GF(25) | 25 | 15 | 12 | 否 |
+| GF(27) | 27 | 16 | 13 | 否 |
+
+与 §147／§148 表逐行一致（同一批 `|orbits|`），`k` 与 §144 的「双非零轨道」列逐行一致。数值层面没有新现象，这也正是本批的预期：§149 不引入新计数，只把已有的计数**归位到类型**。
+
+数值脚本沿用 §148 的教训：素域用 `int`、扩域用 `tuple`，`moveK` 邻接只用 `(b2, c2) in idx` 一个合取，不再混入标量成员判定；逆元用 `K*` 上逐对搜索建表（`q ≤ 27`，代价可忽略），扩域乘法用多项式乘 + 单项模约化（`x^d = −mod`）。
+
+### 149.8 诚实边界
+
+1. `orbitSpaceSplit` 与 `splitInr` 都经 `Quotient.out`／`Equiv.symm`／`Classical.choice`，`noncomputable`，不可计算。要拿到坐标级截面公式，仍须走 §144 的 `doubleOrbitLabel` + `pointOf`（`inr x ↦ ⟦(pointOf (out x), 1)⟧` 那条计算本批未写）。
+2. `splitInr_exists_double` 只保证「与某个双非零点同轨」，不给该点的显式坐标；`splitInr` 的取值依赖 `Quotient.out` 的选取，换一套代表函数会换成同轨的另一点，但定理陈述对这些选取不敏感。
+3. `orbit_card_via_split` 需要 `[Fintype K]`；`Fintype (Quotient (nzSetoid K))` 的实例化仍未做（§137.7-5、§145.8 边界 3 同款口径）。
+4. 特征 2 下 `inl 1` 与 `inl 2` 的轨道大小同为 `q−1`，此时「第一轴」与「第二轴」在**类型上仍分属两个位**（`axisClass 1 ≠ axisClass 2` 已由 §147 的 `axisClass_injective` 保证），但两者的稳定子都退化为 `2`（§141），语义上不可再由大小区分——本批不处理，属「三轴语义」开口。
+5. 仍未把 `gtag` 的 `Fin 3`（支撑分档）与 `axisClass` 的 `Fin 3`（轨道命名）写成同一个映射的两面；本批只做到「`axisClass` 与分解的三个位对齐」，`ztag = 1` 覆盖「第一轴 + 双非零」这件事依然只能由第二分量读出（§147.2 边界 ② 保持打开）。
