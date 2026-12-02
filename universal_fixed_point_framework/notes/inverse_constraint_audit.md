@@ -13995,3 +13995,103 @@ Set.range (fullInv (K := K)) =
 - **计数级**：`|range| = 3 + |sqImageSet K|`（§169，两路互证）、`#轨道空间 = 2^n + 2`／`3 + (p^n − 1)/2`（§169 第 4 节）。
 
 剩下的接口缺口三条：`-1` 的平方性（`q mod 4`）、`Nat.Prime p` 随附、`Fin n` 参数化统一。三条都不影响 `3 + k` 的计数本身，属「描述层完备性」与「参数化风格」而非「计数正确性」。
+
+## §170 `-1` 的平方性：必要条件 `4 ∣ q − 1`（第 221 批）
+
+本批新模块 `NegOneSquare.lean`（169 行 / 7246 字节 / 5931 字符 / 12 定理 / 0 def / 0 sorry / 0 warning）；单模块 `b223mod.log` = **3210 jobs / 0 warning / 0 error**；全库 `b223lib.log` = **4070 jobs / 0 error / 10 warning**（10 条位置与基线逐条相同）；库根 **377 行 / 354 imports**（末行 `NegOneSquare`）；数值 `s179_num.py` 15 域 × 10 项 = **150/150 PASS**。
+
+### §170.1 开工定位：第三次挂账的同一条边界
+
+§167.11-1、§168.7-1、§169.7-1 记的是同一件事：`sqImageSet K` 的定义里没有 `q`，所以「`-1` 是否落在平方值集里」在现有载体里**不可判定**——`S = {z*z}` 是一个集合，而 `-1` 与 `q` 的关系不在集合定义里。前两批各自绕开（§168 给等势、§169 给分解与幂形），本批把它变成一条关于 `Fintype.card K` 的命题，并机检其中的**必要方向**。
+
+分工口径：本批只做「`-1 ∈ S` ⟹ `4 ∣ q − 1`」及其逆否，「`4 ∣ q − 1` ⟹ `-1 ∈ S`」（充分方向）明确留给下一批，路线写在 §170.7。
+
+### §170.2 单位层：`orderOf (-1) = 2`
+
+- `neg_one_units_ne_one (h2 : (-1:K) ≠ 1) : (-1 : Kˣ) ≠ 1`：走 `Units.val` 的强制，`congrArg Units.val` 后 `simpa`；
+- `neg_one_units_mul_self : (-1 : Kˣ) * (-1) = 1`：`Units.ext` + `simp`；
+- `orderOf_neg_one (h2) : orderOf (-1 : Kˣ) = 2`：先 `orderOf_dvd_of_pow_eq_one` 得 `∣ 2`，再用 `Nat.dvd_prime Nat.prime_two` 把「`= 1` 或 `= 2`」摊开，`= 1` 一支由 `orderOf_eq_one_iff` 回落成 `(-1:Kˣ) = 1`，与 `h2` 矛盾。
+
+### §170.3 判别式：平方根 `-1` 的元素的阶是 4
+
+★★★★`orderOf_eq_four_of_val_sq (h2) (hz : (z:K)*(z:K) = -1) : orderOf z = 4`。四步：
+
+1. `hz` 在单位群里：`Units.ext (by simpa using hz)` 得 `z * z = -1`；
+2. `z ^ 4 = 1`：`4 = 2*2` → `pow_mul` → `hz2 : z^2 = -1` 代入 → `(-1)^2`，再 `pow_two` 落回 `(-1)*(-1) = 1`；
+3. `orderOf z ∣ 4`，`orderOf z ≤ 4`（`Nat.le_of_dvd`），`orderOf z > 0`（`orderOf_pos`）；
+4. 排三个值：`= 1` 会把 `hz` 压成 `(1:K) = -1`（与 `h2` 反向冲突）；`= 2` 与 `pow_orderOf_eq_one` 合起来给出 `z^2 = 1`，再与 `z^2 = -1` 冲突；`= 3` 与 `4 ∣ orderOf z` 直接矛盾（`norm_num`）。最后 `omega` 从 `0 < d`、`d ≤ 4`、`d ≠ 1,2,3` 收 `d = 4`。
+
+口径说明：这条用的是「阶只可能落在 4 的因子集里」，不依赖 `Kˣ` 的循环性，因此**是无条件**的。
+
+### §170.4 Lagrange：`4 ∣ |Kˣ|` 与 `4 ∣ q − 1`
+
+- ★★★★`four_dvd_card_units_of_val_sq`：`orderOf_dvd_natCard z` 给出 `orderOf z ∣ Nat.card Kˣ`，把 `orderOf_eq_four_of_val_sq` 代进去即得；
+- ★★★★`four_dvd_card_sub_one_of_val_sq`：再经 §165 `card_units_nat_eq : Nat.card Kˣ = Fintype.card K - 1`，`rwa` 一步换到域侧基数。
+
+### §170.5 落到平方值集：正面与逆否
+
+- ★★★★`four_dvd_card_sub_one_of_neg_one_mem (h2) (h : (-1:K) ∈ sqImageSet K) : 4 ∣ Fintype.card K - 1`：`mem_sqImageSet_iff (-1)` 给出 `⟨z, hz⟩`，注意该引理的等式方向是 `y = ↑z * ↑z`，故传 `hz.symm`；
+- ★★★★`neg_one_not_mem_sqImageSet_of_not_four_dvd (h2) (h : ¬ 4 ∣ q − 1) : (-1:K) ∉ sqImageSet K`：上一条的逆否，一行 `fun hmem => h (...)`。
+
+这一对是本批的实质增量：`q ≡ 3 (mod 4)` 的域上，标号 3 的纤维里**没有** `-1`——这是从 §169 的 `{3} × sqImageSet K` 直接读出的结构事实，此前只有「`S` 不含 0」这一条排除。
+
+### §170.6 特征 2：`h2` 不可去的见证
+
+★★★`neg_one_mem_sqImageSet_of_char_two (h2 : (2:K) = 0) : (-1:K) ∈ sqImageSet K`：取 `z = 1`（单位），`h1 : (-1:K) = 1`（§142 `neg_one_eq_one_iff_two_eq_zero.mpr h2`），再 `rw [h1]; simp` 把 `1 = ↑1 * ↑1` 收掉。
+
+**这条是必要性见证，不是附带品**：特征 2 下 `-1 = 1` 本身就是平方，而 `q − 1 = 2^n − 1` 是奇数，`4 ∤ q − 1`（数值表里 `GF(2)/GF(4)/GF(8)/GF(16)` 四行 `4|q−1` 全为假、`-1 ∈ S` 全为真）。故 §170.5 的 `h2 : (-1:K) ≠ 1` 无法用「去前提」的方式删掉——删掉后命题为假。
+
+### §170.7 判决与诚实边界
+
+★★★★`neg_one_square_verdict` 四合取：`orderOf (-1) = 2`、`∀ z, z*z = -1 → orderOf z = 4`、`(-1 ∈ S) → 4 ∣ q − 1`、`(¬ 4 ∣ q − 1) → -1 ∉ S`。
+
+本批闭合：
+
+1. §167.11-1 / §168.7-1 / §169.7-1 的**必要方向**——`-1` 的平方性被压成一条 `4 ∣ q − 1` 的判据；
+2. §169.6 边界 2（`card_eq_pow_of_charP` 未随附 `Nat.Prime p`）——本批加 `card_eq_pow_prime_of_charP` 与 `card_eq_two_pow_prime_of_charP_two`，直接 `exact @FiniteField.card K _ _ p hc`，原有签名一条不动。
+
+仍开的口（顺次记账）：
+
+1. **充分方向未证**：`4 ∣ q − 1 ⟹ -1 ∈ sqImageSet K`。路线已定：`Kˣ` 有 `IsCyclic` 实例（`RingTheory/IntegralDomain.lean:144` 的 `instance [Finite Rˣ] : IsCyclic Rˣ`），取 `IsCyclic.exists_generator` 的 `g`、`orderOf_eq_card_of_forall_mem_zpowers` 得 `orderOf g = n`；再由 `(g^(n/2))² = 1` + `sq_eq_one_iff`（`Algebra/Ring/Commute.lean:174`，需 `NoZeroDivisors`）与 `g^(n/2) ≠ 1` 定出 `g^(n/2) = -1`；最后 `4 ∣ n` 给 `z := g^(n/4)`，`z*z = g^(n/2) = -1`。三个算术接口（`n/2 + n/2 = n`、`(n/4)*2 = n/2`）需 `Even`/整除的 `Nat` 引理配合，独立一批做；
+2. `degenerate_ncard` 的 `Fin n` 参数化（跨批长期挂账，本批未动）；
+3. `Nat.Prime p` 已补，但「`p` 与 `n` 是否唯一」未写（`(p, n)` 作为闭式参数时唯一性成定理需要`Nat.Prime` 的分解唯一性，属描述层完备性，不影响计数）。
+
+### §170.8 数值复核（`s179_num.py`，15 域 150/150 PASS）
+
+每域 10 项真检查：`roots`（`-1 ∈ S ⟺ 存在平方根`）、`rootcount`（奇特征 `4|q−1` 时 2 个根、否则 0；特征 2 时唯一根 `1`）、`char2mem`（特征 2 必在 `S`）、`iff`（奇特征下双向）、`fwd`（本批 Lean 结论）、`contra`（逆否）、`cardset`（`|S| = (q−1)/2` 或 `q−1`）、`pow`（`q = p^n`，`n` 由反复整除重算）、`prime`（`p` 为素数）、`order4`（4 阶元个数 2 / 0）。
+
+| field | q | p | n | char2 | `-1 ∈ S` | `4∣q−1` | #roots | `|S|` | #order4 |
+|---|---|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | 2 | 1 | T | T | F | 1 | 1 | 0 |
+| GF(3) | 3 | 3 | 1 | F | F | F | 0 | 1 | 0 |
+| GF(5) | 5 | 5 | 1 | F | T | T | 2 | 2 | 2 |
+| GF(7) | 7 | 7 | 1 | F | F | F | 0 | 3 | 0 |
+| GF(11) | 11 | 11 | 1 | F | F | F | 0 | 5 | 0 |
+| GF(13) | 13 | 13 | 1 | F | T | T | 2 | 6 | 2 |
+| GF(17) | 17 | 17 | 1 | F | T | T | 2 | 8 | 2 |
+| GF(19) | 19 | 19 | 1 | F | F | F | 0 | 9 | 0 |
+| GF(23) | 23 | 23 | 1 | F | F | F | 0 | 11 | 0 |
+| GF(4) | 4 | 2 | 2 | T | T | F | 1 | 3 | 0 |
+| GF(8) | 8 | 2 | 3 | T | T | F | 1 | 7 | 0 |
+| GF(9) | 9 | 3 | 2 | F | T | T | 2 | 4 | 2 |
+| GF(16) | 16 | 2 | 4 | T | T | F | 1 | 15 | 0 |
+| GF(25) | 25 | 5 | 2 | F | T | T | 2 | 12 | 2 |
+| GF(27) | 27 | 3 | 3 | F | F | F | 0 | 13 | 0 |
+
+读法：`iff` 一列（奇特征双向）在 11 个奇特征域上全为真，说明**数值上**充分方向也成立——本批留下的只是**证明**缺口，不是命题为假。`order4` 与 `roots` 两列同值（2 / 0），即「平方根 `-1` 的存在」与「4 阶元的存在」在数值上互为见证，这正是 §170.3 判别式的影子。
+
+### §170.9 踩坑（三处，均非数学）
+
+1. **隐式 `K` 导致的 `DecidableEq ?m` stuck**。`exact neg_one_units_mul_self` 在目标为 `(-1)^2 = 1` 时报 `typeclass instance problem is stuck / DecidableEq ?m`——因为它期望 `(-1)*(-1) = 1`，目标形状不匹配，`K` 无法被推断，于是 `[DecidableEq K]` 的实例搜索卡在元变量上。改法：先 `pow_two` 把目标化成 `(-1)*(-1) = 1`，并显式传 `(K := K)`。教训：本线所有定理都带 `[DecidableEq K]`，**隐式参数没被目标钉住时，实例搜索会先炸**；
+2. **`mem_sqImageSet_iff` 的等式方向是 `y = ↑z * ↑z`**。`sqImageSet` 的 def 写的是 `y = z*z`，所以拿到的是 `-1 = ↑z * ↑z`，而 `orderOf_eq_four_of_val_sq` 要 `↑z * ↑z = -1`；直接传 `hz` 报 `Application type mismatch`，须 `hz.symm`；
+3. **`omega` 可以收「`0 < d`、`d ≤ 4`、`d ≠ 1,2,3` ⟹ `d = 4`」**，但 `d ≠ 3` 必须自己证（`rw [h] at hdvd; norm_num at hdvd`）——`omega` 不知道 `4 ∣ d` 这条信息，把 `hdvd` 直接丢给它只会得到 `d = 4 ∨ d = 2 ∨ d = 1` 之外的解。
+
+### §170.10 与主线的接口
+
+「`3 + k`」的集合侧（§169）现在补上一条**纤维内的排除律**：
+
+- `Set.range fullInv = {(0,0),(1,0),(2,0)} ∪ ({3} × sqImageSet K)`（§169）；
+- `sqImageSet K` 不含 `0`（§169），且**在 `q ≡ 3 (mod 4)` 的域上不含 `-1`**（§170）；
+- `-1 ∈ sqImageSet K` 的充要条件只剩「充分方向」一行未证，数值上 11 个奇特征域全为真。
+
+对范畴论主线（`Rec/Sp` 对偶、两个谱隙）的意义：`-1` 是标号 3 那支里**唯一的非平方单项**，它的平方性由 `q mod 4` 而非载体决定，故它不能作为「层标号」的生成元；这条把 §167 以来「`k` 只有记号没有对象」的清除工作又推进一格——`k` 的**内部结构**现在有两类点：平方点（占 `(q−1)/2` 个）与（奇特征 `q ≡ 3 mod 4` 时的）`-1` 这一非平方点。

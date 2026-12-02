@@ -374,3 +374,4 @@ import MUFPFormalization.CharTwoTypeLevel
 import MUFPFormalization.SquareImageCount
 import MUFPFormalization.SquareImageObject
 import MUFPFormalization.SquareImageShape
+import MUFPFormalization.NegOneSquare
