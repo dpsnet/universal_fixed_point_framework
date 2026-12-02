@@ -12665,3 +12665,105 @@ GF(27)    27  26   1  26  26   676   729
 4. `card_via_classOf_explicit` 依赖 simp 引理 `Fin.sum_univ_four`，未自己展开 `Fin 4` 的求和；该引理在本 toolchain 的 Mathlib 中可用（已在源码中确认）。
 5. 未涉作用不变性——`classOf (g • p) = classOf p`（支撑类是 §139 群作用的不变量）本批没写，留后批；这是「四分类是商层结构」的关键一步，不是装饰。
 6. 前提仍 `[Field K] [Fintype K] [DecidableEq K]`；`tagOf` 的 `if` 直接用 `DecidableEq K`，故 `classOf` 只在可判定载体上可计算，非可判定域（如某些无穷域）不可用。
+
+## §160 支撑分类是作用不变量：`classOf (g • p) = classOf p` 与下沉到轨道商（第 211 批）
+
+新模块 `ClassInvariant.lean`（200 行 / 8421 字节 / 6803 字符 / 17 条定理 + 1 个 `def` / 0 sorry / 0 warning）。
+承接 §159 的四分类函数与 §139 的作用 `(z, ε) • (b, c) = (ε * (z * b), c / z)`，本批把「分类是不是轨道结构」问清楚。
+
+### 160.1 四条坐标与零点判据
+
+作用的两条坐标律是 `rfl` 级：`smul_fst : (g • p).1 = ε * (z * p.1)`、`smul_snd : (g • p).2 = p.2 / z`。
+真正的内容是**零点判据在作用下传递**：
+
+- `smul_fst_eq_zero_iff : (g • p).1 = 0 ↔ p.1 = 0`。两个方向都只靠「单位与 `±1` 非零」：
+  `unit_coe_ne_zero`（由 `z * z⁻¹ = 1` 反证）、`intUnit_coe_ne_zero`（由 `ℤˣ` 元素平方为 `1` 反证），
+  再用 `mul_eq_zero.mp` 逐层剥。
+- `smul_snd_eq_zero_iff : (g • p).2 = 0 ↔ p.2 = 0`，用 `div_eq_zero_iff`，排除 `z = 0` 分支。
+
+这两条是本批的**全部实质**：分类只看「哪个坐标为零」，而作用只把两个坐标分别乘以/除以非零元，故零模式不变。
+
+### 160.2 不变性与轨道常值
+
+- ★★★★ `tagOf_smul : tagOf (g • p) = tagOf p`——`simp only [tagOf, smul_fst_eq_zero_iff, smul_snd_eq_zero_iff]` 一步；
+  关键是 `simp` 能用 `↔` 改写 `if` 的条件（`Decidable` 证据随命题走）。
+- ★★★★ `classOf_smul : classOf (g • p) = classOf p`——`Fin.ext` + 两条 `classOf_val` + `tagOf_smul`。
+- ★★★★ `classOf_eq_of_moveK`／`classOf_eq_of_ms`：同轨道 ⟹ 同类；前者经
+  `moveK_iff_exists_act`（§139）取 `g`，后者是 `ms` 的定义展开。
+- ★★★★ `orbit_subset_fiber`：`classOf p = i → orbit p ⊆ {q | classOf q = i}`，
+  即**每个类纤维是整条轨道的并**（不是若干半条轨道拼起来的）。
+- `classOf_eq_zero_iff_eq_zero`：零点类只有一点（`classOf p = 0 ↔ p = (0,0)`）。
+
+### 160.3 下沉到轨道商
+
+- `classOfQuot : Quotient (ms K) → Fin 4`（`Quotient.lift`，用 `classOf_eq_of_ms` 证良定义；纯 `def`，无 `Classical`）。
+- `classOfQuot_mk`：代表点求值（`rfl`）。
+- ★★★★ `classOfQuot_surjective`：四类各有代表点 `(0,0)`／`(0,1)`／`(1,0)`／`(1,1)`，`fin_cases` 四条逐一给，
+  用 `classOf_zero`／`_first`／`_second`／`_double` 收口。
+
+### 160.4 分类严格粗于轨道标签
+
+`classOf_coarser_than_orbit`：双非零块里若 `(q.1*q.2)² ≠ (p.1*p.2)²`，则 `classOf p = classOf q`（都为 `3`）
+但 `¬ (ms K).r p q`（用 §130 `moveK_iff_sq_of_ne`）。这条把「分类不能反过来当完全不变量」写成定理：
+完全不变量只在 §150–§151 的 `orbitLabel`／`rangeOrbitLabelEquiv` 一侧。
+
+### 160.5 数值与一致
+
+`s168_num.py` 十五域 90/90 PASS（六项：作用不变、零点传递、纤维 = 轨道并、轴类轨道数、四类非空、双非零块等大轨道划分）。
+新增一张按类的轨道数表（`o0/o1/o2/o3`）：
+
+| field | q | u | o0 | o1 | o2 | o3 | 总轨道 |
+|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | 1 | 1 | 1 | 1 | 1 | 4 |
+| GF(3) | 3 | 2 | 1 | 1 | 1 | 1 | 4 |
+| GF(5) | 5 | 4 | 1 | 1 | 1 | 2 | 5 |
+| GF(7) | 7 | 6 | 1 | 1 | 1 | 3 | 6 |
+| GF(11) | 11 | 10 | 1 | 1 | 1 | 5 | 8 |
+| GF(13) | 13 | 12 | 1 | 1 | 1 | 6 | 9 |
+| GF(17) | 17 | 16 | 1 | 1 | 1 | 8 | 11 |
+| GF(19) | 19 | 18 | 1 | 1 | 1 | 9 | 12 |
+| GF(23) | 23 | 22 | 1 | 1 | 1 | 11 | 14 |
+| GF(4) | 4 | 3 | 1 | 1 | 1 | 3 | 6 |
+| GF(8) | 8 | 7 | 1 | 1 | 1 | 7 | 10 |
+| GF(9) | 9 | 8 | 1 | 1 | 1 | 4 | 7 |
+| GF(16) | 16 | 15 | 1 | 1 | 1 | 15 | 18 |
+| GF(25) | 25 | 24 | 1 | 1 | 1 | 12 | 15 |
+| GF(27) | 27 | 26 | 1 | 1 | 1 | 13 | 16 |
+
+两条**新的一致**（都在数值层确认，Lean 侧未写）：
+
+1. `o3 = u`（特征 2）／`o3 = u/2`（奇特征）——恰好等于 §158 `doubleOrbitCard_char_two = |K| − 1` 与
+   `doubleOrbitCard_odd = (|K| − 1)/2`。即「双非零块的轨道数」与 §147–§148 用 `nzSetoid` 数出来的商基数重合，
+   两条完全不同的算法（`Quotient (nzSetoid K)` vs. 按 `act` 做连通块）落到同一个数。
+2. 双非零块的轨道大小 = `2u`（奇特征）／`u`（特征 2），与 §140 `orbit_generic_card = 2|Kˣ|`、
+   §141 `orbit_generic_card_char_two : ncard = |Kˣ|` 一致；`o3 × 轨道大小 = u²` 逐域成立。
+3. 边界：`q = 2`、`q = 3` 时双非零块只有 **1** 条轨道（`ε` 单独作用第一坐标，在 `GF(3)` 里把 `(b/c)` 的 `±` 两侧打通），
+   从 `q = 5` 起才有 `o3 ≥ 2`。故「双非零块不止一条轨道」不能无条件写，须带 `q ≥ 5`（或 `|Kˣ| ≥ 4`）。
+
+### 160.6 踩坑与新发现
+
+1. **命名撞车（库级问题，值得记）**：`MUFPF.ZeroClassFieldGeneric` 在 §129 已有
+   `classOf (K) [Field K] [DecidableEq K] (i : Fin 3) : zeroClass K`。本批 `open MUFPF.ZeroClassFieldGeneric`
+   之后 `classOf p` 一律被判成 §129 的那个，报 `failed to synthesize Fintype K`（因为 `K := K × K` 之类错位）。
+   **后 `open` 并不遮蔽先 `open` 的同名符号**——结论：本模块不 `open` `ZeroClassFieldGeneric`，`moveK` 一律写全名。
+   后批凡要用 §129 与 §159 两个 `classOf`，必须显式限定，不能靠 `open` 顺序。
+2. `Int.units_mul_self e` 的类型是 **`ℤˣ` 里的** `e * e = 1`，不是 `↑e * ↑e = 1`；须
+   `congrArg (fun u : ℤˣ => (u : ℤ))` 再 `simpa`（`simpa` 触发 `unnecessarySimpa` linter，已按惯例关掉）。
+3. **§159 的 `classOf` 实际带 `[Fintype K]`**（虽然定义体没用它）：本批一开始按「只需 `Field` + `DecidableEq`」写，
+   全部报 `failed to synthesize Fintype K`。这暴露 §159 的一处签名冗余，记入残余。
+
+### 160.7 残余边界（诚实清单）
+
+1. 「按类的轨道数」`o0 = o1 = o2 = 1`、`o3 = u/2`／`u` **只有数值**，Lean 侧没有计数定理；`o3` 与 `doubleOrbitCard` 的等式未写。
+2. `orbit_subset_fiber` 只说「纤维 ⊇ 轨道」，没有把纤维**分解**成轨道的直和（缺 `Quotient` 层与 `Fintype` 层的一致性桥）。
+3. `classOfQuot` 满射已证，但 `classOfQuot` 与 `orbitLabel`（§151）的因子关系（`classOf` 是 `gtag` 第一分量的粗化）未写。
+4. `classOf_coarser_than_orbit` 是**条件式**：需要显式给出两点并证明平方不等；未在某个具体域里实例化（可供后批用 `ZMod 5` 落地）。
+5. `[Fintype K]` 仍是继承来的冗余前提（§159 签名所致），未能在本批去掉。
+6. §159 的四条残余（与 §156 和项复合、`#eval` 示例、`Fin.sum_univ_four` 自展开）保持原状。
+
+### 160.8 判决
+
+支撑分类 `classOf` 是 §139 群作用的不变量，且下沉为轨道商上的满射 `classOfQuot : Quotient (ms K) → Fin 4`；
+「同类」严格弱于「同轨道」（`classOf_coarser_than_orbit`）。这三条一起把 §159 的纯坐标划分升格为**商层结构**：
+`Fin 4` 是轨道商的像，不是坐标上的便签。分类因此可以合法地当作「粗标签」使用，但任何需要完全区分轨道的场合
+仍必须回到 `orbitLabel`。
