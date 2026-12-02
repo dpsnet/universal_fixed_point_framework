@@ -14095,3 +14095,116 @@ Set.range (fullInv (K := K)) =
 - `-1 ∈ sqImageSet K` 的充要条件只剩「充分方向」一行未证，数值上 11 个奇特征域全为真。
 
 对范畴论主线（`Rec/Sp` 对偶、两个谱隙）的意义：`-1` 是标号 3 那支里**唯一的非平方单项**，它的平方性由 `q mod 4` 而非载体决定，故它不能作为「层标号」的生成元；这条把 §167 以来「`k` 只有记号没有对象」的清除工作又推进一格——`k` 的**内部结构**现在有两类点：平方点（占 `(q−1)/2` 个）与（奇特征 `q ≡ 3 mod 4` 时的）`-1` 这一非平方点。
+
+## §171 `-1` 的平方性判据闭合：充分方向 `4 ∣ (q − 1) ⟹ -1 ∈ S`（第 222 批）
+
+§170 给的是**必要**方向：`-1 ∈ sqImageSet K` ⟹ `4 ∣ q − 1`，以及逆否（`q ≡ 3 mod 4` 的域上标号 3 的
+纤维缺 `-1`）。本批把**充分**方向机检走完，判据补成 `↔`。这是 §167.11-1／§168.7-1／§169.7-1 三次挂账
+的同一条边界，至此闭合。
+
+### §171.1 数学内容与它为什么不是循环论证
+
+`Kˣ` 有限故循环（`RingTheory/IntegralDomain.lean:144` 的 `instance [Finite Rˣ] : IsCyclic Rˣ`），
+取生成元 `g`，`orderOf g = Nat.card Kˣ =: n`。则 `g^(n/2)` 是唯一的二阶元：
+
+- `g^(n/2) * g^(n/2) = g^n = 1`（`4 ∣ n` 时 `n/2 + n/2 = n`）；
+- `g^(n/2) ≠ 1`（否则 `n ∣ n/2`，与 `0 < n/2 < n` 冲突）；
+- 在**域侧** `x² = 1 ↔ x = ±1`，故 `g^(n/2) = -1`。
+
+再由 `4 ∣ n` 取 `m := n/4`，`z := g^m`，则 `z * z = g^(2m) = g^(n/2) = -1`。**不需要**任何二次互反律或
+计数输入：环侧只用「无零因子的 `±1` 二分」，群侧只用「循环群中 `n/2` 次幂」。
+
+注意 `n = q - 1` 的**奇数性**（`q ≡ 3 mod 4`）恰使 `n/2` 非整数语义，故整条链只在 `4 ∣ n` 时有意义——
+这与 §170 的必要方向互为镜像，不构成循环：§170 用「4 阶元的阶整除 `|Kˣ|`」，本批用「生成元的半次幂」。
+
+### §171.2 模块与接口（`MUFPF.NegOneSufficient`，186 行 / 6401 字符 / 7569 字节 / 10 定理 / 0 def / 0 sorry）
+
+变量上下文 `{K : Type u} [Field K] [Fintype K] [DecidableEq K]`，`open` 三个上游命名空间
+（`FullInvariantImage` 取 `card_units_nat_eq`、`SquareImageObject` 取 `sqImageSet`／`mem_sqImageSet_iff`、
+`NegOneSquare` 取三条必要方向定理）；三项 linter 关闭与 §170 一致。
+
+1. ★★★`exists_generator_units : ∃ g : Kˣ, ∀ x, x ∈ Subgroup.zpowers g`（`IsCyclic.exists_generator`）；
+2. ★★★`orderOf_generator`（`orderOf_eq_card_of_forall_mem_zpowers`）；
+3. `half_of_four_mul : 4 * m / 2 = 2 * m`、`quarter_of_four_mul : 4 * m / 4 = m`——两条算术接口；
+4. ★★★★`pow_half_eq_neg_one (h2 : (-1:K) ≠ 1) (hg) (h4 : 4 ∣ Nat.card Kˣ) : g ^ (|Kˣ| / 2) = -1`；
+5. ★★★★`exists_sq_eq_neg_one_of_four_dvd : 4 ∣ Nat.card Kˣ → ∃ z : Kˣ, (z:K)*(z:K) = -1`；
+6. ★★★`neg_one_mem_sqImageSet_iff_exists : (-1:K) ∈ sqImageSet K ↔ ∃ z : Kˣ, (z:K)*(z:K) = -1`
+   （把 `mem_sqImageSet_iff` 的 `y = ↑z * ↑z` 方向翻到 `K` 侧的等号形式）；
+7. ★★★★`four_dvd_iff_exists_orderOf_eq_four : 4 ∣ Nat.card Kˣ ↔ ∃ z : Kˣ, orderOf z = 4`
+   （正向 = 本批 `exists_sq_eq_neg_one_of_four_dvd` + §170 `orderOf_eq_four_of_val_sq`，
+   反向 = `orderOf_dvd_natCard`；两侧都是已证值，无新假设）；
+8. ★★★★`neg_one_mem_sqImageSet_iff_four_dvd (h2 : (-1:K) ≠ 1) :
+   (-1:K) ∈ sqImageSet K ↔ 4 ∣ Fintype.card K − 1`——判据补成 `↔`，正向经 `card_units_nat_eq`；
+9. ★★★★`neg_one_sufficient_verdict`：四合取（充分方向、`4` 阶元判据、`K` 侧判据、§170 必要方向）。
+
+### §171.3 数值影子（`s180_num.py`，15 域 / 76 项 / 76 PASS）
+
+在 §174 的 15 个域上逐域取生成元并核四项独立观测量：
+
+- `C1gen`：暴力搜索的生成元阶 = `n`（15/15；`GF(2)` 平凡群单列）；
+- `C2half`（奇特征 11 域）：`g^(n/2) = -1`——即 §171.1 的第一段，11/11；
+- `C3quarter`／`C3count2`（`4 ∣ n` 的 5 域：`GF(5)`、`GF(13)`、`GF(17)`、`GF(9)`、`GF(25)`）：
+  `g^(n/4)` 的平方 = `-1`，且平方得 `-1` 的元素**恰 2 个**——10/10；
+- `C4none`（`n ≡ 2 mod 4` 的 6 域）：平方得 `-1` 的元素 0 个——6/6；
+- `C5iff`（奇特征 11 域）：`(-1 ∈ S) ⟺ 4 ∣ n`——11/11；
+- `C6charTwoS`／`C7h2needed`（特征 2 的 4 域）：`-1 = 1 = 1·1 ∈ S` 而 `4 ∤ n`——8/8，
+  这是 `h2 : (-1:K) ≠ 1` **不可删**的数值见证（删去后判据在特征 2 为假）。
+
+合计 76/76 PASS。数值只作机器证明的独立影子，不作生成源。
+
+### §171.4 判据的完整形态
+
+对有限域 `K`、`h2 : (-1:K) ≠ 1`：
+
+    -1 ∈ sqImageSet K  ⟺  4 ∣ Fintype.card K − 1  ⟺  ∃ z : Kˣ, orderOf z = 4
+
+三条等价全部机检（`neg_one_mem_sqImageSet_iff_four_dvd`、`four_dvd_iff_exists_orderOf_eq_four`、
+`neg_one_mem_sqImageSet_iff_exists`）。就 §168.7-1 提出的「平方映射能否充当通道」而言，本批给出的是
+**判据**而非通道：`sqImageSet` 仍不含 `q`，只含 `K` 的元素，能判定的原因是 `-1` 的特殊性（唯一二阶元），
+一般元素 `a` 是否落在平方值集里仍需 `q` 的二次特征——这条边界没有被本批越过。
+
+### §171.5 与 §169/§170 的记账关系
+
+- `mem_range_fullInv_iff_label`（§169）把 `(3, y)` 的可达性化为 `y ∈ sqImageSet K`；本批给出该集合
+  与 `-1` 的交：`q ≡ 1 mod 4` 时 `-1` **在**标号 3 纤维里，`q ≡ 3 mod 4` 时**不在**。故标号 3 纤维的
+  势随 `q mod 4` 二分支，这是「3 + k」里 `k` 的第二个与 `q mod 4` 有关的细分（第一个是 §166 的
+  特征 2 折叠）；
+- §170 的 `neg_one_mem_sqImageSet_of_char_two` 在本批判据里出现在**反例位**（`h2` 失效时 `↔` 变假），
+  两批合起来给出「特征 2 / 奇特征 × `q mod 4`」的四格表，四格全部有定理。
+
+### §171.6 诚实边界
+
+1. **只证了存在，没证「恰 2 个」**：数值 `C3count2` 在 5 个 `4 ∣ n` 的域上给出 2，机检只到
+   `∃ z`。`x² = -1` 的解数 = `2`（或 `0`）需要「`-1` 的平方根两两相差 `±`」这一步，尚未写成定理；
+2. **`sqImageSet` 的一般成员判定未做**：本批判据依赖 `-1` 的唯一二阶性，对一般 `a` 需要二次特征，
+   而二次特征在纯内生口径下不可用（§171.4）；
+3. **`n/2 + n/2 = n` 只做了 `n = 4m` 一支**：一般 `Even n` 版本未写，收益不明（充分方向不需要）；
+4. **`Nat.mul_div_right` 的显式写法的普适性**：见 §171.7 坑 1，若换 toolchain 可能失效；
+5. 跨批挂账照旧：`degenerate_ncard` 的 `Fin n` 参数化、`(p, n)` 唯一性、`§166` 的「特征 = 2 本身未机检」。
+
+### §171.7 本批六处踩坑
+
+1. **`Nat.mul_div_right` 的首参是除数不是被除数**：`Nat.mul_div_right (2*m) h` 得
+   `2 * (2*m) / 2 = 2*m`（左乘形式），故 `4*m/2 = 2*m` 必须先把 `4*m` 重写成 `2*(2*m)`；
+   而 `4*m/4 = m` 因为 Lean 里 `4 * m / 4` 已解析成 `(4*m)/4`，直接 `Nat.mul_div_right m` 即可，
+   对 `m*4/4` 先 `Nat.mul_comm` 反而找不到 `m*4` 出现（目标早已是 `4*m/4`）。
+2. **`simpa using hsq` 跨不过 `Kˣ → K`**：`simp` 不做强转，`hsq : g^k * g^k = 1`（单位群）与目标
+   `↑g^k * ↑g^k = 1`（域）**不是同一个命题**，必须 `congrArg Units.val hsq` 再 `simpa`。
+3. **`sq_eq_one_iff` 在群上是另一条定理**：`Algebra/Group/Torsion.lean:52` 有
+   `sq_eq_one : a ^ 2 = 1 ↔ a = 1`（群版，**不带 `±1`**），而 `Algebra/Ring/Commute.lean:174` 的
+   `sq_eq_one_iff : a^2 = 1 ↔ a = 1 ∨ a = -1` 需 `[NoZeroDivisors]`。在 `Kˣ` 上直接写 `sq_eq_one_iff`
+   会落到群版、把 `-1` 一支抹掉——本批的做法是**在 `K` 侧做 `±1` 分解**，再用 `Units.ext` 抬回。
+4. **`obtain` 会清掉被拆的假设**：`obtain ⟨m, hm⟩ := h4` 之后 `h4` 不在上下文里，
+   `have hhalf := pow_half_eq_neg_one h2 hg h4` 必须写在 `obtain` **之前**（否则 `unknown identifier h4`）。
+5. **`rw [pow_two]` 在匿名 `by` 块里可能 `Monoid ?m` stuck**：把等式先命名成
+   `have hsqK : (…)^2 = 1` 再 `rw [pow_two]`，类型被目标钉住即可。
+6. **`Nat.mul_div_right _ (by norm_num)` 的占位符解不出**：报 `⊢ 0 < ?m`，必须显式给第一参数。
+
+### §171.8 下一批的位置
+
+按「推进所有开口」的次序，§171 之后仍未动的开口里，最近的是：
+
+- **§171.6-1**（`x² = -1` 恰 2 解）：可复用本批的生成元，`x² = -1` ⟹ `(x·g^(-n/4))² = 1` ⟹ 差 `±1`，
+  需要单位群里 `x²=1 → x = ±1` 的**单位版**二分（可经 `Units.ext` + 域侧 `sq_eq_one_iff` 得到）；
+- **§169 的 `(p, n)` 唯一性**：需要 `Nat.Prime` 分解唯一性，属算术而非范畴，优先级低于上一条；
+- **`degenerate_ncard` 的 `Fin n` 参数化**：跨批挂账，收益是把「3」从 `Fin 4` 特例升到 `Fin (n+1)`。

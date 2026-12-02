@@ -375,3 +375,4 @@ import MUFPFormalization.SquareImageCount
 import MUFPFormalization.SquareImageObject
 import MUFPFormalization.SquareImageShape
 import MUFPFormalization.NegOneSquare
+import MUFPFormalization.NegOneSufficient
