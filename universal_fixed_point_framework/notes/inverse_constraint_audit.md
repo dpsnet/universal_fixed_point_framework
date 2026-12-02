@@ -12859,3 +12859,102 @@ GF(27)    27  26   1  26  26   676   729
 双非零块上同类严格弱于同轨道（§160）。合并两句：`classOf` 是**分段完全不变量**——
 在 `{0,1,2}` 上完全、在 `3` 上粗化。这条把 §159–§160 的「标签只是粗标签」说法精确化：
 粗化的位置被定位到唯一一块，而不是笼统的「不够细」。
+
+## §162 轨道计数闭合：三条退化轨道与 `Kˣ` 等势、`3 + k` 有闭式（第 213 批）
+
+新模块 `OrbitFiberCard.lean`（256 行 / 12055 字节 / 10342 字符 / 15 条定理 + 3 个 `def` / 0 sorry / 0 warning）。
+§161 把「类 = 一条轨道」写成集合等式，但既没有等势也没有基数；本批补上这两层，
+使 §160 的按类轨道数表第一次在 Lean 里成为**定理**而不是数值观察。
+
+### 162.1 三个等势
+
+- `zeroOrbitEquiv : PUnit ≃ orbit (0,0)`；
+- `firstOrbitEquiv : Kˣ ≃ orbit (0,1)`，正映射 `w ↦ (0, w)`，逆映射用 `Units.mk0 x.1.2`；
+- `secondOrbitEquiv : Kˣ ≃ orbit (1,0)`，正映射 `w ↦ (w, 0)`。
+
+三者的成员资格都靠**同一个**作用公式：`(z, ε) • (0, 1) = (0, 1/z)`，取 `z = w⁻¹` 得 `(0, w)`；
+`(z, ε) • (1, 0) = (ε z, 0)`，取 `z = w`、`ε = 1` 得 `(w, 0)`。
+逆映射方向不需要再解方程：轨道上的点已被 `classOf` 钉死（第一轴 `p.1 = 0`、第二轴 `p.2 = 0`），
+只需把非零坐标装成单位 `Units.mk0`。
+
+### 162.2 基数
+
+- ★★★★ `zero_orbit_ncard`：`Nat.card ↥(orbit (0,0)) = 1`；
+- ★★★★ `first_orbit_ncard`：`Nat.card ↥(orbit (0,1)) = |K| − 1`；
+- ★★★★ `second_orbit_ncard`：`Nat.card ↥(orbit (1,0)) = |K| − 1`。
+
+后两条是 `Nat.card Kˣ = Nat.card ↥orbit → Fintype.card Kˣ → |K| − 1`（§145 `card_units_eq`）。
+这就把 §160／§161 里靠 `#eval` 读出的 `o0 = o1 = o2 = 1` 升成了定理。
+
+### 162.3 类基数 = 轨道基数（集合等式 → 基数桥）
+
+- ★★★★ `fiber_zero_ncard_eq_orbit`／`fiber_first_ncard_eq_orbit`／`fiber_second_ncard_eq_orbit`：
+  `Nat.card ↥{p | classOf p = i} = Nat.card ↥(orbit rep_i)`。
+
+做法是把 §161 的集合等式喂给 `Equiv.subtypeEquivRight`，得到两个子类型之间的等价，
+再 `Nat.card_congr`。这一步是**必要的**：§161 只有 `Set` 相等，集合相等不含 `Fintype`/`Finite` 信息，
+不能直接参与基数运算。
+
+### 162.4 互不相交与计数和
+
+- ★★★★ `degenerate_orbits_pairwise_disjoint`：三条退化轨道两两不交。三条都是同一套路——
+  轨道成员给出 `classOf` 值，两个值 `0/1/2` 互不等，`rw` 后 `decide` 否决。
+- ★★★★ `degenerate_orbits_ncard_sum`：三条轨道基数之和 = `2|K| − 1`（`omega`，只需 `|K| ≥ 1`）。
+- ★★★★ `degenerate_orbits_card_eq_parts`：同一和 = `|ZeroPt| + |FirstPt| + |SecondPt|`
+  （§155 的四分块前三块）——**轨道侧计数与支撑侧计数对上**，同一批点用两条互不依赖的算法数出同一个数。
+
+### 162.5 `3 + k` 的闭式
+
+- ★★★★ `orbit_space_ncard_odd`（`(-1 : K) ≠ 1`）：`Nat.card (Quotient (ms K)) = 3 + (|K| − 1)/2`；
+- ★★★★ `orbit_space_ncard_char_two`（`(-1 : K) = 1`）：`Nat.card (Quotient (ms K)) = 3 + (|K| − 1)`。
+
+这是 §149 `orbit_card_via_split`（`= 3 + Nat.card (Quotient (nzSetoid K))`）与 §158 `doubleOrbitCard_odd`
+／`doubleOrbitCard_char_two` 的复合。至此「轨道空间 = 3 + k」的 `k` 有闭式，且 `3` 的三项各自有等势见证。
+
+### 162.6 数值
+
+`s170_num.py` 十五域 90/90 PASS（三轨道基数、类纤维 = 轨道、两两不交、和 = `2q − 1`、总数 = `3 + k`、并 = 退化集）：
+
+| field | q | u | o0 | o1 | o2 | 和 | 2q−1 | 总轨道 | 3+k |
+|---|---|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | 1 | 1 | 1 | 1 | 3 | 3 | 4 | 4 |
+| GF(3) | 3 | 2 | 1 | 2 | 2 | 5 | 5 | 4 | 4 |
+| GF(5) | 5 | 4 | 1 | 4 | 4 | 9 | 9 | 5 | 5 |
+| GF(7) | 7 | 6 | 1 | 6 | 6 | 13 | 13 | 6 | 6 |
+| GF(11) | 11 | 10 | 1 | 10 | 10 | 21 | 21 | 8 | 8 |
+| GF(13) | 13 | 12 | 1 | 12 | 12 | 25 | 25 | 9 | 9 |
+| GF(17) | 17 | 16 | 1 | 16 | 16 | 33 | 33 | 11 | 11 |
+| GF(19) | 19 | 18 | 1 | 18 | 18 | 37 | 37 | 12 | 12 |
+| GF(23) | 23 | 22 | 1 | 22 | 22 | 45 | 45 | 14 | 14 |
+| GF(4) | 4 | 3 | 1 | 3 | 3 | 7 | 7 | 6 | 6 |
+| GF(8) | 8 | 7 | 1 | 7 | 7 | 15 | 15 | 10 | 10 |
+| GF(9) | 9 | 8 | 1 | 8 | 8 | 17 | 17 | 7 | 7 |
+| GF(16) | 16 | 15 | 1 | 15 | 15 | 31 | 31 | 18 | 18 |
+| GF(25) | 25 | 24 | 1 | 24 | 24 | 49 | 49 | 15 | 15 |
+| GF(27) | 27 | 26 | 1 | 26 | 26 | 53 | 53 | 16 | 16 |
+
+`3 + k` 列与 §160／§161 的总轨道列逐位一致；本表的 `k` 用奇偶性分支算出
+（`(-1) + (-1) = 0` 判特征 2），与 Lean 侧 `doubleOrbitCard_odd`／`char_two` 的两个条件式对应。
+
+### 162.7 残余边界与踩坑
+
+边界：
+1. `degenerate_orbits_ncard_sum` 只用 `omega`，没有同时给出「并集的基数 = 三者之和」这一形式
+   （不缺信息，只缺一条 `Set.ncard_union` 风格的定理）。
+2. 三个 `*OrbitEquiv` 依赖 `Units.mk0`，故整批是 `noncomputable`，不能 `#eval`。
+3. `orbit_space_ncard_*` 的闭式只覆盖 `k`（双非零块）；双非零块**逐轨道**的基数仍只有 §158 的
+   `doubleOrbitCard`，没有「一条双非零轨道的点数」的定理（那需要 `|Kˣ|/2` 型的稳定子计算）。
+4. `[Fintype K]` 前提继续继承（本批真用到了计数，不再是冗余）。
+
+踩坑（五处）：
+1. `PUnit` 不写 universe 会让 `Nat.card PUnit` 留下 `universe level metavariables`，报
+   `declaration contains universe level metavariables`——须写 `PUnit.{u + 1}`。
+2. `Equiv.setCongr` 在本 toolchain 里是 **Set 的像**等价（吃一个 `Equiv`），不是「集合相等 → 子类型等价」；
+   后者用 `Equiv.subtypeEquivRight`（吃一个逐点 `↔`）。
+3. `show ((Units.mk0 x.1.2 _ : Kˣ) : K) = x.1.2` 里的 `_` **不能**自动合成
+   （报 `don't know how to synthesize placeholder for argument 'ha'`）——`show` 的目标里没有可供
+   TC 搜索的上下文，必须把假设名写出来（`h2'`）。
+4. `rw` 列表把两侧都化成同一形后**目标已闭**，随后再写 `simp`／`omega` 报 `No goals to be solved`；
+   三处基数桥与一处支撑对照都是这样。
+5. `omega` 报「a possible counterexample … a - b ≥ 1」（`a := |Kˣ|`）不是算术失败，而是漏了
+   `card_units_eq` 把 `|Kˣ|` 接到 `|K| − 1`——原子之间没有桥时 `omega` 正确地拒绝。
