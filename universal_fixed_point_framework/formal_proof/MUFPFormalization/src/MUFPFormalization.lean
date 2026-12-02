@@ -372,3 +372,4 @@ import MUFPFormalization.FullInvariantFiber
 import MUFPFormalization.FullInvariantImage
 import MUFPFormalization.CharTwoTypeLevel
 import MUFPFormalization.SquareImageCount
+import MUFPFormalization.SquareImageObject

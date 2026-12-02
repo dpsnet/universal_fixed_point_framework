@@ -13743,3 +13743,110 @@ ker_card_mul_range_card : Nat.card ↥(sqKer K) * Nat.card ↥(sqSubgroup K) = N
 4. **`Set.ncard_pair` 的参数方向**：`{a, b}` 的 `a ≠ b` 对应 `1 ≠ −1`，而 `neg_one_ne_one_of_odd` 是 `−1 ≠ 1`，必须 `Ne.symm`。
 5. **错误的 calc（自查抓住）**：`-(w) = w + w - w - w + w` 右边算出来是 `w` 不是 `−w`（`(w+w)−w−w+w = w`）。改成 `w = w + 0 = w + (w + −w) = (w + w) + −w = 0 + −w = −w` 再 `.symm`。这是本批唯一一处"写下来才发现符号错"的地方，记在此以防同类。
 6. **`simp` 里塞未用引理会破 0 warning**：`mem_ker_iff` 的 `simp [sqHom, sqUnits, MonoidHom.mem_ker, pow_two]` 中 `sqUnits` 未被用到，`linter.unusedSimpArgs` 报警；删掉即回 0 warning。另有 `s174_num` 被 import 时会执行其 `main` 并重写自己的输出文件（确定性，内容不变），本批只在 `s176_num.py` 里用自己的 `report()` 写 `s176_num_out.txt`，两者互不覆盖。
+
+## §168 平方像的对象化：`Kˣ` 侧子群 ≃ `K` 侧平方值集（第 219 批）
+
+### §168.1 开工定位：§167 留下的不只是"差一次强制"
+
+§167.11-1 的原话是"`sqSubgroup ⊆ Kˣ` 与 `{y : K | ∃ z : Kˣ, y = z*z}` 之间未写成 `Equiv`"，读起来像一次纯技术性的搬运。真正查清之后，这里有两件事被混在一起：
+
+1. **两个对象在不同的类型里**：`sqSubgroup K` 是 `Subgroup Kˣ`（元素型 `Kˣ`），§165 第三分支说的是 `K` 的元素。要连起来只能走 `Units.val`。
+2. **平方映射本身不能充当这条通道**：`z ↦ z²` 在 `Kˣ` 上**不单射**——奇特征下 `1` 与 `-1` 的平方都等于 `1`。这意味着任何"建在 `sqUnits` 上的 `Equiv`"在奇特征下根本不存在，§167 没写这条等势不是漏笔，而是选错了通道就会写不出来。
+
+本批把第 2 条单独立成定理 `not_injective_sqUnits_of_odd`（它不是修辞：它把"为什么必须走强制"从口头解释变成机检事实），第 1 条落成 `sqSubgroupSetEquiv`。
+
+### §168.2 载体：`sqImageSet` 与 `sqSubgroupSetEquiv`
+
+`sqImageSet K := {y : K | ∃ z : Kˣ, y = (z : K) * (z : K)}`，成员刻画 `mem_sqImageSet_iff` 取 `Iff.rfl`——只为把 §165 的书写形态固定成一个名字，不再重复展开。
+
+`sqSubgroupSetEquiv (K) : ↥(sqSubgroup K) ≃ ↥(sqImageSet K)` 走 `Equiv.ofBijective`：
+
+- **toFun**：`z ↦ (z : K)`。要给出 `∃ w, (z:K) = (w:K)*(w:K)`，从 `mem_sqSubgroup_iff` 取 `w` 使 `sqUnits K w = (z:Kˣ)`，再 `rw [← hw]` 到 `(↑(w*w) : K)`，`simp [sqUnits]` 收尾。
+- **单射**：`Subtype.ext (Units.ext (congrArg Subtype.val hab))`——两级 `ext` 就够，因为 `Units.val` 本身就是单射。
+- **满射**：给定 `y = (z:K)*(z:K)`，取元素 `sqUnits K z`，其子群成员性由 `mem_sqSubgroup_iff.2 ⟨z, rfl⟩` 给出（`sqUnits K z = z*z` 是定义级相等，故 `rfl` 可用）。
+
+判决：这条等势**不是**在平方映射上建的，而是在强制上建的；`not_injective_sqUnits_of_odd` 是它的必要性证明。
+
+### §168.3 `sqImageSet_ncard_eq`
+
+`Nat.card ↥(sqImageSet K) = Nat.card ↥(sqSubgroup K)`，由 `Nat.card_congr (sqSubgroupSetEquiv)` 反向给出。
+
+这里踩了一次**书写形态的坑**：把 RHS 写成 `Nat.card ↥(sqSubgroup K : Set Kˣ)`（`subgroup-as-set` 的子类型）时，与目标里的 `Nat.card ↥(sqSubgroup K)`（`subgroup-as-type`）在 `rw` 下不统一，报 `3 + Nat.card ↥(sqSubgroup K) = 3 + Nat.card ↑↑(sqSubgroup K)` 的 unsolved goal。两者定义上等，但 `rw` 是语法匹配。改法：陈述统一用 `↥(sqSubgroup K)`，让 `Nat.card_congr` 自己在 elaboration 阶段接受 defeq。
+
+### §168.4 奇特征的两条：不单射与 `Even`
+
+`not_injective_sqUnits_of_odd (h2 : (2:K) ≠ 0) : ¬ Function.Injective (sqUnits K)`：假设单射，`sqUnits K 1 = sqUnits K (-1)`（`simp [sqUnits]`），得 `1 = -1`，与 `neg_one_ne_one_of_odd` 冲突（注意取 `.symm`：该引理给的是 `-1 ≠ 1`）。
+
+`even_card_units_of_odd (h2) : Even (Fintype.card Kˣ)`：§167 的 `two_dvd_card_units_of_odd` 给 `2 ∣ Nat.card Kˣ`，`rw [Nat.card_eq_fintype_card]` 换成 `Fintype.card`，再 `even_iff_two_dvd.2`。`even_iff_two_dvd` 在 Mathlib 的位置是 `Algebra/Ring/Parity.lean:78`（不是 `Data/Nat/Parity.lean`——该文件在本版本已不存在，本批 Grep 确认）。
+
+### §168.5 特征 2：核的单点型与 `PUnit` 等势
+
+`sqKer_coe_eq_one_of_char_two (h2) (x : ↥(sqKer K)) : (x:Kˣ) = 1`：从 `mem_ker_iff` 得 `x*x = 1`，再走 `unit_sq_eq_one_iff` 的两支，第二支用 `neg_eq_self_of_char_two`。
+
+`sqKer_subsingleton_of_char_two (h2) : Subsingleton ↥(sqKer K)`：`⟨fun a b => Subtype.ext ((key a).trans (key b).symm)⟩`。
+
+`sqKerEquivPunitOfCharTwo (h2) : ↥(sqKer K) ≃ PUnit.{u+1}`：常函数去、`⟨1, by rw [mem_ker_iff]; simp⟩` 回；`left_inv := fun x => Subtype.ext (sqKer_coe_eq_one_of_char_two h2 x).symm`；`right_inv` 走 `cases x; rfl`。
+
+这一条把 §167 的 `|ker| = 1`（基数命题）升成对象层陈述（等势），并**不再需要 `Subsingleton` 实例**参与——`left_inv` 直接用 `coe = 1` 证，绕开了 `haveI`／`Subsingleton.elim` 那条路（见 §168.9 坑 2）。
+
+### §168.6 无条件的 `3 + k`
+
+`fullInvRange_ncard_eq_three_add_sqSubgroup`：`by_cases h2 : (2:K) = 0`，两支分别用 §167 的 `..._char_two`／`..._odd`。**这一步把 §167 的两条分支定理合成了一条无条件定理**，是本批的记账价值之一：此后引用 `3 + k` 不必再随身带 `(2:K) = 0` 与否的开关。
+
+`orbit_space_ncard_eq_three_add_sqSubgroup`：`rw [← fullInvImage_ncard_eq_orbit_space]` 把轨道空间换成像的基数，再接上一条。这就是 §167.11-6 说的"未直接证明 `3 + |sqSubgroup| = |orbit space|`（只经 §166 闭式桥接）"——现在这条桥是显式的两步 `rw`，`if` 与 `CharP` 都不再出现在陈述里。
+
+`orbit_space_ncard_eq_three_add_sqImageSet`：再把 `sqSubgroup` 换成 `K` 侧的 `sqImageSet`（`rw [sqImageSet_ncard_eq]`）。
+
+### §168.7 判决与诚实边界
+
+`square_image_object_verdict` 六合取：值集基数 = 子群阶、奇特征不单射、奇特征 `Even`、特征 2 核单点、两版 `3 + k`。
+
+本批未做（**新的诚实边界**，接 §167.11）：
+
+1. 「特征 2 ⟹ `|K| = 2^d`」仍未机检。要机检得引入 `FiniteField`（Mathlib 类，给 `∃ p n, Nat.Prime p ∧ Nat.card K = p ^ n`），但这会把"域"的假设从 `Field + Fintype` 加厚成 `FiniteField`，牵动 §162 以来全部计数的前提。留作独立一批评估"加厚前提换 2 的幂"的代价。
+2. `-1` 是否为平方（`q ≡ 1 mod 4`）仍未涉及，且**不应**在没有 `q` 的结构里断言——`sqImageSet` 的定义里没有 `q`，也没有 `Fintype.card K mod 4`。
+3. `Set.range fullInv` 整体拆成 `Fin 4 × K` 的子集并未做；本批只把它经 §166 的 `fullInvImageEquiv` 转接到轨道空间，再接到 `sqSubgroup`／`sqImageSet`。
+4. `sqImageSet` 是 `Set K`，而 §165 第三分支写在 `∃ z, v.2 = z*z` 的谓词里；两者的对齐只做到 `Iff.rfl` 级别（`mem_sqImageSet_iff`），没有把 `v ∈ Set.range fullInv` 重写成 `sqImageSet` 的成员形式。
+5. 特征 2 下 `sqSubgroup = ⊤`（像等于整个 `Kˣ`）没有单独陈述；它由 `card_sqSubgroup_of_char_two` + 基数相等推出，但没写成 `⊤` 形式。
+
+### §168.8 数值复核（`s177_num.py`，15 域 105/105 PASS）
+
+每域 7 项真检查：`abs_eq`（`|S| = |H|`）、`nonzero`（`0 ∉ S`，与退化支 `(0,0)` 的值不相交）、`ker`（1／2 分支）、`inj`（char 2 单射／奇特征不单射）、`even`（奇特征 `|U|` 偶）、`cls`（`|S| = |U|` 或 `|U|/2`）、`three+k`（`3 + |S| = #range fullInv`）。
+
+表（field / q / char2 / |U| / |ker| / |S| / |H| / 3+k / #img）：
+
+| field | q | char2 | \|U\| | \|ker\| | \|S\| | \|H\| | 3+k | #img |
+|---|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | T | 1 | 1 | 1 | 1 | 4 | 4 |
+| GF(3) | 3 | F | 2 | 2 | 1 | 1 | 4 | 4 |
+| GF(5) | 5 | F | 4 | 2 | 2 | 2 | 5 | 5 |
+| GF(7) | 7 | F | 6 | 2 | 3 | 3 | 6 | 6 |
+| GF(11) | 11 | F | 10 | 2 | 5 | 5 | 8 | 8 |
+| GF(13) | 13 | F | 12 | 2 | 6 | 6 | 9 | 9 |
+| GF(17) | 17 | F | 16 | 2 | 8 | 8 | 11 | 11 |
+| GF(19) | 19 | F | 18 | 2 | 9 | 9 | 12 | 12 |
+| GF(23) | 23 | F | 22 | 2 | 11 | 11 | 14 | 14 |
+| GF(4) | 4 | T | 3 | 1 | 3 | 3 | 6 | 6 |
+| GF(8) | 8 | T | 7 | 1 | 7 | 7 | 10 | 10 |
+| GF(9) | 9 | F | 8 | 2 | 4 | 4 | 7 | 7 |
+| GF(16) | 16 | T | 15 | 1 | 15 | 15 | 18 | 18 |
+| GF(25) | 25 | F | 24 | 2 | 12 | 12 | 15 | 15 |
+| GF(27) | 27 | F | 26 | 2 | 13 | 13 | 16 | 16 |
+
+`|S| = |H|` 在 15 域全部成立（`S` 是 `K` 侧值集、`H` 是 `Kˣ` 侧子群，等势的数值影子）；`0 ∉ S` 全部成立（平方值集与退化支不相交）。
+
+### §168.9 踩坑（三处，均为"陈述形态"而非数学）
+
+1. **`rw` 不能穿 `Subgroup` 成员**：`sqKer_subsingleton_of_char_two` 第一版写 `rw [ker_eq_bot_of_char_two h2, Subgroup.mem_bot] at a.2`，报 `motive is not type correct: fun _a => ↑a ∈ _a`——`a.2` 的类型依赖 `sqKer K` 本身，重写子群会把 `a : ↥(sqKer K)` 的型也一起改掉。改法：不重写子群，改走 `mem_ker_iff` + `unit_sq_eq_one_iff` 的算术路（这也正是 `ker_eq_bot_of_char_two` 的内部证法）。
+2. **`haveI` 在命题目标上触 linter**：`haveI := sqKer_subsingleton_of_char_two ...` 报 `linter.style.haveILetI`（会破 0 warning），且随后的 `Subsingleton.elim x _` 在 `left_inv` 里方向也不对（给的是 `x = ?m`，目标要 `⟨1,_⟩ = x`）。改法：不用实例，直接 `Subtype.ext (coe_eq_one x).symm`。
+3. **`↥(S : Set α)` 与 `↥H` 在 `rw` 下不等**：见 §168.3。陈述里统一一种写法，别在证明里混用两种 coercion 形式。
+
+### §168.10 与主线的接口
+
+至此「`3 + k`」这一族在 Lean 侧的形态是：
+
+- **类型级**：`Nat.card (Quotient (ms K)) = 3 + Nat.card ↥(sqSubgroup K)`（§168，无条件）；
+- **对象级**：`3` 有三个 `Equiv`（§162 `zeroOrbitEquiv`／`firstOrbitEquiv`／`secondOrbitEquiv`），`k` 有子群对象（§167）、值集对象与两者的 `Equiv`（§168）；
+- **计数级**：`|ker| · |im| = |Kˣ|`（§167 Lagrange 形式）、`|im|` 的两支闭式（§167）、`|Kˣ|` 的偶数性（§168 `Even` 形式）。
+
+剩下的接口缺口只有两条（§168.7-1、§168.7-3）：`2` 的幂形态、`range fullInv` 的整体子集拆解。这两条都不影响 `3 + k` 的计数本身，属"描述层的完备性"而非"计数层的正确性"。
