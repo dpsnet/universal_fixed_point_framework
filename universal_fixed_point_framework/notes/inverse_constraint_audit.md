@@ -13609,3 +13609,137 @@ theorem char_two_type_level_verdict :
    不能统一用 `omega`（第一支需要的是 `2 ∣ n` 而非矛盾）。
 5. `push_cast` 后再 `rw [h2, zero_mul]` 才能把 `((2 * (n / 2) : ℕ) : K)` 清零；
    直接用 `Nat.cast_ofNat` 会因 `OfNat` 与 `Nat.cast` 的实例路径不同而留下未匹配项。
+
+## §167 二次剩余子群：`(Kˣ)²` 的对象化、阶与偶数性（第 218 批）
+
+### §167.1 开工定位：一个只有名字的对象
+
+§165 判决「完全不变量的像 = 3 个退化点 ∪ `(Kˣ)²`」，§166 又把像的基数在 `CharP K 2` 两侧写成闭式 `3 + (|K|−1)` / `3 + (|K|−1)/2`。但把这三处放在一起看，暴露出一个不对称：**右侧的 `3` 有对象**（三条退化轨道，§162 已 `Equiv` 化），**`k` 却只有一个记号** `(Kˣ)²`——它既没有作为子群的对象，也没有自己的基数，更没有独立理由说明「奇特征下 `|K| − 1` 是偶数」。§165.8 的第 2 条与第 5 条开放项说的就是这两件事。
+
+所以本批不是继续加计数，而是**给 `(Kˣ)²` 补上对象层**：`(Kˣ)²` 应当是 `Kˣ` 的一个子群（平方映射的像），它的阶应当由第一同构定理给出，而「`|K| − 1` 为偶数」应当是「`ker` 的阶为 2」的直接推论，不是 15 个域的观测。
+
+### §167.2 载体：为什么必须是 `powMonoidHom 2`
+
+`z ↦ z * z` 在一般群里不是同态（`(zw)² = zwzw ≠ z²w²`），但在**交换**群里是：`Kˣ` 由 `Field K` 得到 `CommGroup`，故可以用 Mathlib 的 `powMonoidHom (n : ℕ) : α →* α`（`Algebra/Group/Hom/Basic.lean:38`，`[CommMonoid α]`）。选它而不是"手搓一个 `MonoidHom` 结构"的理由是：`powMonoidHom` 带 `@[simps]`，`apply` 引理自动生成，后面 `simp [sqHom]` 能直接展开到 `z ^ 2`，省掉一整层 `map_mul'` 的证明。
+
+四个载体对象（全部按本仓习惯把 `K` 提成显式参数，见 §167.9 第 1 条）：
+
+- `sqUnits (K) (z : Kˣ) : Kˣ := z * z`——只看像集时的形态；
+- `sqHom (K) : Kˣ →* Kˣ := powMonoidHom 2`——同态形态；
+- `sqKer (K) : Subgroup Kˣ := (sqHom K).ker`；
+- `sqSubgroup (K) : Subgroup Kˣ := (sqHom K).range`。
+
+两条转换：`sqHom_apply : sqHom K z = sqUnits K z`、`mem_sqSubgroup_iff : z ∈ sqSubgroup K ↔ ∃ w, sqUnits K w = z`（经 `MonoidHom.mem_range`）。至此 `(Kˣ)²` 在 Lean 里第一次是**对象**而不是缩写。
+
+### §167.3 两条判据：整环无零因子就够了
+
+- `unit_sq_eq_one_iff (t : Kˣ) : t * t = 1 ↔ t = 1 ∨ t = -1`；
+- `sqUnits_eq_iff (z w : Kˣ) : sqUnits K z = sqUnits K w ↔ z = w ∨ z = -w`。
+
+两条都只用 Mathlib 现成的 `Units.sq_eq_sq_iff_eq_or_eq_neg`（`Algebra/Ring/Commute.lean:226`，`[CommRing R] [NoZeroDivisors R]` 下的 `Units` 版本）。数学内容是经典的：`z² = w² ⟹ (z−w)(z+w) = 0`，整环里两个因子必有一个为零。注意这个引理**不需要** `2` 可逆，也不需要 `−1 ≠ 1`——所以它对特征 2 同样成立，只是那时两支会合并（`z = -w` 与 `z = w` 同义）。
+
+### §167.4 特征 2：核平凡，像等于定义域
+
+`neg_eq_self_of_char_two (h2 : (2 : K) = 0) (w : Kˣ) : -w = w`：取值为 `-(w) = w`。证明走的是一条纯加法的路——`(2 : K) * w = 0` 给出 `w + w = 0`，再由 `w = w + 0 = w + (w + (−w)) = (w + w) + (−w) = 0 + (−w) = −w` 得 `w = −w`（见 §167.9 第 5 条：这条 calc 第一版写错了，右边算出来是 `w` 不是 `−w`）。
+
+有了它，`sqUnits_eq_iff` 的第二支塌回第一支：
+
+- `sqUnits_injective_of_char_two (h2) : Function.Injective (sqUnits K)`；
+- `mem_ker_iff (t) : t ∈ sqKer K ↔ t * t = 1`（`MonoidHom.mem_ker` + `pow_two`）；
+- `ker_eq_bot_of_char_two (h2) : sqKer K = ⊥`——由 `unit_sq_eq_one_iff` 两支，第二支用 `neg_eq_self_of_char_two` 抹平；
+- `ker_card_of_char_two (h2) : Nat.card ↥(sqKer K) = 1`（`Subgroup.card_bot`）。
+
+### §167.5 奇特征：核是二元集，`|ker| = 2`
+
+- `neg_one_ne_one_of_odd (h2 : (2 : K) ≠ 0) : (-1 : Kˣ) ≠ 1`——反证：若 `-1 = 1` 则在 `K` 里也相等，`two_eq_zero_of_neg_one_eq_one`（§166）给出 `(2 : K) = 0`，矛盾；
+- `ker_eq_pair_of_odd (h2) : (sqKer K : Set Kˣ) = {1, -1}`——`Set.ext` + `mem_ker_iff` + `unit_sq_eq_one_iff`；
+- `ker_card_of_odd (h2) : Nat.card ↥(sqKer K) = 2`。
+
+这里有两条路，本批走的是第二条，第一条记在账上：
+
+1. **显式双射** `Fin 2 ≃ ↥(sqKer K)`（`0 ↦ 1`、`1 ↦ -1`，用 `Equiv.ofBijective` + `fin_cases`）。可行，但要写 `if i = 0` 的四支 `Subtype.ext`；
+2. **集合基数搬运**：`Nat.card_coe_set_eq (s : Set α) : Nat.card s = s.ncard`（`Data/Set/Card.lean:627`）+ `Set.ncard_pair (h : a ≠ b)`（同文件 744）。先把 `(sqKer K : Set Kˣ).ncard = 2` 证出来（`rw [ker_eq_pair_of_odd h2]` 后 `exact Set.ncard_pair ...`），再反向 `rw [← Nat.card_coe_set_eq]`。
+
+选 2 是因为它把"基数=2"变成"集合等于一个二元集"这一个动作，不需要处理 `Fin` 的模式匹配。**代价**：`Set.ncard_pair` 要的是 `{a, b}` 里第一个元素不等于第二个，即 `1 ≠ -1`，而手上有的是 `-1 ≠ 1`，必须 `Ne.symm`（见 §167.9 第 4 条）。
+
+### §167.6 第一同构定理的计数形式
+
+这是本批的枢纽：
+
+```
+ker_card_mul_range_card : Nat.card ↥(sqKer K) * Nat.card ↥(sqSubgroup K) = Nat.card Kˣ
+```
+
+证明只有两行：`(sqKer K).card_mul_index`（`GroupTheory/Index.lean:290`，`Nat.card H * H.index = Nat.card G`）给出 `|ker| * ker.index = |Kˣ|`，再用 `Subgroup.index_ker (sqHom K)`（同文件 282，`f.ker.index = Nat.card f.range`）把 `ker.index` 换成 `|im|`。
+
+两支立刻出来：
+
+- `card_sqSubgroup_of_char_two (h2) : |im| = |Kˣ|`（`|ker| = 1`，`one_mul`）；
+- `two_mul_card_sqSubgroup_of_odd (h2) : 2 * |im| = |Kˣ|`（`|ker| = 2`）。
+
+**口径说明**：这是「第一同构定理 + Lagrange」的合成形式，不是新的计数技术。它比 §164/§165 的"两路互证"更靠前一步——§165 的 `double_orbit_card_two_routes` 是同一命题的两条证明，这里则是把"平方像的阶"从轨道计数里**解耦**出来：`|im|` 现在只依赖 `Kˣ` 与 `ker`，不再经过双非零轨道。
+
+### §167.7 与 `|K|` 接头，以及 §165.8-5 的独立化
+
+- `card_sqSubgroup_char_two_eq (h2) : |im| = |K| − 1`（接 §165 `card_units_nat_eq`）；
+- `card_sqSubgroup_odd_eq_half (h2) : |im| = (|K| − 1)/2`（`omega` 从 `2|im| = |K| − 1` 解出）；
+- ★★★★`two_dvd_card_units_of_odd (h2 : (2 : K) ≠ 0) : 2 ∣ Nat.card Kˣ`——**§165.8-5 闭合**：奇特征下单位群阶为偶，理由是"它是 2 阶核的像的两倍"，不再是 15 个域的观测。这条是本批唯一一条把"数值支持"整条替换成"结构理由"的。
+
+### §167.8 与像接头：`3` 与 `k` 现在都有对象
+
+- `fullInvImage_ncard_eq_three_add_sqSubgroup_char_two (h2) : |range fullInv| = 3 + |im|`；
+- `fullInvImage_ncard_eq_three_add_sqSubgroup_odd (h2) : |range fullInv| = 3 + |im|`。
+
+两条都是把 §166 的闭式右侧 `(|K|−1)` / `(|K|−1)/2` 用 §167 的 `|im|` 重写。**判决**：不变量的像分解成「三条退化轨道 + 一个二次剩余子群」，两部分现在都有对象（§162 的三个 `Equiv` / §167 的 `sqSubgroup`）、都有基数、都不依赖具体域。§165 的 `(Kˣ)²` 记号问题闭合。
+
+判决 `square_image_verdict` 收成七合取：两条判据 + 特征 2 的（`|ker| = 1`、`|im| = |Kˣ|`）+ 奇特征的（`|ker| = 2`、`2|im| = |Kˣ|`）+ `2 ∣ |Kˣ|` + 像的两支分解。
+
+### §167.9 数值：15 域 120/120，并把 `-1` 的旁注单独记下
+
+`s176_num.py`（复用 `s174_num` 的 `GF`／`FIELDS`／`full_inv`）每域 8 项真检查，共 **120/120 PASS**：`|ker|`（1/2）、Lagrange（`|ker|·|sq| = |Kˣ|`）、`|sq|` 对 `|Kˣ|` 的分支、`|sq|` 闭式、`|Kˣ|` 的奇偶（特征 2 断言为**奇**，奇特征断言为**偶**——都用真断言，不设空检查占位）、判据一（全单位）、判据二（全单位对，`q²` 级扫描）、像基数 `= 3 + |sq|`。
+
+| field | q | char | \|Kˣ\| | \|ker\| | \|sq\| | 闭式 | 奇偶 | \|img\| | 3+\|sq\| | −1 平方 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | 2 | 1 | 1 | 1 | 1 | odd | 4 | 4 | Y |
+| GF(3) | 3 | !2 | 2 | 2 | 1 | 1 | even | 4 | 4 | N |
+| GF(5) | 5 | !2 | 4 | 2 | 2 | 2 | even | 5 | 5 | Y |
+| GF(7) | 7 | !2 | 6 | 2 | 3 | 3 | even | 6 | 6 | N |
+| GF(11) | 11 | !2 | 10 | 2 | 5 | 5 | even | 8 | 8 | N |
+| GF(13) | 13 | !2 | 12 | 2 | 6 | 6 | even | 9 | 9 | Y |
+| GF(17) | 17 | !2 | 16 | 2 | 8 | 8 | even | 11 | 11 | Y |
+| GF(19) | 19 | !2 | 18 | 2 | 9 | 9 | even | 12 | 12 | N |
+| GF(23) | 23 | !2 | 22 | 2 | 11 | 11 | even | 14 | 14 | N |
+| GF(4) | 4 | 2 | 3 | 1 | 3 | 3 | odd | 6 | 6 | Y |
+| GF(8) | 8 | 2 | 7 | 1 | 7 | 7 | odd | 10 | 10 | Y |
+| GF(9) | 9 | !2 | 8 | 2 | 4 | 4 | even | 7 | 7 | Y |
+| GF(16) | 16 | 2 | 15 | 1 | 15 | 15 | odd | 18 | 18 | Y |
+| GF(25) | 25 | !2 | 24 | 2 | 12 | 12 | even | 15 | 15 | Y |
+| GF(27) | 27 | !2 | 26 | 2 | 13 | 13 | even | 16 | 16 | N |
+
+**旁注（登记，不作定理）**：`−1` 是否为平方在 15 域里分裂成 9 Y / 6 N（GF(5)、GF(13)、GF(17)、GF(9)、GF(25) 与全部特征 2 域为 Y）。这是 `q ≡ 1 mod 4` 的经典结论；本批**没有**任何定理依赖它，也刻意不断言"`−1` 不是平方"——若谁在后续批次里想用那条，必须先引入 `q mod 4`，否则会被 GF(5) 直接反例。`cross_field_sq_unique = True`：`|sq|` 只由 `(|Kˣ|, 是否特征 2)` 决定，不依赖 `q` 的具体分解。
+
+### §167.10 判决
+
+1. `(Kˣ)²` 已是对象 `sqSubgroup K`，有 `Equiv`-级别的成员刻画，有阶：`|K| − 1`（特征 2）/ `(|K| − 1)/2`（奇特征）；
+2. 阶的来源是第一同构定理的计数形式 `|ker|·|im| = |Kˣ|`，不是逐域枚举；
+3. 「奇特征下 `|Kˣ|` 为偶」已是定理 `two_dvd_card_units_of_odd`，§165.8-5 闭合；
+4. 不变量的像 = 「3 个退化点 + 1 个二次剩余子群」，两部分都有对象与基数；
+5. 判据两条（`t² = 1 ⟺ t = ±1`、`z² = w² ⟺ z = ±w`）现在可被后续批次直接引用。
+
+### §167.11 诚实边界（六条）
+
+1. `sqSubgroup K ⊆ Kˣ` 与 §165 `mem_range_fullInv_iff` 第三分支所用的 `{y : K | ∃ z : Kˣ, y = z*z}`（`K` 的子集）之间只差一次 `Units.val` 的单射强制，**本批没有把这条等势写成 `Equiv`**；所以"像的第三坐标逐点等于平方值"仍停在 §165 的陈述层。
+2. 「特征 2 ⟹ `|K| = 2^d`」仍未机检；本批只用 `(2 : K) = 0` 这一条，没有引入素域/向量空间结构（§166.8-2 原样保留）。
+3. `−1` 是否平方依赖 `q mod 4`，本批不涉及、不断言（见 §167.9 旁注）。
+4. `|im| = (|K| − 1)/2` 用的是 `omega` 解线性方程，不是"除法有意义"的显式前提；`(|K| − 1)` 为偶已由 `two_mul_card_sqSubgroup_of_odd` 蕴含，但没有单独写成 `Even (|K| − 1)` 形式。
+5. 特征 2 分支下 `|ker| = 1` 走 `ker = ⊥` + `Subgroup.card_bot`，没有给 `ker ≃ PUnit` 的显式等势（§164 的同类边界）。
+6. `fullInvImage_ncard_eq_orbit_space`（§166）与本批的两条像分解仍靠 §166 的闭式桥接；本批没有直接从「像 = 三点 ∪ 平方」证明"两条计数相等"，即**没有**给出 `3 + |sqSubgroup| = |orbit space|` 的独立证明（那会要求把 `fullInvImageEquiv` 与平方子群直接复合）。
+
+### §167.12 踩坑（六处）
+
+1. **nullary def 的类型参数陷阱**：`def sqHom : Kˣ →* Kˣ := powMonoidHom 2` 在 `variable {K} [Field K]` 下合法，但 `K` 只出现在返回/参数类型的**隐式**位置，于是 `Function.Injective sqUnits`、`sqHom.ker` 这类"不提供任何显式参数"的用法处 `Field ?m` 直接 stuck（`typeclass instance problem is stuck`）。修法：把 `K` 提成显式参数——`sqUnits (K : Type u) [Field K] (z : Kˣ)`、`sqHom (K : Type u) [Field K]`、`sqKer K`、`sqSubgroup K`。这也与 §159 的 `doubleOrbitCard (K)` 风格一致。
+2. **`↑` 强制让 `rw` 失配**：目标里是 `t ∈ ↑(sqKer K)`（`Set` 强制后的成员），而 `mem_ker_iff` 的左边是 `t ∈ sqKer K`（`Subgroup` 的 `SetLike` 成员）。两者定义上相同，但 `rw` 是语法匹配，故先在 `Set.ext` 后 `change t ∈ sqKer K ↔ t = 1 ∨ t = -1`，再 `rw`。
+3. **`Nat.card_coe_set_eq` 不能直接 rw 目标**：`rw [Nat.card_coe_set_eq]` 在 `Nat.card ↥(sqKer K) = 2` 上找不到 `Nat.card ↑?s` 形状。改法：先在 `Set.ncard` 层面证 `(sqKer K : Set Kˣ).ncard = 2`，再 `rw [← Nat.card_coe_set_eq] at hcard` 反向搬运。
+4. **`Set.ncard_pair` 的参数方向**：`{a, b}` 的 `a ≠ b` 对应 `1 ≠ −1`，而 `neg_one_ne_one_of_odd` 是 `−1 ≠ 1`，必须 `Ne.symm`。
+5. **错误的 calc（自查抓住）**：`-(w) = w + w - w - w + w` 右边算出来是 `w` 不是 `−w`（`(w+w)−w−w+w = w`）。改成 `w = w + 0 = w + (w + −w) = (w + w) + −w = 0 + −w = −w` 再 `.symm`。这是本批唯一一处"写下来才发现符号错"的地方，记在此以防同类。
+6. **`simp` 里塞未用引理会破 0 warning**：`mem_ker_iff` 的 `simp [sqHom, sqUnits, MonoidHom.mem_ker, pow_two]` 中 `sqUnits` 未被用到，`linter.unusedSimpArgs` 报警；删掉即回 0 warning。另有 `s174_num` 被 import 时会执行其 `main` 并重写自己的输出文件（确定性，内容不变），本批只在 `s176_num.py` 里用自己的 `report()` 写 `s176_num_out.txt`，两者互不覆盖。
