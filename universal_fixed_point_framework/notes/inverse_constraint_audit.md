@@ -12351,3 +12351,59 @@ Set.range (orbitLabel K) ≃ Fin 3 ⊕ Quotient (neSetoid K)
 2. 双非零块用 `Kˣ × Kˣ` 而非 §144 的 `nzPair K`；两者等基数是 §144 `nzPair_card` 的内容，本批未做两条 `Equiv` 之间的显式换算。
 3. 全部结论带 `[Fintype K]` 与 `[DecidableEq K]`；子类型上的 `Fintype` 由谓词可判定性自动得到，四个子类型写作 `abbrev` 才让实例搜索展开。
 4. 四类基数与 `moveK` 轨道数的关系只做对照陈述（判决 2），未写成「点数 = 轨道数 × 轨道大小」的逐块乘式。
+
+## §156 四路直和做成真等价：`K × K ≃ ZeroPt ⊕ (FirstPt ⊕ (SecondPt ⊕ DoublePt))`（第 207 批）
+
+### 156.1 问题：四分是「算术相加」还是「一个双射」
+
+§155 把点集按支撑分成四块，每块各自给出 `Equiv` 与基数，再靠 `|K| = |Kˣ| + 1` 的算术把合计凑成 `q²`；四类互斥穷尽则由 §147 `support_quadrichotomy` 单独保证。两件事拼在一起才能说「四分是分解」，但 §155 并未造出那个分解映射本身。本批把这件事补上：不做算术，直接造
+
+```text
+supportSplitEquiv : K × K ≃ ZeroPt ⊕ (FirstPt ⊕ (SecondPt ⊕ DoublePt))
+```
+
+映射由坐标判定给出，不经过 `Classical.choice`。
+
+### 156.2 两级二分
+
+- 第一级按第一坐标是否为零：`fstSplit : K × K ≃ ZeroHalf ⊕ NzHalf`，其中 `ZeroHalf = {p // p.1 = 0}`、`NzHalf = {p // p.1 ≠ 0}`；实现是 Mathlib 的 `Equiv.sumCompl (fun p : K × K => p.1 = 0)` 的 `symm`（`α ≃ {a // p a} ⊕ {a // ¬p a}`）。
+- 第二级在两个半片内部按第二坐标再二分，同样是 `Equiv.sumCompl` 的 `symm`：`zeroHalfSplit : ZeroHalf ≃ ZeroPt ⊕ FirstPt`、`nzHalfSplit : NzHalf ≃ SecondPt ⊕ DoublePt`。
+- 两级之间夹四个嵌套子类型展平：`subSubZero : {q : ZeroHalf // q.1.2 = 0} ≃ ZeroPt`、`subSubFirst`、`subSubSecond`、`subSubDouble`。四个都靠 `Subtype` 的 eta 直接 `rfl`（`left_inv`／`right_inv` 均 `rfl`）。
+
+### 156.3 ★★★★ 直和等价与右结合
+
+`supportSplitEquiv` 是把 `fstSplit`、`Equiv.sumCongr zeroHalfSplit nzHalfSplit`、`Equiv.sumAssoc` 依次 `trans` 起来；`Equiv.sumAssoc` 把左结合的 `(ZeroPt ⊕ FirstPt) ⊕ (SecondPt ⊕ DoublePt)` 改成右结合的 `ZeroPt ⊕ (FirstPt ⊕ (SecondPt ⊕ DoublePt))`，即新 `abbrev Part`。
+
+### 156.4 四条求值律：映射是显式的
+
+四条 `@[simp]` 求值律把等价在四类代表点上的取值写成闭式，全部经 `simp` 加 `Subtype.ext_iff` 闭合：
+
+- `supportSplitEquiv_zero : supportSplitEquiv (0,0) = Sum.inl ⟨(0,0), rfl, rfl⟩`；
+- `supportSplitEquiv_first (c) (hc) : (0,c) ↦ Sum.inr (Sum.inl ⟨(0,c), rfl, hc⟩)`；
+- `supportSplitEquiv_second (b) (hb) : (b,0) ↦ Sum.inr (Sum.inr (Sum.inl ⟨(b,0), hb, rfl⟩))`；
+- `supportSplitEquiv_double (b,c) (hb) (hc) : (b,c) ↦ Sum.inr (Sum.inr (Sum.inr ⟨(b,c), hb, hc⟩))`。
+
+这四条同时给出「支号判定」的显式形式（`(b = 0, c = 0)` 四个组合），替代 §155 边界 1 里悬着的 `classOf : K × K → Fin 4`：不需要那个函数，四条律就是它的 fiber 表。
+
+### 156.5 基数合计经直和重推（与 §155 独立）
+
+- ★★★★ `support_card_via_equiv : |K × K| = 1 + |Kˣ| + |Kˣ| + |Kˣ| * |Kˣ|`：`Fintype.card_congr supportSplitEquiv` 加三次 `Fintype.card_sum`，再套 §155 的四条分块基数，最后 `ring`。此路线**不用** `|K| = |Kˣ| + 1`。
+- ★★★ `sum_parts_eq_card : |ZeroPt| + (|FirstPt| + (|SecondPt| + |DoublePt|)) = |K × K|`（直和口径的反向等式）。
+- ★★★ `doublePtEquivNz : DoublePt ≃ nzPair`（`nzPair` 取 §144 `DoubleOrbitLabel` 的定义），配 `card_double_part_nzPair`：§155 用 `Kˣ × Kˣ`、§144 用 `nzPair`，两条口径由此打通同基数。
+- 判决 `support_split_verdict`（四合取）。
+
+两条独立路线（§155 的算术 / §156 的直和）给的是同一闭式，互为校验：若 `card_double_part` 或任一子类型展平出错，二者必有一路崩。
+
+### 156.6 数值对照与诚实边界
+
+`s164_num.py` 15 域 **90/90 PASS**：A 零点 1；B/C 两轴 `q−1`；D 双非零 `(q−1)²`；E 四片之和 `q²` 且「点 ↦ (支号, 载荷)」单射（即直和等价存在性的数值判据，逐域 `q²` 个像无重复）；F 支号判定与四条定义谓词逐点一致（恰有一支成立），且右结合四路直和基数 `1 + ((q−1) + ((q−1) + (q−1)²))` 等于 `q²`。
+
+表（`q / char2 / zero / first / second / double / total`）：`2 / 1 / 1 / 1 / 1 / 1 / 4`；`3 / 0 / 1 / 2 / 2 / 4 / 9`；`5 → 1 / 4 / 4 / 16 / 25`；`7`、`11`、`13`、`17`、`19`、`23`、`9`、`25`、`27` 同构型（`1 / q−1 / q−1 / (q−1)² / q²`）；`4 / 1 / 1 / 3 / 3 / 9 / 16`；`8 / 1 / 1 / 7 / 7 / 49 / 64`；`16 / 1 / 1 / 15 / 15 / 225 / 256`。
+
+边界：
+
+1. 两级二分都走 `Equiv.sumCompl`，其正向是 `dite`（`if`）形式：等价可计算、可用于求值，但不是坐标多项式形式；「四分可由 `b·c = 0` 一类乘式判定」这个更强的说法未做。
+2. §155 与 §156 两条基数路线给同一闭式，但「两式逐项相等」未写成定理——两者都是同一 `Nat` 闭式，逐项相等是 `rfl` 级平凡，写出来不增值。
+3. `doublePtEquivNz` 成立靠 `DoublePt` 与 `nzPair` 定义体相同（`abbrev` 与 `def` 的展开），不是内容性定理。
+4. 全部结论仍带 `[Fintype K]` 与 `[DecidableEq K]`。
+5. 判决 2 的「点数 = 轨道数 × 轨道大小」逐块乘式仍未写（`(q−1)² = k_双非零 × 2(q−1)` 这一层需要轨道-稳定子计数），留待后批。
