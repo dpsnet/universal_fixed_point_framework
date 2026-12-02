@@ -13101,3 +13101,163 @@ GF(27)    27  26   1  26  26   676   729
 6. `if_pos`／`if_neg` 已弃用（本 toolchain 记 warning），会破坏「0 warning」；三处 `if` 证明一律改
    `split_ifs with h` + 两分支 `rfl`／`absurd`。另：PowerShell 双引号字符串里 `h3')` 的单引号会截断命令，
    补丁改用 Python 脚本（`s172_patch.py`）做定点替换。
+## §164 完全不变量纤维的点数：双非零块上与群等势（第 215 批）
+
+新模块 `FullInvariantFiber.lean`（223 行 / 9978 字节 / 8470 字符 / 12 条定理 + 2 个 `noncomputable def` / 0 sorry / 0 warning）。
+§163.8-2 留下的开口是：`fullInv` 的纤维**等于**轨道（集合层面），但纤维里究竟有几个点没有定理；
+§162.7-3 把同一条挂在双非零块上。本批不做稳定子抽象，直接给**显式等势**，
+于是点数由 `Nat.card` 一步得到——这比「先证 `|Stab| = 1`、再套轨道–稳定子公式」短，且不依赖轨道–稳定子定理。
+
+作用取 §139 的 `act`：`(z, ε) • (b, c) = (ε z b, c / z)`，群是 `G := Kˣ × ℤˣ`，`ℤˣ = {±1}`。
+
+### 164.1 坐标公式与特征 2 下 `ℤˣ` 的像
+
+- `smul_prod_eq`：`g • p = (((g.2 : ℤ) : K) * ((g.1 : K) * p.1), p.2 / (g.1 : K))`。
+  §160 的 `smul_fst`／`smul_snd` 各自 rfl 级，但对 `p : K × K` 直接 `Prod.ext smul_fst smul_snd`
+  拼不起来（`smul_fst` 的陈述是对字面序对 `(b, c)`），故先立这条 `Prod` 版坐标式，后面所有
+  归约都走它，避免反复 eta。
+- `intUnit_cast_eq_one`：`(-1 : K) = 1 → ((e : ℤ) : K) = 1`（`∀ e : ℤˣ`）。
+  特征是 2 时 `±1` 在 `K` 里塌缩，`ℤˣ` 的像成为平凡子群——这条是 164.4 的全部内容所在。
+- `intUnit_cast_mul_eq_self`：同一前提下的 `((e : ℤ) : K) * x = x`，供下游直接改写乘积。
+
+### 164.2 忠实性：双非零点上固定该点的群元只有 `1`
+
+★★★★ `smul_eq_self_iff (h2 : (-1 : K) ≠ 1) (hb : p.1 ≠ 0) (hc : p.2 ≠ 0) (g) : g • p = p ↔ g = 1`。
+
+`←` 是 `one_smul`。`→` 是两条坐标各自的消去：
+
+1. 第二坐标给出 `p.2 / (g.1 : K) = p.2`，用 `div_eq_iff`（`g.1 ≠ 0`）化成 `p.2 = p.2 * (g.1 : K)`，
+   再用 `mul_left_cancel₀ hc` 得 `(g.1 : K) = 1`——**这里只要 `p.2 ≠ 0`，与 `p.1` 无关**；
+2. 把 `hz` 代进第一坐标 `((g.2 : ℤ) : K) * ((g.1 : K) * p.1) = p.1`，得 `((g.2 : ℤ) : K) * p.1 = p.1`，
+   再用 `mul_right_cancel₀ hb` 得 `((g.2 : ℤ) : K) = 1`——**这里只要 `p.1 ≠ 0`**；
+3. 由 `Int.isUnit_eq_one_or` 分 `g.2 = ±1`：`+1` 支用 `Units.ext` 拼回 `g = (1, 1)`；
+   `−1` 支把 `((g.2 : ℤ) : K) = 1` 与 `((g.2 : ℤ) : K) = −1` 对撞，**恰是前提 `h2` 被用掉的地方**。
+
+注意 `h2 : (-1 : K) ≠ 1` 不是可省的修饰：特征 2 时 `(−1, 1) = (1, 1)`，`g.2` 的符号完全不可见，
+此时固定 `p` 的群元是 `{(1, 1), (1, −1)}` 两个（作为群元不同、作为作用是同一个），
+断言 `g • p = p → g = 1` 为假。故本批把它明确写成假设，特征 2 走 164.4 的另一条路。
+
+`double_stab_subsingleton`：把上面的 `↔` 用在 `MulAction.stabilizer` 的成员上，
+得「稳定子里的元素都是 `1`」——这是稳定子平凡的可用形式（未升级为 `Subsingleton` 实例）。
+
+### 164.3 奇特征：与整个作用群等势，点数 `= 2|Kˣ|`
+
+★★★★ `orbit_equiv_group_of_double`（`noncomputable def`）：
+`G ≃ ↥(MulAction.orbit G p)`，`g ↦ ⟨g • p, mem_orbit_iff.mpr ⟨g, rfl⟩⟩`。
+- 单射：`hval : g • p = g' • p` 左乘 `g'⁻¹` 得 `(g'⁻¹ * g) • p = p`（两次 `mul_smul` + `inv_mul_cancel`），
+  由 164.2 得 `g'⁻¹ * g = 1`，`calc g = g' * (g'⁻¹ * g) := by group` 收尾。
+- 满射：`mem_orbit_iff.mp` 直接给出群元与代表点，`Subtype.ext` 归还。
+
+★★★★ `double_orbit_ncard_odd`：`Nat.card ↥(orbit p) = 2 * Nat.card Kˣ`。
+`← Nat.card_congr`（等势）→ `Nat.card_prod` → `Nat.card ℤˣ = 2`（`Nat.card_eq_fintype_card` 后 `decide`，
+直接对 `Nat.card` 用 `decide` 会失败）→ `Nat.mul_comm`。
+
+这条给出 §162.7-3 要的那个数：**双非零块上一条轨道的点数是 `2(q − 1)`**，
+与 §162 的 `k = (q − 1)/2` 相乘恰为 `(q − 1)²`（整块点数），两条独立计数互相校验。
+
+### 164.4 特征 2：与 `Kˣ` 等势，点数 `= |Kˣ|`
+
+★★★★ `orbit_equiv_units_of_double_char_two`（`noncomputable def`，前提 `h2 : (-1 : K) = 1`）：
+`Kˣ ≃ ↥(orbit p)`，`z ↦ ⟨(z, 1) • p, …⟩`。
+- 单射：`(z, 1) • p = (z', 1) • p` 取第一坐标，经 164.1 的 `intUnit_cast_eq_one` 把
+  `ℤˣ` 的像消成 `1`，得 `(z : K) * p.1 = (z' : K) * p.1`，`mul_right_cancel₀ hb` 后 `Units.ext`。
+- 满射：任意 `g • p` 都要由某个 `(z, 1)` 再现。做法是把两侧都用 `smul_prod_eq` 写成坐标序对：
+  `(g.1,1) • p = ((g.1 : K) * p.1, p.2 / (g.1 : K)) = g • p`——**第二步正是 `h2` 的用处**，
+  它把 `((g.2 : ℤ) : K) * ((g.1 : K) * p.1)` 里的系数压成 `1`。于是 `g.2` 被彻底丢弃。
+
+★★★★ `double_orbit_ncard_char_two`：`Nat.card ↥(orbit p) = Nat.card Kˣ`，
+即特征 2 时一条轨道只有 `q − 1` 个点——**半于奇特征**，因为 `ℤˣ` 在 `K` 上已无像。
+
+### 164.5 接上 §163：纤维就是轨道，于是纤维点数已知
+
+- ★★★★ `fiber_eq_orbit`：`{q | fullInv q = fullInv p} = MulAction.orbit G p`。
+  正向：`fullInv` 相等 →（§163 `ms_iff_fullInv_eq` 反向）→ `moveK` →（§139 `moveK_iff_exists_act`）
+  → 存在 `g` 使 `g • p = q`。反向：`mem_orbit_iff` 给出 `g`，经 `moveK_iff_exists_act` 反向与
+  `ms_iff_fullInv_eq` 正向回到 `fullInv` 相等。两侧都是「把两条已有定理接起来」，本批不加新内容。
+- ★★★★ `fiber_ncard_eq_orbit`：`Nat.card ↥{q | fullInv q = fullInv p} = Nat.card ↥(orbit p)`，
+  一次 `rw [fiber_eq_orbit]`。
+- ★★★★ `double_fiber_ncard_odd`／`double_fiber_ncard_char_two`：在 `classOf p = 3` 下把
+  §159 `classOf_eq_three_iff` 拆出 `p.1 ≠ 0 ∧ p.2 ≠ 0`，代入 164.3／164.4。
+
+至此 §163.8-2 闭合：**双非零块上 `fullInv` 的每条纤维有 `2|Kˣ|`（奇特征）或 `|Kˣ|`（特征 2）个点**，
+与 §162 已给的退化三支（`1`、`|Kˣ|`、`|Kˣ|`）合起来，`fullInv` 的整张纤维点数表齐了——
+这也解释了 §163 的「`#类 = 3 + k`」为何是**点数恰好配平**的结果：
+`1 + (q−1) + (q−1) + k·2(q−1) = q²`，左端四项依次是三条退化纤维与 `k` 条双非零纤维。
+
+### 164.6 判决
+
+`fiber_card_verdict` 把四件事合成一条合取：两条点数公式（`∀ p` 带非零前提、
+奇／特征 2 各一条）、纤维 = 轨道（集合等式）、纤维点数 = 轨道点数。
+
+本批没有引入新假设，也没有把 `h2` 藏进 `if`：奇特征与特征 2 是两个显式分支，
+调用方必须自己决定用哪条——这与 §164.2 里「`h2` 是实质前提」是同一件事的两面。
+
+### 164.7 数值
+
+`s173_num.py` 十五域 60/60 PASS（每域四项：轨道点数全等于目标值、轨道条数 `k` 等于闭式、
+轨道点数之和 `= (q−1)²` = 双非零块点数、无空轨道）。域实现自足（`GF(p^d)` 多项式算术 + 逆元用
+Fermat `a^{q−2}`），不依赖前批脚本，也不引外部数据。
+
+| field | q | char | `|Kˣ|` | 轨道点数 | k | 块点数 |
+|---|---|---|---|---|---|---|
+| GF(2) | 2 | 2 | 1 | 1 | 1 | 1 |
+| GF(3) | 3 | 奇 | 2 | 4 | 1 | 4 |
+| GF(5) | 5 | 奇 | 4 | 8 | 2 | 16 |
+| GF(7) | 7 | 奇 | 6 | 12 | 3 | 36 |
+| GF(11) | 11 | 奇 | 10 | 20 | 5 | 100 |
+| GF(13) | 13 | 奇 | 12 | 24 | 6 | 144 |
+| GF(17) | 17 | 奇 | 16 | 32 | 8 | 256 |
+| GF(19) | 19 | 奇 | 18 | 36 | 9 | 324 |
+| GF(23) | 23 | 奇 | 22 | 44 | 11 | 484 |
+| GF(4) | 4 | 2 | 3 | 3 | 3 | 9 |
+| GF(8) | 8 | 2 | 7 | 7 | 7 | 49 |
+| GF(9) | 9 | 奇 | 8 | 16 | 4 | 64 |
+| GF(16) | 16 | 2 | 15 | 15 | 15 | 225 |
+| GF(25) | 25 | 奇 | 24 | 48 | 12 | 576 |
+| GF(27) | 27 | 奇 | 26 | 52 | 13 | 676 |
+
+「轨道点数 × k = 块点数」在十五域全部成立，且**两种闭式都验到**：奇特征 `2(q−1)`、特征 2 `(q−1)`。
+GF(2) 是退化极端（`|Kˣ| = 1`，两种闭式同为 `1`），它同时说明 `h2` 分支为何必须显式：
+GF(2) 里 `(−1 : K) = 1`，若强行套奇特征公式会得到 `2` 而非 `1`。
+
+### 164.8 残余边界与踩坑
+
+边界：
+1. 等势是**逐点**的：`orbit_equiv_group_of_double` 依赖具体的 `p` 与 `hb`／`hc`，
+   未升成「轨道空间 × 群」层面的等变双射，也未把它下沉到 `Quotient (ms K)` 上给
+   `fullInvQuot` 的纤维基数。
+2. 特征 2／奇特征是**两条并列定理**，靠调用方选 `h2` 的方向，没有合成 `if (-1 : K) = 1 then … else …`
+   形式的单一命题；`CharP K 2` 与 `(-1 : K) = 1` 的等价桥也未立。
+3. `2 * Nat.card Kˣ` 没有改写为 `2 * (q − 1)`：`Fintype.card_units` 给的是
+   `Fintype.card αˣ = Fintype.card α − 1`，从 `Nat.card` 走到 `Fintype.card` 再走 `Nat` 减法
+   （需要 `2 ≤ q`）是另一条小链，本批未做。
+4. `fullInv` 的像仍未刻画（§163.8-1 原样保留）。
+5. 单射与满射都写在 `Equiv.ofBijective` 内部，没有单独抽出「`p ↦ g • p` 单射」这类引理供下游复用；
+   若后续要写轨道空间的群作用（而非逐轨道等势），须补这一步。
+6. `double_stab_subsingleton` 只给「成员都是 `1`」，没有 `Subsingleton ↥(stabilizer G p)` 实例，
+   也没有 `Nat.card ↥(stabilizer G p) = 1`。
+
+踩坑（八处）：
+1. `theorem` 不能以 `Equiv` 为类型（报 `type of theorem … is not a proposition`）；且 `Equiv.ofBijective`
+   是 `noncomputable`，故两条等势一律 `noncomputable def`，否则报
+   `failed to compile definition, consider marking it as 'noncomputable'`。
+2. `Int.isUnit_eq_one_or g.2.isUnit` 的两个分支给的是 `↑g.2 = 1`／`↑g.2 = -1`，即**强制转换到 `ℤ` 后**的等式，
+   不是 `g.2 = 1`。故 `Prod.ext` 的第二分量要写 `Units.ext he`；`rw [he]` 也只能命中
+   `((g.2 : ℤ) : K)` 的内层（写成 `rw [he] at hK ⊢` 会在目标 `g = 1` 上报 pattern not found）。
+3. `(z, 1)` 里的 `1` 被推成 `ℕ`，报 `failed to synthesize HSMul (Kˣ × ℕ) (K × K)`；必须写 `(1 : ℤˣ)`。
+   同一处的 `⟨(z, 1), rfl⟩` 因为落在 `Kˣ × ℤˣ` 的期望类型里，反而不必标注——两处不一致容易漏。
+4. `rw [one_mul, ← hfst, hz, one_mul]` 会炸：`← hfst` 把目标里**所有** `p.1` 都换成
+   `((g.2 : ℤ) : K) * ((g.1 : K) * p.1)`（含左端），得到 `↑↑g.2 * (↑↑g.2 * p.1) = ↑↑g.2 * p.1`。
+   正确顺序是先 `rw [hz, one_mul] at hfst` 把 `hfst` 压成 `((g.2:ℤ):K) * p.1 = p.1`，再做右消去。
+5. `((-1 : ℤˣ) : ℤ : K)` 解析失败（`:` 的结合导致 `unexpected token ':'`），必须全括号
+   `(((-1 : ℤˣ) : ℤ) : K)`；而且 `push_cast; ring` 与 `simp` 都不能把 `↑(-1 : ℤˣ)` 推成 `-1`
+   （`Units.val_neg` 不在 `push_cast` 的集合里，`simp` 停在 `↑↑(-1) = ↑(-1)`）。
+   最后改走另一条路：由 `he` 直接得 `((g.2 : ℤ) : K) = -1`（`norm_num` 能处理 `ℤ → K` 的 `-1`），
+   再 `rw [← hneg, hK]`。
+6. `Subtype.ext` 之后目标显示为 `↑((fun z => ⟨(z, 1) • p, _⟩) g.1) = ↑⟨q, hq⟩`，**没有 beta 归约**，
+   `rw [h1]` 找不到 `(g.1, 1) • p`；须先 `show ((g.1, (1 : ℤˣ)) • p) = q`。
+7. `Prod.ext smul_fst smul_snd` 拼不出 `smul_prod_eq`（`smul_fst` 的陈述对字面序对写，需 eta）；
+   改 `refine Prod.ext ?_ ?_` 后分别 `rw [smul_fst]`／`rw [smul_snd]`。
+8. `smul_fst` 作用在 `(g.1, 1) • p` 上会留下 `↑(g.1, 1).1`／`↑↑(g.1, 1).2` 这类**未投影**的子项，
+   `rw [Int.cast_one]` 报 `Did not find an occurrence of the pattern ↑1`；须经 `smul_prod_eq`
+   把作用先写成坐标序对，再逐分量 `rw`。
