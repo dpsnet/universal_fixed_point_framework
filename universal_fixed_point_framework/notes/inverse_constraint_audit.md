@@ -13850,3 +13850,148 @@ ker_card_mul_range_card : Nat.card ↥(sqKer K) * Nat.card ↥(sqSubgroup K) = N
 - **计数级**：`|ker| · |im| = |Kˣ|`（§167 Lagrange 形式）、`|im|` 的两支闭式（§167）、`|Kˣ|` 的偶数性（§168 `Even` 形式）。
 
 剩下的接口缺口只有两条（§168.7-1、§168.7-3）：`2` 的幂形态、`range fullInv` 的整体子集拆解。这两条都不影响 `3 + k` 的计数本身，属"描述层的完备性"而非"计数层的正确性"。
+
+## §169 平方像的形态：`sqSubgroup = ⊤ ⟺ 特征 2`、`range fullInv` 的整体分解、幂形闭式（第 220 批）
+
+### §169.1 开工定位（三条描述层口子 + 一条被推翻的前提判断）
+
+读 §168.7 五条边界，其中三条是描述层：第 5 条（特征 2 下 `sqSubgroup = ⊤` 没写成 `⊤`）、第 3 条（`Set.range fullInv` 没有整体拆成 `Fin 4 × K` 的子集）、第 2 条的一半（`0 ∉ S` 只做了数值）。
+
+但读第 1 条时先把它的**前提判断核了一遍**：§168 说「机检『特征 2 ⟹ `|K| = 2^d`』要引入 `FiniteField` 类，会牵动 §162 以来全部计数的前提签名」。本 toolchain 里 grep `class FiniteField` **0 命中**——这个类不存在；而 `Mathlib/FieldTheory/Finite/Basic.lean:253` 有**命名空间** `FiniteField` 下的定理
+
+```
+theorem card (p : ℕ) [CharP K p] : ∃ n : ℕ+, Nat.Prime p ∧ Fintype.card K = p ^ (n : ℕ)
+```
+
+（`variable (K) [Field K] [Fintype K]`）。所以幂形的代价不是「加厚前提」，而是**给新定理多一个 `[CharP K p]`**——§166 已经把 `CharP` 做成类型级开关。这条纠错直接决定了本批范围：三条描述层口子 + 幂形闭式一起做，且**不动 §162 以来任何既有签名**。
+
+### §169.2 `0 ∉ sqImageSet`（升成子集关系）
+
+`zero_not_mem_sqImageSet`：`rintro ⟨z, hz⟩` 得 `(z:K) * (z:K) = 0`（`hz.symm`），`mul_eq_zero.1` 分两支，两支都用 `Units.ne_zero z` 排掉。没有调「域无零因子」的命名引理，只用了 `mul_eq_zero`。
+
+配套 `sqImageSet_subset_nonzero : sqImageSet K ⊆ {x : K | x ≠ 0}`（`mul_ne_zero`）。这条把「值集不含 0」从点的否定升成子集关系，正好对上分解式里 `{3} × S` 与三个退化点（第二坐标全 `0`）的分离。
+
+### §169.3 `sqSubgroup = ⊤ ⟺ 特征 2`（两侧 + 合成）
+
+正面 `sqSubgroup_eq_top_of_char_two` 三段：
+
+1. `rw [← Subgroup.index_eq_one]` 把目标从 `= ⊤` 换成 `index = 1`；
+2. `(sqSubgroup K).card_mul_index : |H| * index = |Kˣ|`，再 `rw [card_sqSubgroup_of_char_two h2] at h` 把 `|H|` 换成 `|Kˣ|`（得到 `|Kˣ| * index = |Kˣ|`）；
+3. `Nat.eq_of_mul_eq_mul_left hpos`（`hpos : 0 < Nat.card Kˣ := Nat.card_pos`）削去公因子。
+
+反向 `char_two_of_sqSubgroup_eq_top`：`htop : sqSubgroup K = ⊤` → 在 `ker_card_mul_range_card`（§167）里 `rw [htop, Subgroup.card_top]` 得 `|ker| * 1 = |Kˣ|` → `Nat.eq_of_mul_eq_mul_right hpos` 得 `|ker| = 1` → `Subgroup.eq_bot_of_card_eq (H := sqKer K) hcard` 得 `ker = ⊥` → `-1 ∈ ker`（`mem_ker_iff.2 (by simp)`，即 `(-1)*(-1) = 1`）→ `Subgroup.mem_bot.1` 得 `(-1 : Kˣ) = 1` → 取 `Units.val` 后 `simpa` 得 `(-1 : K) = 1` → 接 §166 `two_eq_zero_of_neg_one_eq_one`。
+
+合成 `sqSubgroup_eq_top_iff : sqSubgroup K = ⊤ ↔ (2 : K) = 0`。
+
+**记账**：§167 只有单向（char 2 ⟹ `|im| = |Kˣ|`）。本批给双向，于是「特征 2」「平方映射在 `Kˣ` 上满」「`-1 = 1`」三者等价。这条的价值不在计数（计数 §167 已有），而在**把开关从命题假设换成 `⊤` 形式的代数事实**：后续凡是用 `sqSubgroup` 做子群运算的场景，不必再随身带 `(2 : K) = 0`。
+
+### §169.4 `range fullInv` 的整体分解（+ 标号刻画 + 互不相交）
+
+陈述：
+
+```
+Set.range (fullInv (K := K)) =
+  ({(0, 0), (1, 0), (2, 0)} : Set (Fin 4 × K)) ∪
+    Set.prod ({3} : Set (Fin 4)) (sqImageSet K)
+```
+
+证明五行：`ext v` → `obtain ⟨i, y⟩ := v` → `rw [mem_range_fullInv_iff]`（§165）→ `fin_cases i` → `simp [Set.prod, sqImageSet]`。四个标号各一个 case，`simp` 一步闭合（`Set.prod` 的关键写法见 §169.9-1）。
+
+配套三条：
+
+- `mem_range_fullInv_iff'`：`rw [range_fullInv_eq]` 一行的并集形式；
+- ★★★★`mem_range_fullInv_iff_label`：`v ∈ range fullInv ↔ (v.1 = 3 ∧ v.2 ∈ sqImageSet K) ∨ (v.1 ≠ 3 ∧ v.2 = 0)`——把 §165 原陈述里「`v.1 ≠ 3` 且 `v.2 = 0`」单列一支，与「`3` 上方是平方值集」并列，读起来就是**按标号查表**；
+- ★★★`disjoint_degenerate_sqImage`：`Disjoint` 两块。证明只用到标号：退化块给 `i ∈ {0,1,2}`，高标号块给 `i = 3`，逐支 `by decide` 得矛盾——**不需要任何关于 `K` 的算术**。
+
+### §169.5 `K` 侧基数与第二条计数路（两路互证）
+
+`range_fullInv_ncard_eq_three_add_sqImageSet`：`rw [sqImageSet_ncard_eq]` 把 `K` 侧值集基数换成 `sqSubgroup` 基数，再接 §168 `fullInvRange_ncard_eq_three_add_sqSubgroup`。这一步的意义是**陈述里不再出现子群**：`|range| = 3 + |sqImageSet|` 直接以 `K` 的子集表述。
+
+第二条路 `range_fullInv_ncard_via_union`（同一个等式）：
+
+1. `Nat.card_coe_set_eq` 把 `Nat.card ↑s` 化成 `s.ncard`；
+2. `rw [range_fullInv_eq]`；
+3. `Set.ncard_union_eq disjoint_degenerate_sqImage` 拆成两块之和；
+4. 两块分别换成 `Nat.card ↑` 后代入 `degenerate_ncard`（= 3）与 `prod_singleton_ncard`（`|{3} × S| = |S|`）。
+
+这两条路**互相独立**：一条走 `Kˣ` 侧子群（§167 Lagrange + §168 对象化），一条走 `K` 侧集合分解（§169 本批）。这正是 §165 立下的记账规矩（关键结论要有第二来源），数值复核也逐域验过两路同值（§169.8 的 `card` 与 `seteq` 两项）。
+
+`degenerate_ncard` 的证法：`Nat.card_coe_set_eq` → 把三点集写成 `insert (0,0) (insert (1,0) {(2,0)})`（`show ... from rfl`）→ 两次 `Set.ncard_insert_of_notMem` + `Set.ncard_singleton` → `norm_num`。注意引理名在本 toolchain 是 **`ncard_insert_of_notMem`**（大写 M），不是 `..._not_mem`。
+
+`prod_singleton_ncard` 的证法：显式 `Equiv`。`toFun p := ⟨p.1.2, p.2.2⟩`；`invFun y := ⟨(3, y.1), _⟩`，成员性在 `simp only [Set.prod, Set.mem_ofPred_eq, Set.mem_singleton_iff]` 之后是 `True ∧ y.1 ∈ S`，给 `⟨trivial, y.2⟩`（`3 ∈ {3}` 已被 `simp` 化成 `True`，写 `rfl` 会报类型不符）；`left_inv` 用 `obtain ⟨rfl, -⟩ := hi` 拿 `i = 3` 后 `rfl`；`right_inv` 是 `rfl`。
+
+### §169.6 幂形：`|K| = p^n` 与两支轨道空间的闭式（推翻 §168.7-1 的前提判断）
+
+用 `FiniteField.card`（见 §169.1）立四条：
+
+- `card_eq_pow_of_charP (p : ℕ) (hc : CharP K p) : ∃ n : ℕ+, Fintype.card K = p ^ (n : ℕ)`：`obtain ⟨n, -, h⟩ := @FiniteField.card K _ _ p hc`（第二个合取 `Nat.Prime p` 在本条里丢掉了，见下方边界）；
+- `card_eq_two_pow_of_charP_two (hc : CharP K 2)`：上一条的 `p = 2` 特例；
+- ★★★★`orbit_space_ncard_of_charP_two_pow (hc : CharP K 2) : ∃ n : ℕ+, Nat.card (Quotient (ms K)) = 2 ^ (n : ℕ) + 2`：把 §166 `orbit_space_ncard_of_charP_two`（`3 + (|K| − 1)`）里的 `|K|` 换成 `2^n`，再用 `omega`（配 `pow_pos` 给的 `0 < 2^n`）闭合 `3 + (2^n − 1) = 2^n + 2`；
+- ★★★★`orbit_space_ncard_of_charP_odd (p) (hc : CharP K p) (hp : p ≠ 2) : ∃ n : ℕ+, Nat.card (Quotient (ms K)) = 3 + (p ^ (n : ℕ) − 1) / 2`：先用 `CharP.eq K hc h2` 把 `¬ CharP K 2` 造出来（若同时有 `CharP K 2`，则 `p = 2`，与 `hp` 矛盾），再 `orbit_space_ncard_of_not_charP_two`（§166）+ 幂形。
+
+**记账**：「`3 + k`」至此有了**以 `(p, n)` 为唯一参数**的闭式——`p = 2` 时 `2^n + 2`，`p` 奇时 `3 + (p^n − 1)/2`。所有分支由特征与维数决定，没有自由参数；`3` 的三个对象（§162 三条 `Equiv`）、`k` 的子群对象（§167）、值集对象与两条计数路（§168、§169）都在这个闭式下对齐。
+
+边界（诚实）：`card_eq_pow_of_charP` 只输出 `∃ n, |K| = p^n`，把 `FiniteField.card` 输出的 `Nat.Prime p` 一合取**丢了**。要恢复只需改成 `∃ n : ℕ+, Nat.Prime p ∧ Fintype.card K = p ^ (n:ℕ)`，本批未改（记账留给下一批，避免与本批其它定理的陈述风格不一致）。
+
+### §169.7 判决与诚实边界
+
+`square_image_shape_verdict` 五合取：`0 ∉ sqImageSet`、`(2:K) = 0 → sqSubgroup = ⊤`、`⊤ ↔ (2:K) = 0`、`range fullInv` 的集合分解、`K` 侧基数 `3 + |sqImageSet|`。
+
+本批闭合的旧口：
+
+1. §168.7-3（`range fullInv` 的整体子集分解）→ `range_fullInv_eq` + `mem_range_fullInv_iff_label`；
+2. §168.7-5（特征 2 的 `⊤` 形式）→ `sqSubgroup_eq_top_of_char_two`，且反向也给了；
+3. §168.7-2 的一半（`0 ∉ S` 只到数值）→ 定理化，并升成子集关系；
+4. §168.7-1 / §167.11-2 / §166.8-1（「特征 2 ⟹ 2 的幂」）→ **闭合，且原前提判断被推翻**；
+5. §167.11-6（`3 + |sqSubgroup| = |orbit space|` 只经 §166 桥接）→ §168 已给显式两步，本批再给 `K` 侧独立第二路。
+
+仍开的口：
+
+1. `-1` 的平方性（`q ≡ 1 mod 4`）：`sqImageSet` 的定义里没有 `q`，也没有 `Fintype.card K mod 4`；要做需在 `[CharP K p]` 上引入二次剩余工具，属独立一批；
+2. `card_eq_pow_of_charP` 未随附 `Nat.Prime p`（见 §169.6 边界）；
+3. `degenerate_ncard` 只对 `Fin 4` 的这个特例证过，**`Fin n` 参数化未统一**（跨批长期挂账，本批未动）。
+
+### §169.8 数值复核（`s178_num.py`，15 域 150/150 PASS）
+
+每域 10 项真检查：`zero`（`0 ∉ S`）、`top`（S 覆盖 U ⟺ char 2）、`index`（`|S| · [U:S] = |U|`，指数 1／2）、`route`（`|ker| · |S| = |U|` 且 `|ker| = 1 ⟺ 指数 = 1`，即 §169.3 的 Lagrange 路由）、`seteq`（`Fin 4 × K` 全部 `4q` 个点上，`range fullInv` 与 `{三点} ∪ ({3} × S)` 逐点相符）、`card`（`|range| = 3 + |S|`）、`disj`（三点互异且与 `{3} × S` 不交）、`fiber`（标号 3 上方恰为 S，其余恰为 `{0}`）、`pow`（`q = p^n`，`n` 由反复整除重算、不用构造参数 `d`）、`closed`（`#轨道 = 2^n + 2` 或 `3 + (p^n − 1)/2`）。
+
+表（field / q / char2 / n / |U| / |S| / idx / |ker| / |range| / closed / set-eq）：
+
+| field | q | char2 | n | \|U\| | \|S\| | idx | \|ker\| | \|range\| | closed | set-eq |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | T | 1 | 1 | 1 | 1 | 1 | 4 | 4 | True |
+| GF(3) | 3 | F | 1 | 2 | 1 | 2 | 2 | 4 | 4 | True |
+| GF(5) | 5 | F | 1 | 4 | 2 | 2 | 2 | 5 | 5 | True |
+| GF(7) | 7 | F | 1 | 6 | 3 | 2 | 2 | 6 | 6 | True |
+| GF(11) | 11 | F | 1 | 10 | 5 | 2 | 2 | 8 | 8 | True |
+| GF(13) | 13 | F | 1 | 12 | 6 | 2 | 2 | 9 | 9 | True |
+| GF(17) | 17 | F | 1 | 16 | 8 | 2 | 2 | 11 | 11 | True |
+| GF(19) | 19 | F | 1 | 18 | 9 | 2 | 2 | 12 | 12 | True |
+| GF(23) | 23 | F | 1 | 22 | 11 | 2 | 2 | 14 | 14 | True |
+| GF(4) | 4 | T | 2 | 3 | 3 | 1 | 1 | 6 | 6 | True |
+| GF(8) | 8 | T | 3 | 7 | 7 | 1 | 1 | 10 | 10 | True |
+| GF(9) | 9 | F | 2 | 8 | 4 | 2 | 2 | 7 | 7 | True |
+| GF(16) | 16 | T | 4 | 15 | 15 | 1 | 1 | 18 | 18 | True |
+| GF(25) | 25 | F | 2 | 24 | 12 | 2 | 2 | 15 | 15 | True |
+| GF(27) | 27 | F | 3 | 26 | 13 | 2 | 2 | 16 | 16 | True |
+
+`closed` 一列即 §169.6 两条闭式的数值影子：char 2 的四个域（`n = 1,2,3,4`）给 `4, 6, 10, 18`，恰好 `2^n + 2`；奇特征各域给 `3 + (p^n − 1)/2`。跨域撞值仍在（`GF(2)` 与 `GF(3)` 同为 4 个轨道），但本批的闭式把它解释清楚：撞的是 `2^1 + 2` 与 `3 + (3^1 − 1)/2`，两式在 `(p, n) = (2,1)` 与 `(3,1)` 上同值——**轨道数不分辨 `(2,1)` 与 `(3,1)`，但 `(p, n)` 闭式给出撞值的来处**。
+
+### §169.9 踩坑（六处，均非数学）
+
+1. **`Set.prod s t` 与 `×ˢ` 不是同一语法**（本批最贵的一课）。`Set.mem_prod` 的签名是 `p ∈ s ×ˢ t ↔ p.1 ∈ s ∧ p.2 ∈ t`，只匹配 `×ˢ` 记法；对显式 `Set.prod s t` 的成员关系 `rw [Set.mem_prod]` 报 "Did not find an occurrence of the pattern `?m ∈ ?m ×ˢ ?m`"，`simp [Set.mem_prod]` 报 "made no progress"，`linter.unusedSimpArgs` 还会反问「`Set.mem_prod` 没用到」。改法：`simp [Set.prod]`——直接按 def 展开成 `{p | p.1 ∈ s ∧ p.2 ∈ t}`，一步闭合。
+2. **`Nat.reduceEq` 在本 toolchain 不存在**（`Unknown constant`）。`(0 : Fin 4) ≠ 3` 一律 `by decide`。
+3. **`Set.mem_setOf_eq` 已弃用**：`simp only [..., Set.mem_setOf_eq]` 报 "has been deprecated: Use `Set.mem_ofPred_eq` instead"，会破 0 warning。换 `Set.mem_ofPred_eq`。
+4. **`CharP.eq` 的位置参数是实例，不是 `p q`**：`@CharP.eq K p 2 hc h2` 报 "The argument `p` has type `ℕ` but is expected to have type `AddMonoidWithOne K`"。正确写法 `CharP.eq K hc h2`（`p q` 隐含，由两个 `CharP` 实例反推）。
+5. **`Nat.pow_pos` 的指数是隐式**：`Nat.pow_pos (by norm_num) _` 报 "Function expected"（它已经把 `n` 隐去）。改用一般 `pow_pos (by norm_num : (0:ℕ) < 2) _`，或在能定型的位置直接给。
+6. **`simp only` 把 `(3 : Fin 4) ∈ {3}` 化成 `True`**：此后 `⟨rfl, y.2⟩` 报 "rfl has type `?m = ?m` but is expected to have type `True`"。改 `⟨trivial, y.2⟩`。
+
+### §169.10 与主线的接口
+
+「`3 + k`」在 Lean 侧现在有三条**并列且数值同值**的表述：
+
+- **对象级**：`3` 有三个 `Equiv`（§162），`k` 有子群对象（§167）、值集对象与两者等势（§168）；
+- **集合级**：`Set.range fullInv = {退化三点} ∪ ({3} × sqImageSet K)`，两块不交（§169）；
+- **计数级**：`|range| = 3 + |sqImageSet K|`（§169，两路互证）、`#轨道空间 = 2^n + 2`／`3 + (p^n − 1)/2`（§169 第 4 节）。
+
+剩下的接口缺口三条：`-1` 的平方性（`q mod 4`）、`Nat.Prime p` 随附、`Fin n` 参数化统一。三条都不影响 `3 + k` 的计数本身，属「描述层完备性」与「参数化风格」而非「计数正确性」。
