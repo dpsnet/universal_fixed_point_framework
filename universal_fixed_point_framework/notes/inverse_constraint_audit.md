@@ -12480,3 +12480,101 @@ card_nzPair_of_fiber_const (c : ℕ)
 4. 轨道数 `k` 仍是商类型基数，未换成 `(q−1)/2` 一类域闭式；闭式化需要 `Kˣ/{±1}` 的显式商结构与 `±1` 作用，留待后批。
 5. `nzPair_card_orbit_form` 以「轨道大小与代表点无关」为隐含前提，该前提由 `Nat.card (MulAction.orbit ·)` 的单值性保证，不是本批新定理。
 6. 全部结论仍带 `[Fintype K]` 与 `[DecidableEq K]`；后者只服务 §148 `bc`／`neRel` 的判定，不进入结论的语义。
+
+## §158 轨道束计数闭式：`k` 的域闭式 + 四块乘式 + 合计算满（第 209 批）
+
+§157 把「点数 = 轨道数 × 轨道大小」写成定理，但留下三条边界：`k` 仍是商类型基数（157.6 边界 4）、三块轴侧的乘式没写（157.6 边界 3）、乘式两因子未换成只含 `|K|` 的闭式。本批把三条一起收束，并把结论重写成 `|K|` 口径。
+
+### 158.1 ★★★★ `k` 的域闭式
+
+```text
+two_mul_nzQuot_card (h2 : (-1 : K) ≠ 1) : 2 * #(双非零轨道) = |Kˣ|
+nzQuot_card_char_two (h2 : (-1 : K) = 1) : #(双非零轨道) = |Kˣ|
+nzQuot_card_half (h2 : (-1 : K) ≠ 1) : #(双非零轨道) = (|K| − 1)/2
+nzQuot_card_char_two_sub (h2 : (-1 : K) = 1) : #(双非零轨道) = |K| − 1
+```
+
+四条都是两步行：`doubleOrbitCard`（§148 `Quotient (nzSetoid K) ≃ Quotient (neSetoid K)` 的基数）把双非零轨道数换成 `K*/±` 类数，再套 §146 的 `two_mul_neQuot_card`／`neQuot_card_odd`／`neQuot_card_char_two_sub`，最后 `card_units_eq` 把 `|Kˣ|` 换成 `|K| − 1`。
+
+注意 `nzQuot_card_half` 是 `Nat` 除法：`(q−1)/2` 的整除性由 `two_mul_neQuot_card`（`2k = q−1`）供给，本批没有再证一次 `2 ∣ q−1`，也不需要——`omega` 在 §146 内部已把两条等式接上，本批只做代入。
+
+### 158.2 ★★★★ 双非零片闭式：乘式与 `Kˣ × Kˣ` 口径合流
+
+```text
+nzPair_card_closed (h2) : |nzPair K| = |Kˣ| * |Kˣ|
+nzPair_card_sq (h2) : |nzPair K| = (|K| − 1) * (|K| − 1)
+doublePt_card_closed (h2) : |DoublePt K| = |Kˣ| * |Kˣ|
+```
+
+奇特征路线：`nzPair_card_via_orbits` 给 `|nzPair| = k · (2|Kˣ|)`，`calc` 里用 `ring` 把 `k · (2u)` 重排成 `(2k) · u`，再 `rw [two_mul_nzQuot_card]` 收成 `u · u`。特征 2 路线只有两步：`rw [nzPair_card_via_orbits_char_two, ← nzQuot_card_eq_fintype_card, nzQuot_card_char_two]`——**这一步要 `← nzQuot_card_eq_fintype_card`**（定理 LHS 是 `Nat.card`，目标里是 `Fintype.card`，需要反向改写），踩过一次。
+
+`doublePt_card_closed` 经 §156 `card_double_part_nzPair`（`DoublePt ≃ nzPair` 的基数）转嫁，故本批与 §155 `card_double_part : |DoublePt| = |Kˣ| * |Kˣ|` 是**两路同值**：一路走 `Kˣ × Kˣ` 直积，一路走「轨道数 × 轨道大小」，互为校验。
+
+### 158.3 ★★★★ 四块全称：每块都是 `轨道数 × 轨道大小`
+
+```text
+all_blocks_orbit_bundle (h2) :
+  (|ZeroPt| = 1 * 1) ∧ (|FirstPt| = 1 * |Kˣ|) ∧ (|SecondPt| = 1 * |Kˣ|) ∧
+  (|DoublePt| = #(双非零轨道) * (2 * |Kˣ|))
+```
+
+四条合取逐条 `rw` 到 §155 的基数上：轴侧用 `card_first_part`／`card_second_part` 之后要 `Nat.one_mul` 把 `|Kˣ|` 变成 `1 * |Kˣ|`（`rw` 只改形状，`Nat.one_mul` 是必须的一步，`simp` 会顺手做掉）。特征 2 版 `all_blocks_orbit_bundle_char_two` 只把第四条的轨道大小换成 `|Kˣ|`。
+
+此定理把 §157 边界 3 闭合：三块轴侧不再是「平凡因而不写」，而是与双非零块同一形式的乘式，`轨道数 = 1` 显式出现在等式右侧。
+
+### 158.4 ★★★★ 合计：轨道束把点数算满
+
+```text
+orbit_bundle_sum_closed (h2) :
+  1*1 + 1*|Kˣ| + 1*|Kˣ| + k * (2*|Kˣ|) = |K| * |K|
+```
+
+证明分两段：先 `have hd : k * (2u) = u * u`（`nzQuot_card_eq_fintype_card` 正向 + `← nzPair_card_via_orbits` 反向，再 `exact nzPair_card_closed`），再 `rw [hd, card_units_add_one]` 把 `u` 换成 `|K| − 1`，`ring` 在 `Nat` 上收尾。**方向要记清**：`nzQuot_card_eq_fintype_card` 用正向（把 `Nat.card` 换成 `Fintype.card`），`nzPair_card_via_orbits` 用反向（把乘积换成 `Fintype.card (nzPair K)`）——两个方向相反，同一行里写错就失配。
+
+配套：
+
+- ★★★`point_count_sq : |K × K| = |K| * |K|`（`Fintype.card_prod`，`omit [Field K] [DecidableEq K] in`，只要 `Fintype`）；
+- ★★★★`point_count_via_bundle (h2) : |K × K| = 四块乘式之和`——先 `support_card_via_equiv`（§156 的直和分解），再代 `hd`，`ring`。这是「点数」经轨道束重算一遍，不经 `card_prod`，两条路径同值。
+
+### 158.5 判决
+
+`orbit_bundle_closed_verdict`（奇特征，四合取）：`2k = |Kˣ|` ∧ `|DoublePt| = |Kˣ|²` ∧ `|FirstPt| = 1·|Kˣ|` ∧ 合计 `= |K|²`。
+
+`orbit_bundle_closed_verdict_half`（奇特征，`|K|` 口径，四合取）：`k = (|K|−1)/2` ∧ `|nzPair| = (|K|−1)²` ∧ `|DoublePt| = (|K|−1)²` ∧ 合计闭式。第二、三条同值不同路（一条走 `nzPair`，一条走 `DoublePt` 再经 `card_double_part_nzPair`），是显式的自校验。
+
+### 158.6 数值对照与诚实边界
+
+`s166_num.py` 15 域 × 6 项 **90/90 PASS**：A `|nz2| = u²`；B `k = u/2`（奇）／`k = u`（特征 2）；C `2k = u`／`k = u`；D 四条乘式（`1 = 1·1`、`u = 1·u`、`(q−1)² = k·c0`）；E 合计 `1 + 2u + k·c0 = q²`；F `u² = k·c0`。`u = q−1`、`c0 = 2u`（奇）／`u`（特征 2）、`k` 取 §148 `bc` 的 ± 商类数。
+
+表（`field / q / char2 / u / k / c0 / total`）：
+
+```text
+GF(2)      2  Y   1   1   1     4
+GF(3)      3  N   2   1   4     9
+GF(5)      5  N   4   2   8    25
+GF(7)      7  N   6   3  12    49
+GF(11)    11  N  10   5  20   121
+GF(13)    13  N  12   6  24   169
+GF(17)    17  N  16   8  32   289
+GF(19)    19  N  18   9  36   361
+GF(23)    23  N  22  11  44   529
+GF(4)      4  Y   3   3   3    16
+GF(8)      8  Y   7   7   7    64
+GF(9)      9  N   8   4  16    81
+GF(16)    16  Y  15  15  15   256
+GF(25)    25  N  24  12  48   625
+GF(27)    27  N  26  13  52   729
+```
+
+`k` 列与 §147／§157 的轨道表逐域一致（`2,1,2,3,5,6,8,9,11,3,7,4,15,12,13`），`total = q²` 全过。首次运行曾因把标签取成 `min(p, -p)`（应为 `min(bc, -bc)`）而全 FAIL——与 §157 同一坑，本批改为本地 `sign_key` 后全过。
+
+边界：
+
+1. `k = (|K|−1)/2` 是 `Nat` 除法闭式，只在奇特征成立；特征 2 是 `|K|−1`，两分支**不能合并**成一条无假设的定理。`2 ∣ q−1` 的域论证明（`q` 为奇素数幂）没有写，整除性由 `two_mul_neQuot_card` 的等式形式承担。
+2. 轴侧乘式的「轨道数 = 1」是**约定写死的 1**，不是从「轴侧轨道商只有一个元素」算出来的定理；本批只保证它与 §155 的基数相容（`1 * |Kˣ| = |Kˣ|`），没有把「轴侧恰一轨」独立成命题（该命题在 §147 以 `orbit_axis_card` 的形式存在，未与本批的 `1 *` 桥接）。
+3. 双非零侧轨道数因子是 `Nat.card (Quotient (nzSetoid K))`，与 `Fintype.card` 口径互换靠 `nzQuot_card_eq_fintype_card`（= `Nat.card_eq_fintype_card`），后者依赖 §119 全局 `noncomputable instance`，不可 `#eval`。
+4. `orbit_bundle_sum_closed`／`point_count_via_bundle` 里同一段 `have hd` 写了两遍，未提取成独立定理（可提取，未做）。
+5. `point_count_sq` 已 `omit` 掉 `[Field K] [DecidableEq K]`，但同批其余定理仍带这两条前提；载体仍是域，非交换环或一般有限群上的「点数 = 轨道数 × 轨道大小」未讨论。
+6. §157 边界 1、2、5、6（`fiberFintype` 走 `Classical.choice`、纤维常数是假设、轨道大小单值性、`[Fintype]`／`[DecidableEq]` 前提）本批全部**未变**，只是被新结论绕过而非消除。
+
+至此「3 + k」从 §149 的命题级分解，经 §157 的乘式、§158 的闭式，成为可计数的完全不变量：轨道总数 `3 + (|K|−1)/2`，四块点数 `1, |K|−1, |K|−1, (|K|−1)²`，合计 `|K|²`，两特征各一套。
