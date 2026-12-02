@@ -14208,3 +14208,90 @@ Set.range (fullInv (K := K)) =
   需要单位群里 `x²=1 → x = ±1` 的**单位版**二分（可经 `Units.ext` + 域侧 `sq_eq_one_iff` 得到）；
 - **§169 的 `(p, n)` 唯一性**：需要 `Nat.Prime` 分解唯一性，属算术而非范畴，优先级低于上一条；
 - **`degenerate_ncard` 的 `Fin n` 参数化**：跨批挂账，收益是把「3」从 `Fin 4` 特例升到 `Fin (n+1)`。
+
+## §172 `x² = -1` 的解数：`4 ∣ q − 1` 时**恰 2 个**（第 223 批）
+
+§171 只证了「存在」（`4 ∣ q − 1` ⟹ 存在根），`notes §171.6-1` 把「恰 2 个」列为新开边界。
+本批闭合：解集**就是** `{z, -z}`，故势恒为 2；`¬ 4 ∣ q − 1` 时解集为空、势为 0。
+
+### §172.1 为什么这不是计数问题
+
+「`x² = -1` 有几个解」在一般域里是二次特征问题；但对有限域，给定一个根 `z`，任意根 `x` 满足
+`x² = z²`，而「平方相等 ⟹ 相等或互为相反数」是**无零因子**的直接推论
+（`mul_self_eq_mul_self_iff`，`Algebra/Ring/Commute.lean:189`）。于是解集 = `{z, -z}`，计数变成
+「两点是否相异」，即 `z ≠ -z`，也就是 `2z ≠ 0`——只需 `2 ≠ 0` 与 `z ≠ 0`。
+
+这条路线把 §171 的生成元构造完整利用了一次：生成元只用来**造一个根**，其余全部由环论给出。
+
+### §172.2 模块与接口（`MUFPF.NegOneRootCount`，181 行 / 6455 字符 / 7838 字节 / 12 定理 / 0 def / 0 sorry）
+
+1. ★★★★`units_mul_self_eq_one_iff (a : Kˣ) : a * a = 1 ↔ a = 1 ∨ a = -1`——单位版的 `±1` 二分。
+   群侧 `Algebra/Group/Torsion.lean:52` 的 `sq_eq_one : a^2 = 1 ↔ a = 1` **不带 `-1` 一支**，故必须
+   经 `Units.val` 落到 `K` 用 `sq_eq_one_iff`，再 `Units.ext` 抬回。这条定理是 §171 里内联做过的同一件事，
+   本批抽成可复用接口；
+2. ★★★`two_ne_zero_of_neg_one_ne_one`：`(-1:K) ≠ 1 → (2:K) ≠ 0`（§143 `neg_one_eq_one_iff_two_eq_zero` 的逆否）；
+3. `ne_zero_of_sq_eq_neg_one`：根非零（`0 = -1` 与 `neg_ne_zero` 冲突）；
+4. ★★★★`sq_roots_eq_or_neg (hx hz) : x = z ∨ x = -z`（单位版；`mul_self_eq_mul_self_iff` + `Units.ext`）；
+5. ★★★`neg_ne_self_of_sq_eq_neg_one (h2) (hz) : z ≠ -z`——`z = -z ⟹ 2z = 0`，与 `2 ≠ 0`、`z ≠ 0` 冲突；
+6. ★★★★`sq_eq_neg_one_set_eq_pair (h2) (hz) : {y | y*y = -1} = {z, -z}`；
+7. ★★★★`ncard_sq_eq_neg_one_of_root`：给定根 ⟹ 势 = 2（`Set.ncard_pair`）；
+8. ★★★`exists_sq_eq_neg_one_of_four_dvd_card_sub_one`：`4 ∣ q−1` ⟹ 域侧存在根（§171 + `card_units_nat_eq`）；
+9. ★★★★`ncard_sq_eq_neg_one_of_four_dvd`：`4 ∣ q−1` ⟹ 势 = 2；
+10. ★★★★`eq_empty_of_not_four_dvd`：`¬ 4 ∣ q−1` ⟹ 解集 = `∅`（§170 必要性的集合版）；
+11. ★★★★`ncard_sq_eq_neg_one_of_not_four_dvd`：势 = 0；
+12. ★★★★`neg_one_root_count_verdict`：`(势 = 2 ↔ 4 ∣ q−1) ∧ (∀ z, z² = -1 → 解集 = {z,−z}) ∧ (¬4∣q−1 → 解集 = ∅)`。
+
+### §172.3 数值影子（`s181_num.py`，15 域 / 25 项 / 25 PASS）
+
+- `R1count2`（`4 ∣ n` 的 5 域：`GF(5)`、`GF(13)`、`GF(17)`、`GF(9)`、`GF(25)`）：根数 = 2——5/5；
+- `R2pair`：根集合 = `{z, -z}`（`z = g^(n/4)`）——5/5，这是 §172.1 那条「集合等式」的直接影子；
+- `R3rootOK`：`z² = -1`——5/5；
+- `R3empty`（`n ≡ 2 mod 4` 的 6 域）：根集合为空——6/6；
+- `R4charTwoCount1`（特征 2 的 4 域）：根数 = 1 且根 = `1`——4/4。这是 `h2` 失效的**第三格**：
+  特征 2 下 `-1 = 1`，`x² = 1` 在特征 2 是重根，故只有 `x = 1`。
+
+合计 25/25 PASS。
+
+### §172.4 四格表（`(p mod 2, n mod 4)` × 解数）
+
+| 情形 | 条件 | 解数 | 依据 |
+| --- | --- | --- | --- |
+| 奇特征、`4 ∣ n` | `q ≡ 1 (mod 4)` | 2 | §172 `ncard_sq_eq_neg_one_of_four_dvd` |
+| 奇特征、`n ≡ 2 (mod 4)` | `q ≡ 3 (mod 4)` | 0 | §172 `ncard_sq_eq_neg_one_of_not_four_dvd` |
+| 特征 2、`n` 奇 | `q = 2^k` | 1（重根 `x = 1`） | §170 `neg_one_mem_sqImageSet_of_char_two` + `h2` 失效 |
+| 特征 2、`-1 = 1` 且 `2 = 0` | 同上 | 机检未覆盖重根性 | **本格只在数值上（4/4），机检只到「`1` 是根」** |
+
+第四格是本批新暴露的诚实缺口：`x² = 1` 在特征 2 下解集为单点这一事实（`(x-1)² = x² - 1`）没有机检。
+
+### §172.5 与 §171 的记账关系
+
+- §171.6-1（「只证存在，未证恰 2 个」）**闭合**；
+- §171.6-2（`sqImageSet` 一般成员判定）**未动**：本批的解集是 `Set K` 的子集，不是 `sqImageSet` 的纤维；
+  两者的关系只在 `-1` 处对齐（`neg_one_mem_sqImageSet_iff_exists`）；
+- §171.4 的「三条等价」本批加上第四条：`|{y : K | y*y = -1}| = 2 ⟺ 4 ∣ q−1`（`h2` 下）。
+
+### §172.6 诚实边界
+
+1. **特征 2 的重根性未机检**（§172.4 第四格）：只证了 `1` 是根，没证「只有 `1`」；
+2. 计数口径是 `Set.ncard`（集合势），不是 `sqImageSet` 内的占比——后者需 `sqImageSet` 的整体势，
+   仍被「一般成员判定需二次特征」阻塞；
+3. `2 ≠ 0` 是必需前提，特征 2 反例（解数 1）已由数值 `R4charTwoCount1` 记录；
+4. 跨批挂账照旧：`degenerate_ncard` 的 `Fin n` 参数化、`(p, n)` 唯一性、§166「特征 = 2 本身未机检」。
+
+### §172.7 本批三处踩坑
+
+1. **`rw [h]` 会重写目标两侧的全部 `z`**：在 `z + z = 0` 上用 `h : z = -z` 做 `rw` 得到的是
+   `-z + -z = -z + - -z`（两边都被改写），必须用 `congrArg (fun t => z + t) h` 只改一侧；
+2. **`ring` 不收 `-z + z = 0`**：报 `-(z * 2) = 0` 并建议 `ring_nf`；改用 `two_mul` + `add_neg_cancel`
+   的显式路线（`rw [two_mul]; exact hsum`）更稳；
+3. **`z ≠ -z` 不能从 `h2` 直接得**：必须先证 `z ≠ 0`（否则 `2z = 0` 的反证中 `mul_eq_zero` 的两支都要
+   有对立面），再用 `mul_eq_zero.mp` 摊成 `2 = 0 ∨ z = 0` 分别打掉。
+
+### §172.8 下一批的位置
+
+按「推进所有开口」的次序，§172 之后仍开的、最近的三条：
+
+- **§172.4 第四格**：特征 2 下 `x² = 1` 的解集为单点（`(x-1)² = x² - 1` 在 `CharP K 2` 下）——纯环论，
+  接口齐备（`CharTwoCollapse` 的 `sqRel_eq_eq`），预计一批可收；
+- **§169 的 `(p, n)` 唯一性**：需 `Nat.Prime` 分解唯一性，属算术层；
+- **`degenerate_ncard` 的 `Fin n` 参数化**：跨批挂账，收益是把「3」从 `Fin 4` 特例升到 `Fin (n+1)`。
