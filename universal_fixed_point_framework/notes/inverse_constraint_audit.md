@@ -12578,3 +12578,90 @@ GF(27)    27  N  26  13  52   729
 6. §157 边界 1、2、5、6（`fiberFintype` 走 `Classical.choice`、纤维常数是假设、轨道大小单值性、`[Fintype]`／`[DecidableEq]` 前提）本批全部**未变**，只是被新结论绕过而非消除。
 
 至此「3 + k」从 §149 的命题级分解，经 §157 的乘式、§158 的闭式，成为可计数的完全不变量：轨道总数 `3 + (|K|−1)/2`，四块点数 `1, |K|−1, |K|−1, (|K|−1)²`，合计 `|K|²`，两特征各一套。
+
+## §159 支撑集四分类函数：`classOf : K × K → Fin 4` 与纤维等价（第 210 批）
+
+§155 把点集按支撑切成四个子类型，§156 把四块拼成直和等价。两批都在「类型」层：四块是四个**子类型**，没有把它们写成一个**函数**的纤维。§153 边界 3 因此留了残余——「`classOf : K × K → Fin 4` 与四个子类型 fiber 的等价」当时用四条求值律替代。本批把函数本体写出来。
+
+### 159.1 分类函数：`tagOf` 与 `classOf`
+
+```text
+tagOf (p : K × K) : Nat :=
+  if p.1 = 0 then (if p.2 = 0 then 0 else 1) else (if p.2 = 0 then 2 else 3)
+tagOf_lt_four (p) : tagOf p < 4
+classOf (p : K × K) : Fin 4 := ⟨tagOf p, tagOf_lt_four p⟩
+```
+
+`classOf` 是纯 `def`：只用 `if` 与 `DecidableEq K`，**不含 `Classical`**。这一点与 §119 的 `noncomputable instance`／§157 的 `fiberFintype`（`Fintype.ofFinite`）不同——那些只是「基数可用」，本批的标签是真的能算的。`tagOf_lt_four` 用 `by_cases` 两层（`p.1 = 0`、`p.2 = 0`）+ `simp` 把四个分支收成 `0<4`／`1<4`／`2<4`／`3<4`。
+
+### 159.2 四条判定律：两个方向都证
+
+```text
+classOf_eq_zero_iff  : classOf p = 0 ↔ p.1 = 0 ∧ p.2 = 0
+classOf_eq_one_iff   : classOf p = 1 ↔ p.1 = 0 ∧ p.2 ≠ 0
+classOf_eq_two_iff   : classOf p = 2 ↔ p.1 ≠ 0 ∧ p.2 = 0
+classOf_eq_three_iff : classOf p = 3 ↔ p.1 ≠ 0 ∧ p.2 ≠ 0
+```
+
+关键辅助是 `classOf_eq_iff (i : Fin 4) : classOf p = i ↔ tagOf p = i.val`。这一条的反解方向（`tagOf p = i.val → classOf p = i`）要 `Fin.ext` + `rw [classOf_val]`——`classOf_val` 是 `rfl`，但 `simp` 不会自动把 `(classOf p).val` 化成 `tagOf p`，直接 `simpa using h` 会报「`tagOf p = ↑i` 与 `↑(classOf p) = ↑i` 不匹配」，踩过一次。
+
+四条 `tagOf_*_iff` 用两层 `by_cases` + `simp`；`Nat` 上的 `1 = 0`／`2 = 0`／`3 = 0` 由 `simp` 直接判死，不需要额外引理。四条 `classOf_*` 求值律是 iff 的正向包装（供计算时用）。
+
+### 159.3 四条纤维等价
+
+```text
+fiberZeroEquiv   : {p : K × K // classOf p = 0} ≃ ZeroPt K
+fiberFirstEquiv  : {p : K × K // classOf p = 1} ≃ FirstPt K
+fiberSecondEquiv : {p : K × K // classOf p = 2} ≃ SecondPt K
+fiberDoubleEquiv : {p : K × K // classOf p = 3} ≃ DoublePt K
+```
+
+每条都是「`toFun` 用 iff 的 `.mp`、`invFun` 用 `.mpr`、两个 `left_inv`／`right_inv` 都是 `Subtype.ext rfl`」——因为 `classOf p = i` 与 §155 的谓词在同一载体 `K × K` 上，覆盖的是同一批点，纤维与子类型只差一个 `Subtype` 包装。这不是「有信息」的等价，但它是**显式的**：四条 iff 把函数口径与子类型口径焊死，§153 边界 3 的残余到此闭合。
+
+### 159.4 点数 = 四条纤维之和（第三条独立路径）
+
+```text
+card_via_classOf :
+  |K × K| = ∑ i : Fin 4, |{p : K × K // classOf p = i}|
+card_via_classOf_explicit :
+  |K × K| = 1 + |Kˣ| + |Kˣ| + |Kˣ| * |Kˣ|
+```
+
+第一条用 `calc`：`Fintype.card_congr (Equiv.sigmaFiberEquiv classOf).symm` 把点数换成 σ 型基数，再 `Fintype.card_sigma` 展成求和。**两处方向要记**：`Equiv.sigmaFiberEquiv` 的源侧是 σ 型（`(Σ b, {a // f a = b}) ≃ α`），所以要用 `.symm`；`rw [Fintype.card_congr …]` 在这个目标上匹配不到（lemma 的 `β` 还是元变量），改用 `calc` 显式写出中间型才通过。
+
+第二条 `rw [card_via_classOf, Fin.sum_univ_four, …]` 用四条纤维基数 + §155 `card_double_part` 收成 `1 + |Kˣ| + |Kˣ| + |Kˣ|²`。至此 `|K × K| = 1 + 2u + u²` 有三条独立路径：`Fintype.card_prod`（§155）、§156 直和（`support_card_via_equiv`）、§159 函数纤维求和——**同一数、三条不共享最后一步的路**。
+
+判决 `classOf_partition_verdict`：`classOf (0,0) = 0` ∧ `classOf p = 3 ↔ 双非零` ∧ 第一轴纤维基数 `= |Kˣ|` ∧ 求和分解。
+
+### 159.5 数值对照与诚实边界
+
+`s167_num.py` 15 域 × 6 项 **90/90 PASS**：A 零点纤维 `= 1`；B 第一轴纤维 `= u`；C 第二轴纤维 `= u`；D 双非零纤维 `= u²`；E 每个点的 `tagOf` 与四条谓词的独立重算逐点一致（两侧都不经 `classOf` 的同一分支）；F `1 + 2u + u² = q²` 且 `Σ i |fiber i| = q²`。
+
+表（`field / q / u / t0 / t1 / t2 / t3 / sum`）：
+
+```text
+GF(2)      2   1   1   1   1     1     4
+GF(3)      3   2   1   2   2     4     9
+GF(5)      5   4   1   4   4    16    25
+GF(7)      7   6   1   6   6    36    49
+GF(11)    11  10   1  10  10   100   121
+GF(13)    13  12   1  12  12   144   169
+GF(17)    17  16   1  16  16   256   289
+GF(19)    19  18   1  18  18   324   361
+GF(23)    23  22   1  22  22   484   529
+GF(4)      4   3   1   3   3     9    16
+GF(8)      8   7   1   7   7    49    64
+GF(9)      9   8   1   8   8    64    81
+GF(16)    16  15   1  15  15   225   256
+GF(25)    25  24   1  24  24   576   625
+GF(27)    27  26   1  26  26   676   729
+```
+
+边界：
+
+1. `classOf` 的可计算性由「纯 `def`、无 `Classical`、只用 `DecidableEq K`」保证，本批**没有**写具体域的求值示例（例如 `classOf ((0 : ZMod 5), 1) = 1`）；这类示例要通过核验的 `rfl`／`decide` 取决于 `ZMod` 的表示是否在核层可归约，本批不做承诺。
+2. 四条纤维等价的 `left_inv`／`right_inv` 全是 `Subtype.ext rfl`：carrier 相同、谓词只经 iff 转换，所以没有坐标级信息。它们证明了「纤维 = 子类型」，不证明「纤维 = §156 直和的某个和项」。
+3. 与 §156 `supportSplitEquiv` 的复合关系（`classOf p = i ↔ p 落在第 i 个和项`）**未写成定理**：和项藏在嵌套 `Sum` 里（`ZeroPt ⊕ (FirstPt ⊕ (SecondPt ⊕ DoublePt))`），穿透它需要四层 `Sum` 判别，本批只做了子类型层。
+4. `card_via_classOf_explicit` 依赖 simp 引理 `Fin.sum_univ_four`，未自己展开 `Fin 4` 的求和；该引理在本 toolchain 的 Mathlib 中可用（已在源码中确认）。
+5. 未涉作用不变性——`classOf (g • p) = classOf p`（支撑类是 §139 群作用的不变量）本批没写，留后批；这是「四分类是商层结构」的关键一步，不是装饰。
+6. 前提仍 `[Field K] [Fintype K] [DecidableEq K]`；`tagOf` 的 `if` 直接用 `DecidableEq K`，故 `classOf` 只在可判定载体上可计算，非可判定域（如某些无穷域）不可用。
