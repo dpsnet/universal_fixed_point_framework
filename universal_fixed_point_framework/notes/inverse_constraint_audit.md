@@ -12093,3 +12093,77 @@ D 三条两两不等；E 每点恰属四格之一、且 `#轨道 = 3 + #双非�
 2. `label_fst_collision` 只说明第一分量不足以区分，未给「第二分量足以区分」的定量刻画。严格说，`gtag` 的第二分量在轴上恒为 `sq0`、在双非零部分非零，这一点由 `sqClass_zero_eq_iff` 与 `mul_ne_zero` 保证，但本模块没有把「第二分量可分 ⟺ 支撑型不同」写成定理。
 3. `Fintype` 侧仍依赖 §119 的全局 `noncomputable instance`，不能 `#eval`。`Quotient (ms K)` 的 `Fintype` 实例化没有单独命名，靠类型类搜索获得，故实例名不可引用。
 4. 特征 2 下 `axisClass 1` 与 `axisClass 2` 的标签第一分量仍为 1 与 2（`orbitLabel_axisClass_fst` 在 `q = 2` 时照样成立），但两者是否同轨由 `axisClass_injective` 决定（不同轨）。「同为特征 2、同大小、不同位」这件事在三轴语义上仍只是登记，不是定理。
+
+## §151 标签像的精确形状：两退化点 + 一条非零竖线（第 202 批）
+
+### 151.1 问题：像是不是矩形
+
+§150 把三条不变量接到同一条 `moveK` 上，并把「`Fin 3 × Quotient sqSetoid` 与 `Fin 3 ⊕ Quotient nzSetoid` 的显式 `Equiv`」列为诚实边界第 1 条，当时给的判定是「不必再构造」。第 202 批回头查这条边界，先问一个更基础的问题：
+
+**`orbitLabel` 的像，作为 `Fin 3 × Quotient (sqSetoid K)` 的子集，到底长什么样？**
+
+如果像是整块矩形 `Fin 3 × Quotient sqSetoid`，则两个码同构，边界 1 可以按「多余」关掉；如果像缺角，则必须先把缺角写清，`Equiv` 只能建在像上。数值先证伪的结论是后者。
+
+### 151.2 第二分量在两条轴上被钉死
+
+`gtag K (b,c) = (ztag (b,c), sqClass K (b*c))`。第二分量是**乘积** `b·c` 的平方类，而两条轴上乘积恒为零：
+
+- `label_zero_snd`：`(orbitLabel K (axisClass K 0)).2 = sq0 K`（`axisClass_zero` → `orbitLabel_mk` → `gtag_zero_zero`）。
+- `label_two_snd`：`(orbitLabel K (axisClass K 2)).2 = sq0 K`（`gtag_zero_one`）。
+
+所以 `tag = 2` 那一整行的第二分量**只有一个取值**，不是「`2 × K*/±`」。§150 边界 2 里那句「第二分量可分 ⟺ 支撑型不同」由此得到精确回答：第二分量只在 `tag = 1` 上可分；在 `tag = 0`、`tag = 2` 上它与支撑型无关（恒为零类）。
+
+### 151.3 两个分量单独都不分离
+
+- `snd_not_injective : ¬ Injective (fun q => (orbitLabel K q).2)`——反例正是 `axisClass 0` 与 `axisClass 2`：两者第二分量都是 `sq0`，而 `axisClass_zero_ne_two` 说它们不同轨。
+- `one_zero_ne_one_one : ⟦(1,0)⟧ ≠ ⟦(1,1)⟧`——用 `Quotient.exact` 得 `moveK 1 0 1 1`，交 `moveK_iff_gtag` 后两边 `gtag` 的第二分量是 `sq0` 与 `sqClass 1`，`sqClass_zero_eq_iff` 逼出 `1 = 0`。这里走的是 `sqClass_eq_iff` 的两支（`1 = 0` 或 `1 = -0`），避免依赖 `sq0` 的定义形状。
+- `fst_not_injective : ¬ Injective (fun q => (orbitLabel K q).1)`——反例是上述两点：`gtag_one_zero` 与 `gtag_of_ne_fst` 给出两者第一分量皆为 `1`。
+
+合起来：**完全不变量不是两个更粗不变量的笛卡尔积**。「不可分解」在这里第一次有否定形式，而不只是「没有分解」。
+
+### 151.4 像的精确形状
+
+`mem_range_orbitLabel`：对 `x : Fin 3 × Quotient (sqSetoid K)`，
+
+```
+x ∈ range (orbitLabel K)  ⟺  (x.1 = 0 ∧ x.2 = sq0) ∨ (x.1 = 2 ∧ x.2 = sq0) ∨ x.1 = 1
+```
+
+正向按代表元 `p = (b,c)` 分四支（`b = 0 ∧ c = 0` → `gtag_zero_zero`；`b = 0 ∧ c ≠ 0` → `gtag_zero_of_ne`；`b ≠ 0` → `gtag_of_ne_fst`，此支第二分量任意）。反向三支：两个退化点直接由 `axisClass 0`／`axisClass 2` 命中；`x.1 = 1` 一支再按 `x.2 = sq0` 分：等于零类时用 `axisClass 1`，否则取 `Quotient.out x.2` 作代表元——`sqClass_out` 把它送回 `x.2`，而 `Quotient.out x.2 ≠ 0` 由「否则 `sqClass` 落进零类」反证，于是 `gtag_of_ne_fst` 可用。
+
+于是写成集合等式（`range_orbitLabel_eq`）：
+
+```
+range (orbitLabel K) = {(0, sq0)} ∪ ({(2, sq0)} ∪ {x | x.1 = 1})
+```
+
+即 **两个退化点 + 一条含零类的非零竖线**。基数侧：`2 + (1 + k) = 3 + k`，与 §149 的类型级直和逐项对上（`0` 位与 `2` 位各一点，`1` 位一整条 `Quotient sqSetoid`，其中一点是零类、`k` 点是非零 `±` 类）。
+
+### 151.5 像上的显式等价
+
+既然像不是矩形，`Equiv` 就建在像上：`rangeOrbitLabelEquiv`
+
+```
+Set.range (orbitLabel K) ≃ Fin 3 ⊕ Quotient (neSetoid K)
+  = (ofInjective orbitLabel orbitLabel_injective).symm
+      ≫ orbitSpaceSplit K
+      ≫ sumCongr (refl (Fin 3)) (doubleOrbitLabel K)
+```
+
+三段全是已有对象，没有新的选择公理介入（`ofInjective` 的逆就是「取原像」，`orbitSpaceSplit` 是 §149 的显式分解，`doubleOrbitLabel` 是 §144 的双射）。由此
+
+- `rangeOrbitLabel_card : Nat.card (range orbitLabel) = 3 + Nat.card (Quotient neSetoid)`；
+- `orbit_card_eq_range_card : Nat.card (Quotient (ms K)) = Nat.card (range orbitLabel)`（单射搬运）。
+
+这两条把「像的计数」与「轨道计数」在 `Nat.card` 层钉在一起，也是 §150 边界 1 的正式结案：**不是「不必构造」，而是「只能建在像上」**——因为乘积码里那两行的第二项根本取不到非零类。
+
+### 151.6 数值对照与诚实边界
+
+数值脚本 `s159_num.py`（15 个有限域，`s157_num.py` 复用域实现）逐域检查七项：A 像 = 预测集合；B `|像| = 3 + k`；C 两轴第二分量同为零类；D 第一分量不分离（`(1,0)` vs `(1,1)`）、第二分量不分离（`(0,0)` vs `(0,1)`）；E 两分量合用完全分离（`gtag` 相等 ⟺ `moveK`）；F 像基数 = 轨道数。结果 **105/105 PASS**（15 域 × 7 项）。第一版 Python 里 `moveK` 把 `c/z` 误写成 `c·z`，q ≥ 7 时 E 项 12 域全挂——修正除法方向后全过；这次挂的是模型而不是定理，记在此处备查。
+
+诚实边界：
+
+1. `x.1 = 1` 且 `x.2 ≠ sq0` 一支用 `Quotient.out` 取代表元，属 `Classical.choice`，非可计算；`rangeOrbitLabelEquiv` 因此仍是 `noncomputable`。
+2. 像形状与特征无关（两条轴的乘积都为零），特征只改变 `k`；本批没有新增特征 2 专属结论。
+3. 只证了「两分量单独不分离」，未给「任意两个不同点存在某个不变量分离」的一般分类——三元组的分离判据到此为止，仍是逐分量口径。
+4. `Quotient (sqSetoid K)` 的 `Fintype` 继续走 §119 的全局 noncomputable 实例，`#eval` 不可用。

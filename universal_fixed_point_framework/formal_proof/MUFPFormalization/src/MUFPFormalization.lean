@@ -355,3 +355,4 @@ import MUFPFormalization.ThreeAxisOrbits
 import MUFPFormalization.MirrorSlice
 import MUFPFormalization.ThreePlusDouble
 import MUFPFormalization.InvariantTriangle
+import MUFPFormalization.InvariantImage
