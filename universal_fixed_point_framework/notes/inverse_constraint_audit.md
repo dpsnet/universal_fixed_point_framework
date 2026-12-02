@@ -11610,3 +11610,122 @@ H 轨道数与截面分割、I 镜像截面 `b = 1`、J 轨道大小与稳定子
    去前提会牵动下游。
 5. 「`±` 塌缩」与 §141 的 `stab_generic_card_char_two = 2` 之间只做了数值与文字对应，
    没写成「特征 2 时 `flipFirst` 是恒等 ⟹ 稳定子多出 `ℤˣ` 因子」这样的链式定理。
+
+## §146 截面的 `2` 来自 `ℤˣ` 因子：`sliceSet` 是规范形的 `ℤˣ`-轨道（第 197 批）
+
+§145 把截面点数算成了 `2`（奇特征）／`1`（特征 2），但那两步都是**数出来**的：
+先证 `sliceSet p = {norm p, flipFirst (norm p)}`，再用 `Set.ncard_pair` 报 `2`。
+本批补的是 §145.8 边界 5 那条链的另一半：这个 `2` 是作用群 `Kˣ × ℤˣ` 里 **`ℤˣ` 因子的轨道长度**，
+`Kˣ` 那一半已被 `c = 1` 规范形吃掉（`moveNZ_norm`），剩下的两值作用就是 `norm` 与 `flipFirst∘norm`。
+模块 `SliceUnitsOrbit.lean`（162 行 / 17 条声明 / 0 sorry，namespace `MUFPF.SliceUnitsOrbit`）。
+
+### 146.1 `ℤˣ` 的两点作用
+
+作用来自 §139 的 `act g p = ((g.2 : K) * ((g.1 : K) * p.1), p.2 / (g.1 : K))`，取 `g.1 = 1`：
+
+- `act_one_one : act ((1,1)) p = p`（`simp [act]`）；
+- `act_one_neg : act ((1,−1)) p = (−p.1, p.2)`——即 §145 的 `flipFirst` 只差一层包装；
+- `act_one_units : act ((1,u)) p = p ∨ act ((1,u)) p = (−p.1, p.2)`，
+  二分类靠 Mathlib `Int.units_eq_one_or (u : ℤˣ) : u = 1 ∨ u = -1`，未自建 `ℤˣ ≃ Fin 2`。
+
+### 146.2 截面就是轨道
+
+- `norm_val : (norm p).1 = (↑(bc p), 1)`（`rfl`）；
+- `act_one_units_norm`：`ℤˣ` 打在规范形上只可能给出 `norm p` 或 `flipFirst (norm p)`；
+- ★★★★`sliceSet_eq_unitsOrbit (p q) : q ∈ sliceSet p ↔ ∃ u : ℤˣ, q.1 = act ((1,u)) (norm p).1`。
+
+双向都不经 `Classical`：正向拆 `q ∈ sliceSet p` 得 `moveNZ p q` 与 `q.1.2 = 1`，
+交给 §145 的 `second_one_form` 得 `q.1.1 = ±↑(bc p)`，再逐支给 `u = 1`／`u = −1`；
+反向把假设代进 `act_one_units_norm`，两支各用 `Subtype.ext` 把 `q = norm p`／`q = flipFirst (norm p)`
+落回 `moveNZ_norm`／`moveNZ_flipFirst_norm` 与 `norm_snd`／`flipFirst_snd`。
+
+### 146.3 轨道基数：轨道侧重新得到 `2` / `1`
+
+- `def unitsOrbitSet (K) (p) : Set (nzPair K) := {q | ∃ u, q.1 = act ((1,u)) (norm p).1}`；
+- `unitsOrbitSet_eq_sliceSet`（逐点 iff 取对称即得集合相等）；
+- ★★★★`unitsOrbitSet_ncard_odd (h : (−1:K) ≠ 1) : (unitsOrbitSet p).ncard = 2`；
+- ★★★★`unitsOrbitSet_ncard_char_two (h : (−1:K) = 1) : (unitsOrbitSet p).ncard = 1`。
+
+这两条不是把 §145 的 `sliceSet_ncard_*` 换个名字：它们是**作用侧**的陈述
+（「`ℤˣ` 的轨道长度」），只是经 146.2 的双射与截面基数接上。
+数学上同一件事，但在类型上给出了两个不同的读出接口：一个读几何（截面点点数），一个读群作用（轨道大小）。
+
+### 146.4 自由作用 ⟺ 奇特征，平凡作用 ⟺ 特征 2
+
+- ★★★★`act_one_neg_norm_ne (h : (−1:K) ≠ 1) : act ((1,−1)) (norm p).1 ≠ (norm p).1`：
+  奇特征下 `−1` 在规范形上**不**固定，故 `ℤˣ` 在截面上的作用是自由的、轨道长度 = `|ℤˣ| = 2`。
+  证明：反设相等，`rw [act_one_neg, norm_val p] at hh` 后用 `Prod.mk.injEq` 取第一分量，
+  得 `−↑(bc p) = ↑(bc p)`，撞 §145 的 `neg_ne_self h (bc p).2`。
+- `act_one_units_norm_char_two (h : (−1:K) = 1) : ∀ u, act ((1,u)) (norm p).1 = (norm p).1`：
+  特征 2 下 `−1 = 1`，`(−↑bc, 1) = (↑bc, 1)` 由 §145 的 `eq_neg_self_char_two` 给出。
+- ★★★★`slice_single_char_two`：特征 2 时截面塌成单点（`q ∈ sliceSet p → q = norm p`）。
+
+合起来就是 §145.8 边界 5 想要的链式定理：
+**`ℤˣ ⊆ Stab(norm p)` 当且仅当特征 2**。因为 `ℤˣ = {1, −1}` 只有两个元，
+「`−1` 是否固定规范形」直接决定轨道是 `2` 点还是 `1` 点，
+再经 §140 的 `|orbit| · |stab| = |G|`（`G = Kˣ × ℤˣ`）就得到 §141 的 `stab_generic_card_char_two = 2`：
+奇特征 `|stab| = 1`、特征 2 `|stab| = 2`，多出来的正是 `ℤˣ` 这个因子。
+
+### 146.5 编译期踩坑（五条，全部本轮新遇）
+
+1. `Refine` 目标在 `Subtype.ext` 之后已经是 `K × K` 层的等式（`↑q = ↑(norm p)`），
+   此时再套 `Subtype.ext` 会报「`Subtype.ext (Prod.ext …)` 类型是 `?m = ?m'`，期望 `↑q = ↑(norm p)`」；
+   应直接 `Prod.ext`（外层用 `show (q.1 : K × K) = ((norm K p).1 : K × K)` 把投影钉住）。
+2. `Prod.ext ?_ h2` 里 `h2 : (↑q).2 = 1` 与期望 `(↑?m).2 = (↑?n).2` 不符——`nzPair` 是 `def` 包出的子类型，
+   `q.1.2` 与 `(↑q).2` 的投影链不同；改写为 `show q.1.2 = (1:K); exact h2`。
+3. `rw [h] at hq`（`h : q.1 = (norm p).1`）只替换 `q.1` 这个分量，**不会**把 `q : nzPair K` 换成 `norm p`；
+   要让目标变成 `moveNZ p (norm p)`，须先 `have hq' : q = norm K p := Subtype.ext hq` 再 `rw [hq']`。
+4. `↑(CanonicalSlice.norm K p)` 会被 Lean 当成 `Subtype` 投影（期望 `{p // …}`），
+   `rw` 的 pattern 里一律写 `(norm K p).1`。
+5. `def` 里 `K` 若由参数 `p : nzPair K` 隐式推得，`unitsOrbitSet K p` 会报「`K` 期望 `nzPair ?m`」；
+   显式写成 `def unitsOrbitSet (K : Type u) [Field K] [DecidableEq K] (p : nzPair K)`，
+   与 §145 的 `sliceSet K p` 口径一致。
+
+另：`congrArg Prod.fst hh` 得到的等式在 `simpa` 下会被压成 `(norm p).1` 的投影形式而与目标
+`↑(bc p)` 形式对不上（transparency 问题）；改用 `rw [act_one_neg, norm_val p] at hh` 再
+`simp only [Prod.mk.injEq]` 更稳。
+
+### 146.6 十二域数值复核（`s154_num.py`，12756/12756 PASS）
+
+脚本不引用本模块：`act` 与 `moveK` 都按定义枚举，`ℤˣ` 的像取 `{1, −1}`。
+
+核六项：A（`act` 两点结构，逐点逐 `u`）、B（截面 = 轨道，集合相等，逐 `p`）、
+C（截面基数 `2`／`1`）、D（`q.1 ∈ {bc, −bc}`）、E（特征 2 作用平凡／奇特征 `−1` 不固定）、
+F（轨道数 = `#(K*/±)`，且每轨截面点数 × 轨道数 = 截面总点数）。
+
+| 域 | q | 特征 2 | 双非零片 | 双非零轨道 | 截面/轨 |
+|---|---|---|---|---|---|
+| GF(2) | 2 | 是 | 1 | 1 | 1 |
+| GF(3) | 3 | 否 | 4 | 1 | 2 |
+| GF(4) | 4 | 是 | 9 | 3 | 1 |
+| GF(5) | 5 | 否 | 16 | 2 | 2 |
+| GF(7) | 7 | 否 | 36 | 3 | 2 |
+| GF(8) | 8 | 是 | 49 | 7 | 1 |
+| GF(9) | 9 | 否 | 64 | 4 | 2 |
+| GF(11) | 11 | 否 | 100 | 5 | 2 |
+| GF(13) | 13 | 否 | 144 | 6 | 2 |
+| GF(16) | 16 | 是 | 225 | 15 | 1 |
+| GF(25) | 25 | 否 | 576 | 12 | 2 |
+| GF(27) | 27 | 否 | 676 | 13 | 2 |
+
+「双非零轨道」一列与 §144／§145 的表逐行一致（`1,1,3,2,3,7,4,5,6,15,12,13`），
+说明本批的轨道陈述与前面按 `bc` 的 `±` 类计数是同一个划分。
+
+### 146.7 判决与诚实边界
+
+判决（`slice_units_verdict`，七合取）：`(1,1)` 固定一切；`(1,−1)` 是第一坐标取负；
+`q ∈ sliceSet p ⟺ q` 落在 `norm p` 的 `ℤˣ`-轨道上；奇特征该轨道 `ncard = 2`；
+奇特征 `−1` 不固定规范形（自由）；特征 2 该轨道 `ncard = 1`；特征 2 截面唯一。
+
+**本批闭合的是 §145.8 边界 5**：`±` 塌缩与稳定子翻倍之间不再是文字对应，
+而是「`−1` 是否固定规范形」这个可判定命题的两支，且每一支都有定理。
+
+诚实边界（四条）：
+
+1. 只做了 `c = 1` 截面。镜像的 `b = 1` 截面（点是 `(1, ±bc)`）归 `Kˣ` 因子，本模块未写；
+   §145.8 边界 1 仍开着。
+2. 轨道基数用 `Set.ncard`，未在 `nzPair K` 上装 `Fintype` 实例；有限性仍靠 `nzPair` 的类型限制隐式保证。
+3. 与 `MulAction` 的 `orbit`（§139 的 `orbit_card_via_action`）没有显式桥接：
+   这里用的是「手写轨道集 + `ncard`」，不是 `MulAction.orbit`。两者数值一致，但类型上未合并。
+4. `ℤˣ ≃ Fin 2`／`ℤˣ` 的阶 `= 2` 未在本模块重建（用 Mathlib `Int.units_eq_one_or` 与 §142 的 `card_unitsInt`）；
+   若下游要「轨道长度 = `|ℤˣ|`」形式的等式，需再补一条 `Nat.card ℤˣ = 2` 的改写。

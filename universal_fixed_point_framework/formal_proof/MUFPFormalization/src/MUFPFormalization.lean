@@ -350,3 +350,4 @@ import MUFPFormalization.StabilizerExact
 import MUFPFormalization.SignHalving
 import MUFPFormalization.DoubleOrbitLabel
 import MUFPFormalization.CanonicalSlice
+import MUFPFormalization.SliceUnitsOrbit
