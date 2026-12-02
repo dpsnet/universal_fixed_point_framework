@@ -12767,3 +12767,95 @@ GF(27)    27  26   1  26  26   676   729
 「同类」严格弱于「同轨道」（`classOf_coarser_than_orbit`）。这三条一起把 §159 的纯坐标划分升格为**商层结构**：
 `Fin 4` 是轨道商的像，不是坐标上的便签。分类因此可以合法地当作「粗标签」使用，但任何需要完全区分轨道的场合
 仍必须回到 `orbitLabel`。
+
+## §161 三个退化类是单条轨道：分类在退化部分上完全（第 212 批）
+
+新模块 `SingleOrbitClass.lean`（180 行 / 7716 字节 / 6484 字符 / 13 条定理 / 0 sorry / 0 warning）。
+§160 证了「同类 ⇐ 同轨道」并给出双非零块的反例；本批问**在哪一部分上反过来成立**，答案是三个退化类，并把它写成集合等式。
+
+### 161.1 两条轴上的显式移动
+
+- `first_axis_move`：`c ≠ 0 → d ≠ 0 → moveK 0 c 0 d`，取 `z = c / d`（`d = c / (c / d)` 由 `field_simp` 收）。
+- `second_axis_move`：`b ≠ 0 → b' ≠ 0 → moveK b 0 b' 0`，取 `z = b' / b`（`b' = b' / b * b`）。
+
+两条都是**构造性**的：给出具体的 `z`，不是存在性空转。零点类不需要构造（`rw [hp, hq]` 后自反）。
+
+### 161.2 三条轨道等式（类 = 一条轨道）
+
+- ★★★★ `orbit_zero_eq_fiber`：`MulAction.orbit (Kˣ × ℤˣ) (0,0) = {p | classOf p = 0}`；
+- ★★★★ `orbit_first_eq_fiber`：`orbit (0,1) = {p | classOf p = 1}`；
+- ★★★★ `orbit_second_eq_fiber`：`orbit (1,0) = {p | classOf p = 2}`。
+
+两个方向各用一半：`⊆` 走 §160 `orbit_subset_fiber`（轨道整条落在类纤维里），`⊇` 走 `class_*_single`
+（类内同类 ⟹ 同轨道）加 `moveK_iff_exists_act` 把 `ms` 关系换回作用写法。
+于是「类纤维」与「轨道」在退化部分上是**同一个集合**，不是两个可以互推的集合。
+
+### 161.3 退化部分上分类是完全不变量
+
+- ★★★★ `degenerate_class_iff`：`classOf p ≠ 3 → (classOf p = classOf q ↔ (ms K).r p q)`。
+  正向靠 `classOf_mem_degenerate` 把 `classOf p` 拆成 `0/1/2` 三支，各支用对应的 `class_*_single`；
+  反向是 §160 `classOf_eq_of_ms`。
+- `ms_of_class_eq_of_ne_three`（推论）、`classOf_mem_degenerate`、`degenerate_labels_exact`。
+- `single_orbit_verdict`：三条轨道等式 ∧ 两条轴逐点单轨 ∧ 退化部分完全（六合取）。
+
+对照 §160 `classOf_coarser_than_orbit`：分类**在退化部分上是完全不变量、在双非零块上是严格粗化**——
+两句合起来才是完整刻画，「`classOf` 是不是完全不变量」这个问题本身没有统一答案，答案依赖于落在哪一块。
+
+### 161.4 数值
+
+`s169_num.py` 十五域 90/90 PASS（六项：退化类单轨、轨道 = 类的集合等式、退化部分同类 ⟺ 同轨道（对全部 `q`）、
+双非零块判别、总轨道数 = `3 + o3`、退化类轨道大小 = 类大小）：
+
+| field | q | u | c0 | c1 | c2 | c3 | o3 | 总轨道 |
+|---|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 4 |
+| GF(3) | 3 | 2 | 1 | 2 | 2 | 4 | 1 | 4 |
+| GF(5) | 5 | 4 | 1 | 4 | 4 | 16 | 2 | 5 |
+| GF(7) | 7 | 6 | 1 | 6 | 6 | 36 | 3 | 6 |
+| GF(11) | 11 | 10 | 1 | 10 | 10 | 100 | 5 | 8 |
+| GF(13) | 13 | 12 | 1 | 12 | 12 | 144 | 6 | 9 |
+| GF(17) | 17 | 16 | 1 | 16 | 16 | 256 | 8 | 11 |
+| GF(19) | 19 | 18 | 1 | 18 | 18 | 324 | 9 | 12 |
+| GF(23) | 23 | 22 | 1 | 22 | 22 | 484 | 11 | 14 |
+| GF(4) | 4 | 3 | 1 | 3 | 3 | 9 | 3 | 6 |
+| GF(8) | 8 | 7 | 1 | 7 | 7 | 49 | 7 | 10 |
+| GF(9) | 9 | 8 | 1 | 8 | 8 | 64 | 4 | 7 |
+| GF(16) | 16 | 15 | 1 | 15 | 15 | 225 | 15 | 18 |
+| GF(25) | 25 | 24 | 1 | 24 | 24 | 576 | 12 | 15 |
+| GF(27) | 27 | 26 | 1 | 26 | 26 | 676 | 13 | 16 |
+
+`o3` 列与 §160 的表格逐位一致（本次改用 `orbit` 集合而不是连通块 BFS，独立性更强）；
+「总轨道 = `3 + o3`」把 §160 的分块计数与 §149 的 `3 ⊕ 双非零商` 结构对上。
+
+### 161.5 踩坑（六处，均为类型/绑定层，非数学）
+
+1. `rw [hp, hq]` 在某些目标上**已经把目标关闭**（`Field` 的 `0` 类只有一点，重写后由 `Setoid` 的自反性自动成立），
+   后面再写 `exact moveK_refl 0 0` 报 `No goals to be solved`——多余收尾。
+2. `simpa [hp1, hq1] using hm` 目标里是 `(ms K).r p q`（`Setoid.rel` 记法），而 `hm` 是
+   `moveK 0 p.2 0 q.2`；`simpa` 只做语法简化，不做 `Setoid` 展开 ⟹ 必须先 `change MUFPF.ZeroClassFieldGeneric.moveK p.1 p.2 q.1 q.2`，
+   再 `rw [hp1, hq1]`。
+3. `MulAction.mem_orbit_iff` 的存在量词是**单个** `g : Kˣ × ℤˣ`，`refine ⟨(1 : Kˣ), (1 : ℤˣ), ?_⟩` 会被当成三个分量
+   （报 `Insufficient number of fields`）；须写成 `⟨((1 : Kˣ), (1 : ℤˣ)), ?_⟩`。
+4. 集合成员 `hq : q ∈ {p | classOf p = 0}` **不能直接** `rw [classOf_eq_zero_iff_eq_zero] at hq`
+   （模式是 `classOf ?p = 0`，不是 `q ∈ ...`）；须先 `have hq0 : classOf q = 0 := hq` 把成员关系降成命题。
+5. `rintro (rfl | rfl | rfl)` 只对「变量等于构造子」的等式可用；这里是 `classOf p = 0` 这种一般等式，
+   报 `subst failed`。改成 `rintro (h | h | h) <;> rw [h] <;> decide`。
+6. 判决里写 `(∀ p : K × K, classOf p ≠ 3 → (classOf p = classOf q → ...))` 时 `q` 未绑定，
+   被 `autoImplicit` 当成自由变量，`intro` 数量对不上（`introN failed`）；须写 `∀ p q : K × K`。
+
+### 161.6 残余边界（诚实清单）
+
+1. 三条轨道等式是**集合相等**，没有升成 `Equiv`（`{p // classOf p = 1} ≃ MulAction.orbit (0,1)` 需给轨道装 `Fintype`
+   并处理子类型坐标；§157 只在双非零块做过投影等价，退化块未做）。
+2. 没有把「类基数 = 轨道基数」写成算术式（`card_first_part = (orbit (0,1)).ncard` 未写）——集合等式成立但基数桥未落。
+3. 双非零块的轨道数 `o3` 仍只有数值（§160.7 残余 1 保持），与 §158 `doubleOrbitCard` 的等式未写。
+4. 前提 `[Fintype K]` 继续继承（本批全是逐点/集合命题，不需要计数，纯属签名链传递）。
+5. `degenerate_class_iff` 只在 `classOf p ≠ 3` 处陈述；对称版（`classOf q ≠ 3`）未另写，可由
+   `classOf p = classOf q` 与 `≠ 3` 推出但没落成定理。
+
+### 161.7 判决
+
+三个退化类（零点、第一轴、第二轴）各自恰是**一条**轨道，且在这些类上「同类 ⟺ 同轨道」；
+双非零块上同类严格弱于同轨道（§160）。合并两句：`classOf` 是**分段完全不变量**——
+在 `{0,1,2}` 上完全、在 `3` 上粗化。这条把 §159–§160 的「标签只是粗标签」说法精确化：
+粗化的位置被定位到唯一一块，而不是笼统的「不够细」。

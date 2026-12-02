@@ -365,3 +365,4 @@ import MUFPFormalization.OrbitBundleCount
 import MUFPFormalization.OrbitBundleClosed
 import MUFPFormalization.SupportClassFun
 import MUFPFormalization.ClassInvariant
+import MUFPFormalization.SingleOrbitClass
