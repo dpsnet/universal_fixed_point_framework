@@ -370,3 +370,4 @@ import MUFPFormalization.OrbitFiberCard
 import MUFPFormalization.FullInvariant
 import MUFPFormalization.FullInvariantFiber
 import MUFPFormalization.FullInvariantImage
+import MUFPFormalization.CharTwoTypeLevel

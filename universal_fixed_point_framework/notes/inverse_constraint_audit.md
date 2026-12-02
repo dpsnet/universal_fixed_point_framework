@@ -13422,3 +13422,190 @@ GF(2) 里 `(−1 : K) = 1`，若强行套奇特征公式会得到 `2` 而非 `1`
    `Equiv.ofBijective` 手工构造（同时避开 `Equiv.ofInjective` 的 `Set.range` 口径差异）。
 5. `rw [fullInvQuot_range_eq]` 方向反：目标里是 `∈ Set.range fullInv`，须写 `rw [← fullInvQuot_range_eq]`
    才能把 `range fullInv` 换成 `range fullInvQuot`；反向（`at hv`）同样要 `←`。
+
+## §166 特征二判据的类型级化：`CharP K 2` 与「3 + k」的两支（第 217 批）
+
+### §166.1 开工定位
+
+§165.8 的第 1 条边界是：「`CharP K 2 ↔ (2 : K) = 0` 与 `CharP K 2 ↔ (-1 : K) = 1` 两条桥未立」。
+这条边界的要害不在技术难度，而在**登记层级**：§162–§165 的三条计数定理都以
+`h2 : (-1 : K) = 1` 或 `h2 : (2 : K) = 0` 这种**命题假设**为开关，于是「3 + k」的二分是
+「给定一个等式，则计数如此」；而理论侧真正想要的是「在特征二的**类型环境**里，计数如此」。
+本批把开关换成类型类 `CharP K 2`，并给出三条桥，使两支成为类型级陈述。
+
+一个必须先查清的事实：`CharP` 在本 toolchain 里是 `Prop` 类而非 `Type` 类，
+定义是单字段结构
+
+```
+class CharP (R : Type*) [AddMonoidWithOne R] (p : outParam ℕ) : Prop where
+  cast_eq_zero_iff (R p) : ∀ x : ℕ, (x : R) = 0 ↔ p ∣ x
+```
+
+（`Mathlib/Algebra/CharP/Defs.lean`，带 `@[mk_iff]`）。因此造 `CharP K 2` 的正面方向
+必须逐 `n` 给出 iff，而不能靠某个「特征 = 2」的现成谓词搬过来；这正是 §166.2 那条归约引理的用处。
+
+### §166.2 `cast_eq_mod_two`：把 `n` 的标量值压到 `n % 2`
+
+`(2 : K) = 0` 时，`n` 的标量值只取决于 `n % 2`：
+
+```
+theorem cast_eq_mod_two (h2 : (2 : K) = 0) (n : ℕ) : (n : K) = ((n % 2 : ℕ) : K)
+```
+
+证明三步：`((2 * (n / 2) : ℕ) : K) = 0`（`push_cast` 后 `rw [h2, zero_mul]`）；
+`n = n % 2 + 2 * (n / 2)`（`Nat.mod_add_div`）；加法保持（`Nat.cast_add` + `add_zero`）。
+这条引理是全部桥的枢纽：它把「对任意 `n` 判定」化成「只判 `n % 2 ∈ {0, 1}`」，
+于是 `CharP` 的 `cast_eq_zero_iff` 字段只余两个分支。
+
+### §166.3 三条桥
+
+**桥一（命题 ↔ 类型类）**：
+
+```
+theorem charP_two_of_two_eq_zero (h2 : (2 : K) = 0) : CharP K 2
+theorem charP_two_iff_two_eq_zero : CharP K 2 ↔ (2 : K) = 0
+```
+
+正向用 `cast_eq_mod_two` 后 `rcases Nat.mod_two_eq_zero_or_one n`：`n % 2 = 0` 支给
+`(0 : K) = 0` 与 `2 ∣ n`（`Nat.dvd_iff_mod_eq_zero`）；`n % 2 = 1` 支给 `(1 : K) ≠ 0`
+（`one_ne_zero`）与 `¬ 2 ∣ n`（`omega` 把 `n % 2 = 1` 与 `n % 2 = 0` 撞掉）。
+反向一行：`CharP.cast_eq_zero K 2`。
+
+**桥二（`-1` 判据）**：
+
+```
+theorem two_eq_zero_of_neg_one_eq_one (h : (-1 : K) = 1) : (2 : K) = 0
+theorem neg_one_eq_one_of_two_eq_zero (h2 : (2 : K) = 0) : (-1 : K) = 1
+theorem charP_two_iff_neg_one_eq_one : CharP K 2 ↔ (-1 : K) = 1
+theorem not_charP_two_iff_neg_one_ne_one : ¬ CharP K 2 ↔ (-1 : K) ≠ 1
+```
+
+正向：`-1 = 1` 与 `neg_add_cancel 1`（`-1 + 1 = 0`）合成 `1 + 1 = 0`，再由
+`(2 : K) = 1 + 1`（`norm_num`）得 `2 = 0`。反向用 calc：`-1 = -1 + 2`（`rw [h2, add_zero]`）
+`= 1`（`norm_num`）——比走 `add_right_cancel` 更稳（见 §166.9 第 1 条）。
+
+由此三条判据等价成一条链：`CharP K 2 ⟺ (2 : K) = 0 ⟺ (-1 : K) = 1`，
+否定版为 `¬ CharP K 2 ⟺ (-1 : K) ≠ 1`。§162–§165 的 `h2` 型开关全部可由类型环境代替。
+
+### §166.4 类型级计数
+
+三条计数在两种类型环境下各给一次：
+
+```
+theorem orbit_space_ncard_of_charP_two [CharP K 2] :
+    Nat.card (Quotient (ms K)) = 3 + (Fintype.card K - 1)
+theorem orbit_space_ncard_of_not_charP_two (h : ¬ CharP K 2) :
+    Nat.card (Quotient (ms K)) = 3 + (Fintype.card K - 1) / 2
+theorem double_orbit_ncard_of_charP_two [CharP K 2] {p} (h3 : classOf p = 3) :
+    Nat.card (orbit p) = Fintype.card K - 1
+theorem double_orbit_ncard_of_not_charP_two (h : ¬ CharP K 2) {p} (h3 : classOf p = 3) :
+    Nat.card (orbit p) = 2 * (Fintype.card K - 1)
+```
+
+实现上只是把 `h2` 用桥二换成 `CharP`：`neg_one_eq_one_of_two_eq_zero (CharP.cast_eq_zero K 2)`
+给出特征二支，`fun h1 => h (charP_two_iff_neg_one_eq_one.mpr h1)` 给出非特征二支。
+换言之，本批**没有新算术**，只有层级搬运——但搬运本身是判决的一部分（§166.6）。
+
+像侧多一条计数恒等式，把 §165 的「等势」写成基数：
+
+```
+theorem fullInvImage_ncard_eq_orbit_space :
+    Nat.card ↥(Set.range (fullInv (K := K))) = Nat.card (Quotient (ms K))
+theorem fullInvImage_ncard_of_charP_two [CharP K 2] : ... = 3 + (Fintype.card K - 1)
+theorem fullInvImage_ncard_of_not_charP_two (h : ¬ CharP K 2) : ... = 3 + (Fintype.card K - 1) / 2
+```
+
+第一条由 `Nat.card_congr (fullInvImageEquiv (K := K))` 反向改写得到；后两条各接一次轨道空间计数。
+至此「可计数完全不变量」有两层计数：**值域**（像，`Set.range fullInv`）与**定义域**（轨道商），
+两者基数相等且都给出闭式。
+
+### §166.5 判决
+
+```
+theorem charP_two_type_level_dichotomy :
+    ((2 : K) = 0 ↔ CharP K 2) ∧ (((-1 : K) = 1) ↔ CharP K 2) ∧
+    (CharP K 2 → Nat.card (Quotient (ms K)) = 3 + (Fintype.card K - 1)) ∧
+    (¬ CharP K 2 → Nat.card (Quotient (ms K)) = 3 + (Fintype.card K - 1) / 2) ∧
+    (CharP K 2 → Nat.card ↥(Set.range fullInv) = 3 + (Fintype.card K - 1)) ∧
+    (¬ CharP K 2 → Nat.card ↥(Set.range fullInv) = 3 + (Fintype.card K - 1) / 2)
+
+theorem char_two_type_level_verdict :
+    三条桥 ∧ 两条像计数 ∧ 两条轨道计数
+```
+
+读法：`CharP K 2` 是**唯一开关**（两条桥各自独立地判定它），轨道空间与像在两种环境下的四个闭式
+全由它决定；`classOf` 那一层的 `3` 与双非零块的 `k` 在类型级仍然分离（`3 + k` 的结构不变）。
+
+### §166.6 数值（`s175_num.py`，15 域 135/135 PASS）
+
+每域九项：① `(2 : K) = 0 ⟺ 特征 2`；② `(-1 : K) = 1 ⟺ 特征 2`；③ 两桥一致；
+④ `CharP` 定义（`cast n = 0 ⟺ char ∣ n`，`n ≤ 3·char+1` 全扫）；⑤ `cast_eq_mod_two`
+（特征 2 域，`n ≤ 12`）；⑥ `|Kˣ|` 奇偶与分支一致；⑦ 轨道空间计数 = 分支闭式（BFS 独立枚举）；
+⑧ 像的基数 = 轨道空间基数；⑨ 像刻画仍成立（§165 口径，防回归）。
+
+| field | q | char | CharP2 | 2=0 | -1=1 | \|Kˣ\| | 奇偶 | #轨道 | 闭式 | \|像\| |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GF(2) | 2 | 2 | T | T | T | 1 | odd | 4 | 4 | 4 |
+| GF(3) | 3 | 3 | F | F | F | 2 | even | 4 | 4 | 4 |
+| GF(5) | 5 | 5 | F | F | F | 4 | even | 5 | 5 | 5 |
+| GF(7) | 7 | 7 | F | F | F | 6 | even | 6 | 6 | 6 |
+| GF(11) | 11 | 11 | F | F | F | 10 | even | 8 | 8 | 8 |
+| GF(13) | 13 | 13 | F | F | F | 12 | even | 9 | 9 | 9 |
+| GF(17) | 17 | 17 | F | F | F | 16 | even | 11 | 11 | 11 |
+| GF(19) | 19 | 19 | F | F | F | 18 | even | 12 | 12 | 12 |
+| GF(23) | 23 | 23 | F | F | F | 22 | even | 14 | 14 | 14 |
+| GF(4) | 4 | 2 | T | T | T | 3 | odd | 6 | 6 | 6 |
+| GF(8) | 8 | 2 | T | T | T | 7 | odd | 10 | 10 | 10 |
+| GF(9) | 9 | 3 | F | F | F | 8 | even | 7 | 7 | 7 |
+| GF(16) | 16 | 2 | T | T | T | 15 | odd | 18 | 18 | 18 |
+| GF(25) | 25 | 5 | F | F | F | 24 | even | 15 | 15 | 15 |
+| GF(27) | 27 | 3 | F | F | F | 26 | even | 16 | 16 | 16 |
+
+跨域撞值：GF(2) 的特征二档 `3 + (2 − 1) = 4` 与 GF(3) 的奇特征档 `3 + (3 − 1)/2 = 4` 相等
+（`cross_field_collision = True`）。这不是定理，只是提醒：**单看轨道数无法分辨 q = 2 与 q = 3**，
+判据必须带 `q` 或带 `CharP`；与 §163 表里 GF(2)/GF(3) 同为 4 的现象同源。
+
+### §166.7 判决与位置
+
+1. **分支从「假设」升为「类型环境」**：`[CharP K 2]` 是环境，`¬ CharP K 2` 是环境的否定；
+   两者共同覆盖全空间（`by_cases` 即三分），故「3 + k」不再依赖外部给定的等式。
+2. **两条桥的可判定性**：`CharP K 2` 既可由 `(2 : K) = 0` 判、也可由 `(-1 : K) = 1` 判，
+   三条判据互相等价（§166.3），于是三类文献里出现的不同写法在本框架内是同一个开关。
+3. **值域与定义域同计数**：`fullInvImage_ncard_eq_orbit_space` 给出「像的基数 = 轨道数」的
+   无条件形式（不需要 `CharP`），两个分支式只是接上不同的闭式；这是「可计数完全不变量」的
+   计数层收口（值域侧），与 §163 的注入性（不丢信息）互补。
+4. **`3 + k` 的结构在类型级不变**：`3`（三条退化轨道）与 `k`（双非零块）仍分离，
+   换层级只动了 `k` 的闭式，没动分解；§149 `orbit_card_via_split` 的分裂在两种环境下都成立。
+5. **`(|K|−1)/2` 的整数除法仍只有数值支撑**：奇特征下 `|K| − 1` 为偶数是 `Nat` 除法的前提，
+   本批数值在 15 域上确认（`|Kˣ|` 奇偶列），Lean 侧仍未独立成引理（见 §166.8-5）。
+
+### §166.8 诚实边界
+
+1. **`CharP K 2 → 特征 = 2` 不是本批内容**：`CharP` 的定义是关于 `ℕ → K` 的核，
+   「有限域的基数必为 `p^d`、特征即 `p`」这条数论事实本批没有机检，只用 `[CharP K 2]` 作环境。
+2. **`CharP K 2` 与「`K` 是 GF(2^d)`」不等价地形式化**：本批只到「`2 = 0`」这一层，
+   没有把「素域是 `F₂`」「`K` 是 `F₂`-向量空间」等结构引入。
+3. **像的非零支仍停在同一处**：`(Kˣ)²` 未压成二次剩余集、未给基数（§165.8-2 未动）；
+   本批只给像的**总**基数，不给「非零支有多少个平方元」。
+4. **没有 `dite` 形式的单一等式**：`if h : CharP K 2 then ... else ...` 需要 `Decidable (CharP K 2)`，
+   在语句层要引 `Classical`；为避免给库加 `noncomputable` 污染，本批只给二分合取
+   （`charP_two_type_level_dichotomy`），不给单一 `dite` 等式。这是**取舍**，不是缺口被绕开。
+5. **`(|K| − 1)` 在奇特征下为偶数**：仍无 Lean 引理；数值表 15/15 支持，但「数值支持」不等于机检。
+6. **`CharP` 的分支与 §165 的 `if (2 : K) = 0` 是同一条二分**：本批证明二者等价（桥一），
+   但没有把 §165 的三条 `if` 式改写成类型级形式（改动会牵动 §165 的判决签名，需单独一批）。
+
+### §166.9 踩坑（五处）
+
+1. `add_right_cancel (c := 1)` 不成立：本 toolchain 的签名是 `a + b = c + b → a = c`（`a b c` 位置参数），
+   命名参数会与位置参数冲突（报 `don't know how to synthesize implicit argument b`）；
+   改用 `calc (-1 : K) = -1 + 2 := by rw [h2, add_zero] _ = 1 := by norm_num`。
+2. `letI : CharP K 2 := hc` 触发 `linter.style.haveILetI`（提示「目标是命题，宜用 `let`」），
+   会破 0 warning；改走显式实例应用 `@orbit_space_ncard_of_charP_two K _ _ _ hc`（`@` 后逐个补 `_`，
+   TC 会补出 `Field/Fintype/DecidableEq`），既无 `letI` 也不动 linter 配置。
+3. `CharP` 是 `Prop` 类**带字段**（`cast_eq_zero_iff`），裸构造器要写成 `⟨fun n => ...⟩`；
+   写 `where cast_eq_zero_iff n := ...` 会因字段自带 `(R p)` 参数而参数个数不符。
+4. `Nat.mod_two_eq_zero_or_one` 提供 `n % 2 = 0 ∨ n % 2 = 1`；两支的第二个方向分别是
+   `Nat.dvd_iff_mod_eq_zero.mpr h` 与 `omega`（把 `n % 2 = 1` 与 `n % 2 = 0` 撞掉），
+   不能统一用 `omega`（第一支需要的是 `2 ∣ n` 而非矛盾）。
+5. `push_cast` 后再 `rw [h2, zero_mul]` 才能把 `((2 * (n / 2) : ℕ) : K)` 清零；
+   直接用 `Nat.cast_ofNat` 会因 `OfNat` 与 `Nat.cast` 的实例路径不同而留下未匹配项。
