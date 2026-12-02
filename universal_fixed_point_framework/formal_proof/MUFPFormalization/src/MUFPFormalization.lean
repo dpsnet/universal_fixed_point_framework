@@ -367,3 +367,4 @@ import MUFPFormalization.SupportClassFun
 import MUFPFormalization.ClassInvariant
 import MUFPFormalization.SingleOrbitClass
 import MUFPFormalization.OrbitFiberCard
+import MUFPFormalization.FullInvariant

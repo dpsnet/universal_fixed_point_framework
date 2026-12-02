@@ -12958,3 +12958,146 @@ GF(27)    27  26   1  26  26   676   729
    三处基数桥与一处支撑对照都是这样。
 5. `omega` 报「a possible counterexample … a - b ≥ 1」（`a := |Kˣ|`）不是算术失败，而是漏了
    `card_units_eq` 把 `|Kˣ|` 接到 `|K| − 1`——原子之间没有桥时 `omega` 正确地拒绝。
+
+## §163 完全不变量：`(类标签, 平方积)` 的纤维恰是轨道（第 214 批）
+
+新模块 `FullInvariant.lean`（164 行 / 6402 字节 / 5296 字符 / 13 条定理 + 3 个 `def` / 0 sorry / 0 warning）。
+§160 的结论是**分段的**：`classOf` 在三条退化类上完全、在双非零块上严格粗化；§161 把「类 = 一条轨道」
+在退化部分写成集合等式；§162 给出三条轨道的等势与 `3 + k` 的闭式。剩下的一步不是再加一条定理，
+而是把「分类 + 平方」**并成一个映射**，使「纤维 = 轨道」成为一条等式：
+
+`fullInv p := (classOf p, sqInv p)`，其中 `sqInv p := if classOf p = 3 then (p.1 * p.2)^2 else 0`。
+
+平方只在双非零块生效——退化块上 `(p.1 * p.2)² ≡ 0`，不携带任何信息；把它强行留在退化块上
+反而会让 `fullInv` 的像变大而纤维不变。
+
+### 163.1 乘积律：平方为何是不变量
+
+- `smul_prod`：`(g • p).1 * (g • p).2 = ((g.2 : ℤ) : K) * (p.1 * p.2)`。
+  作用公式代入后 `field_simp` 一步闭：`(ε z b) * (c / z) = ε (bc)`，靠 `z ≠ 0`。
+- `smul_prod_sq`：`((g • p).1 * (g • p).2) ^ 2 = (p.1 * p.2) ^ 2`。
+  这是 `ε = ±1` 的直接后果：`Int.isUnit_eq_one_or (g.2.isUnit)` 给出两个分支，代回后 `push_cast; ring`。
+
+要点是**平方抹掉了符号**：乘积本身在 `ε = −1` 下变号，故乘积不是作用不变量；乘积的平方才是。
+
+### 163.2 定义与两端的取值
+
+- `sqInv (p : K × K) : K := if classOf p = 3 then (p.1 * p.2) ^ 2 else 0`；
+- `fullInv (p : K × K) : Fin 4 × K := (classOf p, sqInv p)`；
+- `sqInv_of_double`：`classOf p = 3 → sqInv p = (p.1 * p.2) ^ 2`；
+- `sqInv_of_degenerate`：`classOf p ≠ 3 → sqInv p = 0`。
+
+两条都是 `unfold sqInv` 后 `split_ifs`：命中的分支 `rfl`，另一分支用假设 `absurd` 掉。
+这样写的一个副作用是**顺带证明了 `if` 的条件可判定**（`classOf p = 3` 是 `Decidable`），
+而 `if_pos`／`if_neg` 在本 toolchain 已弃用，会额外记 warning、破坏 0 warning。
+
+### 163.3 不变量性
+
+- ★★★★ `sqInv_smul`：`sqInv (g • p) = sqInv p`。`unfold` 后先 `rw [classOf_smul]`（§160）
+  把 `if` 的条件从 `g • p` 拉回 `p`，再 `split_ifs`：命中分支用 `smul_prod_sq`，另一分支两侧都是 `0`。
+- ★★★★ `sqInv_eq_of_ms`：`(ms K).r p q → sqInv p = sqInv q`。把 `moveK` 拆成具体群元
+  `⟨g, hg⟩`（§139 `moveK_iff_exists_act`），`hg` 经 Prod eta 认成 `g • p = q`，
+  于是 `rw [← h2, sqInv_smul]` 两侧化为同一个式子。
+- ★★★★ `fullInv_smul`：`fullInv (g • p) = fullInv p`，`rw [classOf_smul, sqInv_smul]`，
+  两分量各自不变故序对相等。
+
+### 163.4 纤维 = 轨道（本批核心）
+
+★★★★ `ms_iff_fullInv_eq (p q) : (ms K).r p q ↔ fullInv p = fullInv q`。
+
+正向是 163.3 的直接合成（两个分量分别用 `classOf_eq_of_ms` 与 `sqInv_eq_of_ms`）。
+反向要分两种情形，这正是本批的全部技术含量：
+
+1. **`classOf p = 3`（双非零块）**：从 `fullInv` 相等取两个投影 `hcls : classOf p = classOf q`、
+   `hsq : sqInv p = sqInv q`；由 `hcls` 得 `classOf q = 3`；由 §159 `classOf_eq_three_iff`
+   得两侧乘积非零 `p.1 * p.2 ≠ 0`、`q.1 * q.2 ≠ 0`（`mul_ne_zero` 拆两个因子）；
+   再用 `sqInv_of_double` 把 `hsq` 换成 `(q₁q₂)² = (p₁p₂)²`，最后交给 §130
+   `moveK_iff_sq_of_ne`——**双非零块上同轨 ⟺ 乘积平方相等**。
+2. **`classOf p ≠ 3`**：此时 `fullInv` 的第一分量相等就是 `classOf p = classOf q`，
+   直接交给 §161 `degenerate_class_iff`（它正是「非双非零块上类相等 ⟺ 同轨」）。
+
+于是 `fullInv` 的**纤维恰是一条轨道**：不变量既不过粗（163.4）也不过细（163.3）。
+`fullInv_eq_iff_ms` 给了同一命题的反向陈述（`↔` 的 `symm`），便于下游按需选用。
+
+`fullInv_of_degenerate`：`classOf p ≠ 3 → fullInv p = (classOf p, 0)`——退化部分的完全不变量形如
+`(类标签, 0)`，第二分量恒为零、不区分任何东西，这与 §161「`{0,1,2}` 上 `classOf` 已完全」一致。
+
+### 163.5 下沉到轨道商
+
+- `fullInvQuot (K) [Field K] [Fintype K] [DecidableEq K] : Quotient (ms K) → Fin 4 × K`，
+  由 `Quotient.lift fullInv (fun p q h => (ms_iff_fullInv_eq p q).mp h)` 给出——**well-defined 性
+  就是 163.4 的正向**；
+- `fullInvQuot_mk`：`fullInvQuot K (Quotient.mk (ms K) p) = fullInv p`（`rfl`）；
+- ★★★★ `fullInvQuot_injective`：`Function.Injective (fullInvQuot (K := K))`。
+  两次 `Quotient.inductionOn` 降到代表点，`hab : fullInv p = fullInv q` 经 163.4 反向得 `ms`，
+  再 `Quotient.sound`。
+
+单射的含义是：**轨道空间嵌入 `Fin 4 × K`**。这是「可计数完全不变量」的最强形式——
+`classOf` 给出 `Fin 4` 的标签、`sqInv` 给出 `K` 里的一个坐标，两者合起来不失信息。
+
+### 163.6 判决
+
+`full_invariant_verdict` 把四件事合成一条合取：不变量性（`∀ g p`）、纤维 = 轨道（`∀ p q`）、
+退化形（`∀ p, classOf p ≠ 3 → fullInv p = (classOf p, 0)`）、商上单射。
+
+至此 §160 → §161 → §162 → §163 这条线收束：**「3 + k」不再只是轨道数，而是一个显式映射的像的大小**
+（类数 = 纤维数 = 轨道数，三者由 163.4／163.5 钉在一起）。§162 已给出这个数的闭式，
+本批给出与它对应的**单一映射**。
+
+### 163.7 数值
+
+`s172_num.py` 十五域 105/105 PASS（七项：乘积律、乘积平方不变、`sqInv` 作用不变、
+纤维 = 轨道、类数 = `3 + k`、退化形、双非零块类内点数）。检查 D 的做法不是比对两条关系，
+而是给每个 `fullInv` 类做两件事：**作用闭合**（`orbit ⊆ 类`）与**类内 `moveK` 连通**（`类 ⊆ orbit`），
+两条合起来才是集合相等——单向包含都能被「类被切碎」或「类被合并」单独满足。
+
+| field | q | u | k | #类 | 3+k |
+|---|---|---|---|---|---|
+| GF(2) | 2 | 1 | 1 | 4 | 4 |
+| GF(3) | 3 | 2 | 1 | 4 | 4 |
+| GF(5) | 5 | 4 | 2 | 5 | 5 |
+| GF(7) | 7 | 6 | 3 | 6 | 6 |
+| GF(11) | 11 | 10 | 5 | 8 | 8 |
+| GF(13) | 13 | 12 | 6 | 9 | 9 |
+| GF(17) | 17 | 16 | 8 | 11 | 11 |
+| GF(19) | 19 | 18 | 9 | 12 | 12 |
+| GF(23) | 23 | 22 | 11 | 14 | 14 |
+| GF(4) | 4 | 3 | 3 | 6 | 6 |
+| GF(8) | 8 | 7 | 7 | 10 | 10 |
+| GF(9) | 9 | 8 | 4 | 7 | 7 |
+| GF(16) | 16 | 15 | 15 | 18 | 18 |
+| GF(25) | 25 | 24 | 12 | 15 | 15 |
+| GF(27) | 27 | 26 | 13 | 16 | 16 |
+
+`#类` 列与 §160／§161／§162 的总轨道列逐位一致——三条独立算法（按类计数、按 `ms` 商计数、
+按 `fullInv` 取值计数）数出同一个数。
+
+### 163.8 残余边界与踩坑
+
+边界：
+1. `fullInv` 的**像**没有刻画：`fullInvQuot_injective` 是单射，不是 `Equiv`；
+   要写成 `Quotient (ms K) ≃ {v : Fin 4 × K // ∃ p, fullInv p = v}` 还差一条子类型包装
+   （与 §150／§152 的「`Classical.choice` 非计算」同一类欠账）。
+2. `fullInv` 纤维的**基数**没有单列：`Nat.card {p | fullInv p = v}` = 轨道点数，
+   现只能经 §162 的 `fiber_*_ncard_eq_orbit`（退化三支）间接得到；双非零块仍缺「一条轨道点数」的定理。
+3. `sqInv` 是 `K` 值而非商值：两个不同的 `bc` 可以有相同的平方（这正是 `k = u/2` 的来源），
+   故 `sqInv` 单独不是完全的不变量，必须与 `classOf` 配对——本批的序对形式是**最小**配对。
+4. `[Fintype K]` 在本批是**实质依赖**（`classOf` 的 `Decidable` 与 `Quotient.lift` 的 motive 都要它）。
+
+踩坑（六处）：
+1. `rw [← hg]` 在 `hg : g • (p.1, p.2) = (q.1, q.2)` 上会报
+   `Did not find an occurrence of the pattern (q.1, q.2)`——目标里出现的是原子 `q` 而不是字面序对。
+   须先 `have h2 : g • p = q := hg`（Prod eta 使其定义相等），再 `rw [← h2, sqInv_smul]`。
+2. `((classOf_eq_three_iff p).mp h3).1.mul_ne_zero …` 报 `Invalid field mul_ne_zero`：
+   `p.1 * p.2 ≠ 0` 是 `Ne` 命题，`.1` 取到的是 `p.1 ≠ 0` 这个**证明**，不是可继续点开的合取项；
+   `mul_ne_zero` 是引理不是字段，须写 `mul_ne_zero h₁ h₂`。
+3. `moveK_iff_sq_of_ne hp hq` 的方向是 `(q₁q₂)² = (p₁p₂)²`（`q` 在左），而 `hsq` 是
+   `sqInv p = sqInv q`；`← sqInv_of_double` 两次重写后目标变成 `sqInv q = sqInv p`，须给 `hsq.symm`。
+4. `MUFPF.SingleOrbitClass.degenerate_class_iff h3 |>.mpr hcls` 两个错：`|>` 把 `hcls` 喂给了
+   错误的隐式参数位（报 `expected (ms K) p ?m`）；且 §161 的陈述是 `classOf p = classOf q ↔ (ms K).r p q`，
+   从类相等到同轨走的是 **`.mp`** 而不是 `.mpr`。
+5. `fullInvQuot` 若只带 `[Field K] [DecidableEq K]`，`Quotient.lift` 的 motive 推断会丢掉 `Fintype K`，
+   `classOf` 的 `Decidable` 合成失败并连带出一串 `synthInstanceFailed`；显式补 `[Fintype K]` 即消。
+6. `if_pos`／`if_neg` 已弃用（本 toolchain 记 warning），会破坏「0 warning」；三处 `if` 证明一律改
+   `split_ifs with h` + 两分支 `rfl`／`absurd`。另：PowerShell 双引号字符串里 `h3')` 的单引号会截断命令，
+   补丁改用 Python 脚本（`s172_patch.py`）做定点替换。
