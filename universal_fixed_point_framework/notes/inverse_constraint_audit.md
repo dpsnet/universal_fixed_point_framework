@@ -14458,3 +14458,74 @@ Set.range (fullInv (K := K)) =
    目标是 `-z = z`）。须 `rw [← neg_one_mul, h, one_mul]`——先把 `-z` 写成 `(-1)*z`。
 4. **`neg_one_eq_one_iff_two_eq_zero` 在 `MUFPF.CharTwoCollapse`**，而 `open` **不传递**：
    本模块只 `open MUFPF.UnitRootCount` 时它不在作用域，须再 `open MUFPF.CharTwoCollapse`。
+
+## §175 计数刻画存在性 + `[CharP K 2]` 类型级桥 + `c = 0` 特例（第 226 批）
+
+### §175.1 三个口子
+
+1. §174 给出「势 ∈ {0,2}（奇）／≤ 1（特征 2）」，但**「0 还是 2」与「有没有根」是否同一件事**
+   没有机检（§174 只证了两支的充分方向）；
+2. `c = 0` 的势 = 1 只有 `≤ 2` 覆盖（§174.6-2）；
+3. §173／§174 的特征 2 结论全部挂在假设式 `h : (-1:K) = 1` 上，**没有落到类型级 `[CharP K 2]`**
+   ——这是「类型级收束」这条主线上唯一还停在命题级的接口。
+
+### §175.2 三件怎么做
+
+1. **类型级桥**：`[CharP K 2] → (2:K) = 0` 一步（`CharP.cast_eq_zero_iff K 2 2` + `dvd_refl 2`），
+   再 `neg_one_eq_one_iff_two_eq_zero.mpr` 得 `(-1:K) = 1`。桥一通，§173／§174 的全部结论按实例重述；
+2. **计数 ⇔ 存在**：`势 = 0 ⟺ ¬∃ z`（`Set.ncard_ne_zero_of_mem` 与 `not_nonempty_iff_eq_empty` 两支），
+   再与 §174 的 `eq_two_of_root` / `char_two_le_one` 夹出 `势 = 2 ⟺ ∃`（奇）与 `势 = 1 ⟺ ∃`（特征 2）；
+3. **`c = 0`**：`mul_self_eq_zero` 给 `{y ∣ y*y = 0} = {0}`、势 = 1。
+
+### §175.3 接口清单（`MUFPF.SquareRootExistence`，9 定理 / 0 def / 0 sorry）
+
+| 定理 | 陈述 |
+| --- | --- |
+| ★★★★`two_eq_zero_of_charP_two` | `[CharP K 2] → (2:K) = 0` |
+| ★★★★`neg_one_eq_one_of_charP_two` | `[CharP K 2] → (-1:K) = 1` |
+| ★★★★`sq_eq_zero_set_eq_singleton` | `{y ∣ y*y = 0} = {0}` |
+| ★★★★`ncard_sq_roots_zero` | `c = 0` 势 = 1 |
+| ★★★★`ncard_sq_roots_eq_zero_iff` | 势 = 0 ⟺ 无根 |
+| ★★★★`ncard_sq_roots_eq_two_iff_exists` | 奇 + `c ≠ 0`：势 = 2 ⟺ 有根 |
+| ★★★★`ncard_sq_roots_eq_one_iff_exists_char_two` | 特征 2：势 = 1 ⟺ 有根 |
+| ★★★★`square_root_verdict_charP_two` | 四合取（≤ 1 / ⇔ 存在 / `x²=1` 势 1 / `x²=-1` 势 1），**类型级** |
+| ★★★★`square_root_verdict_odd` | 三合取（= 0 ⟺ 无 / = 2 ⟺ 有 / `c = 0` 势 1） |
+
+### §175.4 现在这条线能说的最强结论
+
+**平方根个数不是独立自由度**：
+
+- 奇特征、`c ≠ 0`：`#{x : x² = c} = 2 · [c 是平方]`（0 或 2，且与存在性同真同假）；
+- 特征 2、任意 `c`：`#{x : x² = c} = [c 是平方]`（0 或 1）；
+- `c = 0`：恒为 1。
+
+于是「几个根」被完全归约到「`c` 是否平方」一个布尔量，且两档（2 / 1）只由特征决定。
+这与 §171–§174 拼起来，把 `c = ±1` 两格彻底关闭，把一般 `c` 压到只剩判别。
+
+### §175.5 构建与数值
+
+- 单模块 `b228mod.log`：**3215 jobs / 0 warning / 0 error**（基线 §174 = 3214）；
+- 全库 `b228lib.log`：**4075 jobs / 0 error / 10 warning**，10 条位置与基线逐条相同；
+- 模块体量 **137 行 / 5929 字节 / 4682 字符**，9 定理、0 `sorry`、LF、无 BOM；
+- 数值 `s184_num.py`：15 域 **45 项 = 45/45 PASS**（`X1` 15 势 = 0 ⟺ 无根、`X2` 12 奇特征非零 `c` 势 = 2 ⟺ 有根、
+  `X3` 3 特征 2 势 = 1 ⟺ 有根、`X4` 15 `c = 0` 势 = 1），逐 `c` 穷举；
+- 库根 381 → **382 行**、358 → **359 imports**，末行 `import MUFPFormalization.SquareRootExistence`。
+
+### §175.6 诚实边界
+
+1. **判别侧仍是空白**：「哪些 `c` 是平方」需要二次特征，本批**没有**把 `IsSquare` 当载体使用
+   （避免把外部判别装置当内生生成源）；`±1` 两格已关闭，一般 `c` 未做。
+2. **奇 `p` 一侧未类型级化**：`p ≠ 2 → (-1:K) ≠ 1` 需要对「域的特征是素数」这一事实的机检，
+   本批未做，仍用假设式 `h2 : (-1:K) ≠ 1`（§175 只把特征 2 一侧升到实例）。
+3. **`K` 的 `F₂`-向量空间结构未引入**，§166 残余照旧。
+4. `Fin n` 参数化、`(p, n)` 唯一性、`degenerate_ncard` 一般化，照旧挂账。
+
+### §175.7 踩坑（三条）
+
+1. **`Set.ncard_pos` / `Set.ncard_eq_zero` 带显式 Finiteness 参数**（`hs : s.Finite := by toFinite_tac`），
+   所以 `Set.ncard_pos.mpr` 这种投影式写法报 `Unknown constant Set.ncard_pos.mpr`；
+   要么显式给 `(Set.toFinite _)`，要么改用 `Set.ncard_ne_zero_of_mem hmem (Set.toFinite _)`。
+2. **`Set.eq_empty_iff_forall_not_mem` 在本 toolchain 不存在**（`Set.eq_empty_iff_forall_not_mem.mpr` 报未知常量）；
+   空集走 `Set.not_nonempty_iff_eq_empty`（§174 已用过）或 `Set.ncard_eq_zero`。
+3. **`rw [h] at hmem` 期望 `hmem` 里出现 `ncard`**：`hmem : z ∈ {y ∣ y*y = c}` 与 `h : ncard = 0`
+   没有共同子项，`rw` 直接失败——`ncard` 与「成员」不是同一个命题层，必须换 `ncard_ne_zero_of_mem`。
