@@ -390,3 +390,4 @@ import MUFPFormalization.SignCosetSplit
 import MUFPFormalization.OrbitCountUnique
 import MUFPFormalization.EulerCriterion
 import MUFPFormalization.CriterionParamBridge
+import MUFPFormalization.HalfExpParity

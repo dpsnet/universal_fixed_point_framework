@@ -15531,3 +15531,90 @@ GF(16) 一行即 §184.6-2 的边界实证：`|S| = q − 1 = 15` 而根集只�
 
 1. **`rw` 已闭合目标后 `rfl` 报 `No goals to be solved`**：`orbitCount_eq_three_add_halfExp` 首版写成 `rw [...]` 后跟 `rfl`，但 `halfExp` 是 `abbrev`，`rw` 一步就把右侧展开成同一项，目标当场闭合；删 `rfl` 即过。
 2. **判据域必须与定理前提同域（第二次踩）**：首版 A 判据写成「全部 15 域 `2d + 1 = q`」，特征 2 域 `q` 偶、`d = (q−1)/2` 取整，等式必不成立，误报 11/15；同理 E 判据把 GF(2) 计入，`q = 2` 时 `S = Kˣ = {1}` 与根集重合，没有对照意义，误报 3/4。两处都是**判据错而非定理错**，改法是缩域（A 只跑奇特征、E 只跑 `q > 2`）并把 GF(2) 单列记录。
+
+## §186 `d` 的奇偶与 `4 ∣ p^n − 1`：两条判据在参数上合流（第 237 批）
+
+### §186.0 缺口
+
+§184 给 `(−1) ∈ S ↔ Even (halfExp K)`（指数侧），§171 给 `(−1) ∈ S ↔ 4 ∣ Fintype.card K − 1`（`4` 侧），§170 再给 `4 ∣ q − 1 ⇒ −1 ∈ S` 的充分方向。三条判据同源，却各自停在各自的表达式上：「同源」只是口头对齐，Lean 里没有任何一条定理把 `Even d` 与 `4 ∣ (p^n − 1)` 连起来。这就是 §184.6-3 之外另一条硬账——下游若要按「`q ≡ 1 mod 4`」这一物理侧口径判 `−1` 是否平方，必须自己经 `Fintype.card K` 中转。
+
+### §186.1 方法
+
+不用奇特征假设、不用存在性引理：`2 * d = q − 1`（§184 `two_mul_half_exp`）本身就是等式，取 `hcard : |K| = p^n` 后得 `2d = p^n − 1`，两个方向都只是在这条等式上做算术平移：
+
+- `d = k + k ⇒ p^n − 1 = 2(k + k) = 4k`；
+- `p^n − 1 = 4k ⇒ 2d = 2(2k) ⇒ d = 2k`。
+
+两条都由 `omega` 在 `2d = p^n − 1` 与见证等式上闭合（`p^n` 作原子，截断减法按 `Nat` 处理）。所以本批**不需要** `Odd p`、不需要 `p^n − 1` 偶、不需要 `Nat.Prime p`——凡这类前提其实都由 `hcard` 与域结构隐含。
+
+### §186.2 接口
+
+| 序 | 定理／定义 | 陈述 |
+|---|---|---|
+| 1 | `two_mul_halfExp_pair` | `2 * d = p^n − 1` |
+| 2 | ★★★★★`even_halfExp_iff_four_dvd_pair` | `Even d ↔ 4 ∣ (p^n − 1)` |
+| 3 | ★★★★★`neg_one_mem_iff_four_dvd_pair` | `(−1) ∈ S ↔ 4 ∣ (p^n − 1)` |
+| 4 | ★★★★`four_dvd_card_iff_pair` | `4 ∣ q − 1 ↔ 4 ∣ (p^n − 1)` |
+| 5 | `squareMemDecidable` | `DecidablePred (· ∈ sqImageSet K)`（`h2` 作参数） |
+| 6 | ★★★★★`half_exp_parity_verdict` | 四合取（1–4） |
+
+接口 5 消的是 §184.6-3 的一半账：§184 只给「`squareTest` 是可判定的具体项」，本批给出**判定类** `DecidablePred`，于是 `x ∈ S` 可以直接进 `if`／`decide`／`Finset.filter`，不必再手工传 `squareTest`。依赖 `h2` 使其只能是 `def`（参数化判定类无法进类型类搜索），此为设计选择而非缺口。
+
+### §186.3 Lean 实现
+
+- 文件 `HalfExpParity.lean`：89 行 / 3228 字符 / 5 定理 + 1 def / 0 sorry / 0 admit / 0 warning；
+- `import`：`CriterionParamBridge`（§185）、`NegOneSufficient`（§171）、`Mathlib.Tactic`；
+- `open`：`MUFPF.EulerCriterion`（`halfExp`／`two_mul_half_exp`／`neg_one_mem_sqImageSet_iff`／`mem_sqImageSet_iff_pow_half`）、`MUFPF.CriterionParamBridge`、`MUFPF.SquareImageObject`（`sqImageSet`）；
+- 未 `open MUFPF.NegOneSquare`：`neg_one_mem_sqImageSet_iff` 在 §170／§178／§184 三个命名空间下同名异义，同时打开会遮蔽，本批只用 §184 的那一条。
+
+### §186.4 语义
+
+`−1` 是否平方现在有**四种同值写法**，且全部可机检互推：
+
+```
+(−1) ∈ S  ⟺  Even d  ⟺  4 ∣ (p^n − 1)  ⟺  4 ∣ q − 1
+```
+
+左端是集合成员（§184 的幂等式判定），中左是**指数奇偶**（纯 `Nat` 算术），中右与右端是**同余条件**（`4` 的整除）。§170／§171 的充分必要方向、§178 的 `±` 对截面、§182 的 `|Kˣ/±| = d` 都只是这四种写法各自的投影。这条等式链也是 §185「`d` 是唯一中间量」的另一半：`d` 的**值**由 `(p, n)` 定（§185），`d` 的**奇偶**由 `4 ∣ p^n − 1` 定（本批）。
+
+### §186.5 数值判据（`s214_num.py`，pyenv 3.11.8，15 域）
+
+判据域 = 奇特征域（11 个），特征 2 域单列不计：
+
+- **A** `Even d ⟺ 4 ∣ q − 1`：11/11；
+- **B** `(−1) ∈ S ⟺ 4 ∣ q − 1`：11/11；
+- **C** `4 ∣ q − 1 ⟺ 4 ∣ p^n − 1`：11/11；
+- **D** `2d = q − 1`：11/11；
+- **E** 负对照 `q ≡ 3 (mod 4) ⇒ −1 ∉ S`：11/11；
+- **F** `(−1) ∈ S ⟺ ∃ z, z² = −1`：11/11。
+
+合计 66/66，`VERDICT PASS`。样本：
+
+| 域 | q | d | d 偶 | (q−1) mod 4 | −1 ∈ S |
+|---|---|---|---|---|---|
+| GF(3) | 3 | 1 | False | 2 | False |
+| GF(5) | 5 | 2 | True | 0 | True |
+| GF(13) | 13 | 6 | True | 0 | True |
+| GF(25) | 25 | 12 | True | 0 | True |
+| GF(27) | 27 | 13 | False | 2 | False |
+
+### §186.6 边界
+
+1. 仍要 `h2 : (2:K) ≠ 0`；特征 2 档 `(−1) = 1`（§175 `neg_one_eq_one_of_charP_two`），判据整条无意义；
+2. `(p, n)` 仍是输入（`hcard`），不代取 §169／§170／§183 的见证；
+3. `4 ∣ q − 1 ↔ 4 ∣ p^n − 1` 是 `hcard` 的直接改写，不含算术；
+4. `squareMemDecidable` 是 `def` 不是 `instance`：依赖 `h2`，不进类型类搜索；
+5. 未把 `squareTest` 与 `squareMemDecidable` 的一致性写成等式（`squareTest_eq_true_iff` 已足够；写 `decide` 层等式需 `Decidable` 证明无关性，代价大于收益）；
+6. 未触及 §182 的商群 `Kˣ/H ≅ ℤ/2`——那是独立开口。
+
+### §186.7 构建
+
+- 单文件 `lake env lean`：0 error / 0 warning；
+- 单模块 `lake build MUFPFormalization.HalfExpParity`：**3226 jobs / 0 / 0**（`b239mod.log`）；
+- 全库 `lake build MUFPFormalization`：**4086 jobs / 0 error / 10 warning**（`b239lib.log`，位置同基线）；
+- 库根 `src/MUFPFormalization.lean` = 393 行 / 370 imports，末行 `import MUFPFormalization.HalfExpParity`。
+
+### §186.8 踩坑
+
+1. **类值 `def` 触发 `warn.classDefReducibility`**：`def squareMemDecidable … : DecidablePred P` 是「类类型的定义」，默认 semireducible 会报警。正解是 `@[instance_reducible]`（本批采用），而不是 `set_option warn.classDefReducibility false` 掩盖；后者会连带放过真问题。
+2. **判据里的 Python 链式比较静默写错（第三次踩判据域类错误）**：首版写成 `(d % 2 == 0) == (q - 1) % 4 == 0`，Python 把它解析成 `((d%2==0) == ((q-1)%4)) and (((q-1)%4) == 0)`，于是 A、C 两组误报 `0/11`，而 B、D、E、F 全过——不同组同时报 0 与满分，是**判据表达式错**的典型指纹（定理侧无一处改动）。改法是给每个比较加括号并把两种情况先算成布尔量（`d_even`／`four_q`／`four_pn`）再比较。
