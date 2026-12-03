@@ -395,3 +395,4 @@ import MUFPFormalization.SqQuotientGroup
 import MUFPFormalization.SqQuotientZMod
 import MUFPFormalization.CriterionCharacterBridge
 import MUFPFormalization.DiscriminatorScope
+import MUFPFormalization.MulEquivUniqueness

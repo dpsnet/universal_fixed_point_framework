@@ -16052,3 +16052,77 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
 2. **`by_contra` 之后不能再 `rintro ⟨e⟩`**：目标已是 `False`，`rintro` 报 `introN failed: There are no additional binders`。须 `obtain ⟨e⟩ := h`（`h : Nonempty …`）。
 3. **`sqSubgroup` 的命名空间是 `MUFPF.SquareImageCount`**（§167），不是 `SquareImageObject`。只开后者会报 `unknown identifier 'sqSubgroup'`；且 `sqSubgroup_eq_top_of_char_two` 在 `MUFPF.SquareImageShape`，两处都要开。
 4. **`decide` 的实例要显式传**：`@decide p inst` 配 `@decide_eq_true_iff p inst`，才能把 §186 的 `squareMemDecidable h2 x` 精确对上；写 `decide (x ∈ S)` 会让 elaborator 走类型类搜索，撞不到那个局部实例。
+
+
+## §191 同构唯一性与计数（第 242 批）
+
+### §191.0 缺口
+
+§190 只把 §188 的 `Kˣ/H ≃* Multiplicative (ZMod 2)` 证到**存在**（`Nonempty`），并把「同构唯一未机检」写进 §190.5-2。库里因此有两条并列未接的东西：
+
+1. `sqQuotientMulEquivZMod2` 只是众多候选中的一个，没有一条定理说「别的同构不存在」；
+2. 同构的**个数**没有算过，`Nat.card (sqQuotient K ≃* Multiplicative (ZMod 2))` 从未出现。
+
+### §191.1 做法（唯一性其实不需要 `h2`）
+
+两个乘法等价 `e₁ e₂` 逐点相等即得相等（`MulEquiv.ext`）。取 `x : Kˣ/H`：
+
+- `x = 1`：两边都给 `1`（`map_one`）；
+- `x ≠ 1`：先证 `e x ≠ 1`——若 `e x = 1 = e 1`，等价单射给 `x = 1`，矛盾；目标群只有两个元素（§188 的 `mult_zmod_two_eq_one_or`），故两边都只能是 `ofAdd 1`。
+
+第二支**没有用到 `h2`**：它只依赖「目标群两点」+「等价单射」。于是 `Subsingleton` 无条件成立；特征 2 档一个同构都没有（`Nonempty` 假），`Subsingleton` 空真成立，两者在类型上不冲突。计数据此分档：奇特征 1 个、特征 2 档 0 个。
+
+### §191.2 接口（`MulEquivUniqueness.lean`，138 行 / 4730 字符 / 6 定理 + 1 instance + 1 def（共 8 条声明）/ 0 sorry / 0 warning）
+
+| 级别 | 名称 | 陈述 |
+|---|---|---|
+| ★★★★★ | `iso_ext` | `∀ e₁ e₂ : sqQuotient K ≃* Multiplicative (ZMod 2), e₁ = e₂`（**无 `h2`**） |
+| ★★★★ | `subsingletonMulEquivZMod2` | `Subsingleton (sqQuotient K ≃* Multiplicative (ZMod 2))`（instance，无条件） |
+| ★★★★ | `isoUnique` | `h2 → Unique (…)`（`@[instance_reducible]`，`noncomputable`） |
+| ★★★★★ | `isoCardOdd` | `h2 → Nat.card (…) = 1` |
+| ★★★★ | `isoCardCharTwo` | `(2:K) = 0 → Nat.card (…) = 0` |
+| ★★★★★ | `isoCardOneIff` | `Nat.card (…) = 1 ↔ (2:K) ≠ 0` |
+| ★★★★ | `isoEqCanonical` | `h2 → e = sqQuotientMulEquivZMod2 h2`（唯一的那一个就是二次特征） |
+| ★★★★★ | `mul_equiv_uniqueness_verdict` | 五合取判决 |
+
+命名空间 `MUFPF.MulEquivUniqueness`；只 `import MUFPFormalization.DiscriminatorScope`（§190 已带入 §188／§187／§169 的全部前置）。
+
+### §191.3 数值核对（`s219_num.py`，15 域四判据）
+
+目标群用 `{0,1}` 加性表示（**不能用域元素 `q−1` 冒充 `−1`**：扩域中该整数编码未必是负一，首版即因此把 GF(9)/GF(25)/GF(27) 判错）。
+
+| 判据 | 内容 | 结果 |
+|---|---|---|
+| A | 奇特征（11 域）：保单位、保乘法的**双射**数 = 1 | 11/11 PASS |
+| B | 特征 2（4 域）：同口径双射数 = 0 | 4/4 PASS |
+| C | 奇特征（11 域）：唯一双射就是平方特征（`φ(i) = 0 ⟺ 陪集代表 ∈ S`） | 11/11 PASS |
+| D | 奇特征（11 域）：不要求双射时同态数 = 2（平凡 + 平方特征） | 11/11 PASS |
+
+**合计 37/37 PASS**（`s219_num_out.txt`）。**副产物**：GF(9)、GF(25)、GF(27) 三个非素数阶奇特征域与素域同表——`|Q| = 2`、双射 1、同态 2，说明判据只认**特征**不认 `q` 是否素数；同态数 2 与双射数 1 的差额（平凡同态）正是「唯一性靠双射性，不是同态少」的数值证据。
+
+### §191.4 语义
+
+- 至此 §188 的同构三条性质齐了：**存在**（§190 双向判据）、**唯一**（§191 `iso_ext`）、**规范**（`isoEqCanonical` 指向 §188 的具体构造）。判别链的不变量因此从「存在某个二次特征」收紧为「二次特征就是那一个」。
+- `isoCardCharTwo` 把 §190 的真否定升级为计数 0，`isoCardOneIff` 再把两档合成一条充要：**同构数 = 1 ⟺ 特征为奇**。这是 §181／§183 的 `orbitCount` 分档在群论侧最干净的对应物（虽然 `orbitCount` 本身仍未统一成单式）。
+
+### §191.5 诚实边界（四条）
+
+1. **目标群固定**：唯一性只对 `Multiplicative (ZMod 2)` 成立；「与任何二阶群同构唯一」需目标群的同构分类，未机检。
+2. **计数 0 的走法**：`isoCardCharTwo` 用 `Nat.card_eq_zero` 的 `IsEmpty` 一支，**没有**排除 `Infinite` 那一支（本类型有限，但有限性未在该条里显式给出）。
+3. **`isoUnique` 非可计算**：依赖 §188 的 `noncomputable def`，不能 `#eval`。
+4. **单一 `dite` 式未给**：没有把同构数写成 `if (2:K) = 0 then 0 else 1`；`Nat.card` 与 `Fintype.card` 换算照旧挂账（§166 的 `dite` 残余未动）。
+
+### §191.6 构建
+
+- 单文件 `lake env lean`：0 error / 0 warning；
+- 单模块 `lake build MUFPFormalization.MulEquivUniqueness`：**3233 jobs / 0 / 0**（`b244mod.log`）；
+- 全库 `lake build MUFPFormalization`：**4093 jobs / 0 error / 10 warning**（`b244lib.log`，位置同基线）；
+- 库根 `src/MUFPFormalization.lean` = **398 行 / 375 imports**，末行 `import MUFPFormalization.MulEquivUniqueness`；
+- `src` 下 `.lean`：**577 模块 + 1 库根 = 578**；§191 探针 `Scratch191.lean` 已删。
+
+### §191.7 踩坑
+
+1. **`Unique` 的构造器收 `Inhabited` 而非元素**：`⟨⟨e⟩, uniq⟩` 能过 elaborator，但 `uniq : ∀ a, a = default` 里的 `default` 不化成 `e`，`rw` 找不到 `e x` 的模式（报 `Did not find an occurrence of the pattern`）。改走 `uniqueOfSubsingleton e`（配 `Subsingleton` 实例）最省。
+2. **`Nat.card_eq_zero` 是析取**：`Nat.card α = 0 ↔ IsEmpty α ∨ Infinite α`，必须 `Or.inl`；直接喂 `IsEmpty` 报 `expected IsEmpty α ∨ Infinite α`。
+3. **类类型 `def` 触发 `classDefReducibility` 警告**：`isoUnique : Unique …` 须加 `@[instance_reducible]`，否则 warning（非 error）。
+4. **数值侧：`q − 1` 不能当 `−1`**：扩域 `GF(9)`（模 `x²+1`）中整数编码 `8` 与 `K.neg(1)` 未必一致，首版把目标群写成 `[1, q−1]`，导致 `hom` 只数到 1、双射数 0，A/C/D 三个判据在非素数阶域上假失败；改用 `{0,1}` 加性表示后一次通过。同处另一个坑：`len(set(f)) == ncos` 只是单射，`|Q| = 1` 时会把「单点映射」误判为双射，B 判据 0/4 FAIL；须写 `ncos == 2 and set(f) == {0,1}`。
