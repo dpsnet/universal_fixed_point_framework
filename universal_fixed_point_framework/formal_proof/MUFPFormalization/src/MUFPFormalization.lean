@@ -385,3 +385,4 @@ import MUFPFormalization.SquareImageHalf
 import MUFPFormalization.SquarePairDichotomy
 import MUFPFormalization.CardPowerUniqueness
 import MUFPFormalization.SquareSectionEquiv
+import MUFPFormalization.OrbitCountParam

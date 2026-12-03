@@ -14918,8 +14918,10 @@ isSquareOf : K \ {0} → Prop        -- 或二次特征 K* → {±1}
 
 1. **等价非可计算**：`Equiv.ofBijective` 造出的 `invFun` 没有显式公式——「挑哪个代表」仍要靠判定 `4 ∣ q−1`
    再选 `z` 或 `−z`，本批只保证「存在且唯一」，不给可执行的反函数（同 §178.6-2 的挂账）。
-2. **反向非截面未写**：只证了 `−1 ∈ S ⟹ (x ∈ S ⟹ −x ∈ S)`；「`x ∉ S ⟹ −x ∉ S`」需再用 `H.index = 2`
-   的互补性一步，本批未做。
+2. ~~**反向非截面未写**~~ **〔§181 订正：此条失实〕** 本批原文写「只证了 `−1 ∈ S ⟹ (x ∈ S ⟹ −x ∈ S)`」，
+   但 §178 L127 `neg_mem_sqImageSet_iff_of_neg_one_mem (h : (-1:K) ∈ S) (x : K) : (-x) ∈ S ↔ x ∈ S`
+   **本就是双向 `iff`**（正向 `(-1)*(-x)`、反向 `(-1)*x` 各走一次 `mul_mem_sqImageSet` 再 `simpa`）。
+   故「`x ∉ S ⟹ −x ∉ S`」不是未做，而是**已在 §178 内机检**；本批该行记账错误，据实撤销。
 3. **第三行的 `|Kˣ/±| = (q−1)/2` 只在数值层读**：Lean 侧该档只有「非截面」命题，没有它的商基数定理
    （因为不走等价通道）。
 4. 特征 2 只给「关系退化为相等」，**没有**给 `Kˣ ≃ Quotient (unitSqSetoid K)` 的显式等价。
@@ -14945,3 +14947,166 @@ isSquareOf : K \ {0} → Prop        -- 或二次特征 K* → {±1}
    同一版还把档数写死（`B`/`11`、`C`/`4`、特征 2 记 2 个），实际特征 2 有 4 个域（GF(2)/GF(4)/GF(8)/GF(16)）。
    改正后 15/15 PASS。**这是对 §178 语义的读偏，不是 Lean 的错**——「整对同侧」= 同进或同出，不是「全进」。
 
+## §181 轨道计数参数化：两档统一到一个计数函数（第 232 批）
+
+### §181.1 缺口定位（三处尾巴 + 一条订正）
+
+§177 收口时 `3 + k` 的两项都有对象、都有基数，但结算方式留下三个尾巴：
+
+1. **没有统一计数函数**：特征 2 档在 §162 `orbit_space_ncard_char_two`（`3 + (|K|−1)`），奇特征档在
+   §162 `orbit_space_ncard_odd`（`3 + (|K|−1)/2`）与 §169 `orbit_space_ncard_of_charP_odd`
+   （`3 + (p^n − 1)/2`），§180 `signQuotient_ncard_eq_half` 又给一条**商侧**基数——五条定理、五个右端，
+   没有「同一个函数在两档求值」的形态。任何下游（层级标号、谱熵权重）都得先按档分支再选定理。
+2. **奇特征档 `n` 的唯一性未单独写**（§179.6-3）：§179 `existsUnique_exponent` 给的是「`|K| = p^n` 中 `n` 唯一」，
+   而**轨道计数式 `3 + (p^n−1)/2` 里的 `n` 是否唯一**没有单独定理。若 `(p^m−1)/2 = (p^n−1)/2` 而 `m ≠ n`，
+   两条闭式就只是「某个 `n` 之下的读数」，计数函数的良定性不成立。
+3. **特征 2 档缺 `Kˣ ≃ Quotient (unitSqSetoid K)`**（§180.6-4）：§180 只给「关系退化为相等」
+   （`unitSqSetoid_r_iff_eq_of_char_two`），未把退化升成等价，该档商基数也就没有独立来源。
+4. **订正 §180.6-2**：原文写「反向非截面未写」，但 §178 L127 已是双向 `iff`，该边界陈述不成立
+   （已在 §180.6-2 就地撤销）。
+
+### §181.2 方法：把「两档闭式」降成「一个 def 的两次求值」
+
+**第一步（统一函数）** `orbitCount (K) : ℕ := 3 + Nat.card (Quotient (unitSqSetoid K))`
+—— 直接取 §180 的 `±` 商作 `k` 的载体，`3` 显式留在外面。此后档差不再是「选哪条定理」，而是「这个
+`Nat.card` 求值得多少」。
+
+**第二步（特征 2 档的等价）** `Quotient.mk _` 是双射：单射靠 §180 `unitSqSetoid_r_iff_eq_of_char_two`
+（`(2:K) = 0 ⟹ z ~ w ⟺ z = w`，经 `Quotient.exact`），满射是 `Quotient.inductionOn` 取代表；
+`Equiv.ofBijective` 给出 `charTwoQuotientEquiv (h2 : (2:K) = 0) : Kˣ ≃ Quotient (unitSqSetoid K)`。
+
+**第三步（特征 2 档的商基数）** 沿 `Nat.card_congr` 把 §165 `card_units_nat_eq`（`Nat.card Kˣ = |K| − 1`）
+搬到商侧，得 `signQuotient_ncard_char_two : Nat.card (Quotient …) = |K| − 1`。
+**这是 §180.6-4 缺失的商基数，且来源是「商 ≃ 单位群」而非直接枚举。**
+
+**第四步（特征 2 档的 `2^n + 2`）** §169 `card_eq_two_pow_of_charP_two` 给 `|K| = 2^n`；代入第三步得
+`orbitCount K = 3 + (2^n − 1)`，`omega` 借 `0 < 2^n` 收成 `2^n + 2`。右端与
+§169 `orbit_space_ncard_of_charP_two_pow` 逐字一致，但左侧现在是**同一个 `def`**。
+
+**第五步（`/2` 可逆）** 两条纯算术引理垫底：`odd_pow_sub_one_even {p} (hp) (h2 : p ≠ 2) (m) : Even (p^m − 1)`
+（`hp.odd_of_ne_two h2` 给 `Odd p`，`Odd.pow` 给 `Odd (p^m)`，`omega` 收）与
+`pow_eq_of_div_two_eq (hp) (h2) {m n} : (p^m−1)/2 = (p^n−1)/2 → p^m = p^n`
+（`Nat.div_mul_cancel` 把 `/2` 反向乘回，`rw [← hm, ← hn] at hcast` 对齐两式，`omega` 借
+`0 < p^m`、`0 < p^n` 消 `−1`）。**后者的内容与域结构无关，纯 `ℕ` 算术。**
+
+**第六步（奇档 `n` 唯一）** `orbit_count_odd_unique (p) (hc : CharP K p) (hp2 : p ≠ 2) :
+∃! n : ℕ+, Nat.card (Quotient (ms K)) = 3 + (p^n − 1)/2`
+—— 存在性取 §169 `orbit_space_ncard_of_charP_odd` 作见证（**注意：这里的载体是 `ms` 轨道空间的
+`Quotient`，即 §168 的枚举侧，不是 `unitSqSetoid` 商侧**）；唯一性用 `Nat.add_left_cancel` 消 `3`、
+`pow_eq_of_div_two_eq` 消 `/2`、`Nat.pow_right_injective hp.two_le` 消指数、`Subtype.ext` 落回 `ℕ`。
+`Nat.Prime` 与 `p` 的底数关系取自 §170 `card_eq_pow_prime_of_charP` 的第二分量。
+
+**第七步（奇档接入 `orbitCount`）** `orbitCount_odd_of_section (p) (hc) (hp2) (hneg : −1 ∉ S) :
+∃ n : ℕ+, orbitCount K = 3 + (p^n − 1)/2`——`two_ne_zero_of_charP_ne_two`（§176）供前提，
+§180 `signQuotient_ncard_eq_half` 供商基数，`rw [orbitCount, hq, hn.2]` 后目标即 `rfl`。
+
+**第八步（两条通道同值）** 前一步在**商侧**（`unitSqSetoid`），第六步在**轨道枚举侧**（`ms`）；
+两者载体不同、证明路线不同，此前只有「数值上一致」。本批补上
+`orbitCount_eq_orbit_space_ncard (p) (hc) (hp2) (hneg) : orbitCount K = Nat.card (Quotient (ms K))`
+—— 把 §180 商基数、§177 `sqImageSet_ncard_eq_half` 与 §168
+`orbit_space_ncard_eq_three_add_sqImageSet`（`|轨道空间| = 3 + |S|`）串起来，`Nat.card_coe_set_eq`
+做 `Nat.card ↥S → S.ncard` 的换轨，一次 `rw` 收口。**这是两条独立通道在类型层的第一次打等号，
+但只在值层（`ℕ` 相等），不是等价（见 §181.6-4）。**
+
+**第九步（`−1 ∈ S` 时商无判别力）** `r_imp_mem_iff (h : −1 ∈ S) {z w : Kˣ}
+(hr : (unitSqSetoid K).r z w) : (z ∈ sqSubgroup K ↔ w ∈ sqSubgroup K)`
+—— 把 §178 L127 的 `(−x) ∈ S ↔ x ∈ S` 从「元素对」升到「类内任意两元」：`rfl` 支 `Iff.rfl`；
+`↑z = −↑w` 支经 `mem_sqImageSet_iff_mem_sqSubgroup` 双向换轨后直接用 L127。
+**语义：`−1 ∈ S` 时 `±` 商对「谁在 `S` 里」零判别力**——正是 §180 三档里第三档「等势 ≠ 等价」的成员面。
+
+### §181.3 接口（175 行 / 6912 字符 / 9 定理 + 2 def / 0 sorry / 0 warn）
+
+| 行 | 声明 | 强度 |
+|---|---|---|
+| L53 | `orbitCount (K) : ℕ := 3 + Nat.card (Quotient (unitSqSetoid K))` | ★★★★★ 统一计数函数 |
+| L59 | `charTwoQuotientEquiv (h2 : (2:K) = 0) : Kˣ ≃ Quotient (unitSqSetoid K)` | ★★★★★ |
+| L66 | `signQuotient_ncard_char_two (h2) : Nat.card (Quotient …) = Fintype.card K − 1` | ★★★★ |
+| L72 | `orbitCount_char_two (hc : CharP K 2) : ∃ n : ℕ+, orbitCount K = 2^n + 2` | ★★★★★ |
+| L86 | `odd_pow_sub_one_even {p} (hp) (h2) (m) : Even (p^m − 1)` | ★★★ |
+| L93 | `pow_eq_of_div_two_eq {p} (hp) (h2) {m n} : (p^m−1)/2 = (p^n−1)/2 → p^m = p^n` | ★★★★ |
+| L106 | `orbit_count_odd_unique (p) (hc) (hp2) : ∃! n : ℕ+, Nat.card (Quotient (ms K)) = 3 + (p^n−1)/2` | ★★★★★ |
+| L120 | `orbitCount_odd_of_section (p) (hc) (hp2) (hneg) : ∃ n : ℕ+, orbitCount K = 3 + (p^n−1)/2` | ★★★★ |
+| L133 | `r_imp_mem_iff (h : −1 ∈ S) {z w} (hr) : (z ∈ sqSubgroup K ↔ w ∈ sqSubgroup K)` | ★★★★ |
+| L144 | `orbitCount_eq_orbit_space_ncard (p) (hc) (hp2) (hneg) : orbitCount K = Nat.card (Quotient (ms K))` | ★★★★★ |
+| L157 | `orbit_count_param_verdict`（六合取） | ★★★★★ |
+
+`import CardPowerUniqueness` + `import SquareSectionEquiv`；`open` 十一处：
+`SquareImageCount / SquareImageObject / SquareImageShape / SquarePairDichotomy / SquareImageHalf /
+SquareSectionEquiv / FullInvariantImage / SquareRootExistence / NegOneSquare / CharPBridge /
+FieldOrbitComplete`。
+
+### §181.4 语义：从「两条定理」到「一个函数的两档」
+
+- **档差下沉**：`orbitCount K = 3 + |Kˣ/±|` 对**所有**有限域成立（`rfl`），两档差别只剩 `(2:K)` 是否为 `0`
+  ——`2^n + 2`（特征 2）与 `3 + (p^n−1)/2`（奇特征，截面情形）。§162／§167／§169／§180 的五条右端
+  不再是并列结论，而是同一函数的求值结果。
+- **`n` 的良定性**：`orbit_count_odd_unique` 让「`n` 是读数」不再是循环——计数式唯一确定指数，
+  §169 的闭式因此可作为**定义**而非「某个 `n` 下的观测」使用。
+- **两条通道被打等号（值层）**：商侧（§177/§180 的 `ker/range` 与 `±` 商）与枚举侧（§168 的 `ms` 轨道空间）
+  在 `−1 ∉ S` 档给出同一 `ℕ`。此前只有数值一致，现在有机检等式。
+- **判别信息量的定量化**：`r_imp_mem_iff` 说明 `−1 ∈ S` 档下 `±` 商对成员判定零信息，
+  故「用代表元代替等价类」在该档判别上完全失效，而不只是 §180 的「非单射」。
+  **这是 `S ≃ Kˣ/±` 的适用边界：等价仍成立（§180），但等价不再传递判别。**
+
+### §181.5 构建与数值
+
+- 单文件 `lake env lean`：0 error / 0 warn。
+- 单模块 `lake build MUFPFormalization.OrbitCountParam`：**3221 jobs / 0 error / 0 warning**（`b234mod.log`）。
+- 全库 `lake build MUFPFormalization`：**4081 jobs / 0 error / 10 warning**（`b234lib.log`；基线 4080 → +1 job，
+  10 条警告位置逐条与 §180 相同：`ICVerification` 82:8/86:10、`SignatureFiber` 342:48、
+  `RAP4` 123:2/124:2、`RAP5a` 413:2、`SpectralBundle/Core` 69:2、`PinchTopology` 389:4/492:2、
+  `HallEmergence` 1170:2；新模块零警告）。
+- 数值镜像 `s195_num.py`（15 域，pyenv 3.11.8）：六条判据全过——A 商基数闭式 15/15、
+  B 特征 2 档 `orbit = 2^n + 2` 4/4、C 奇特征档 `orbit = 3 + (p^n−1)/2` 11/11、
+  D `−1 ∈ S ⟹ 无拆对且至少一对全在` 9/9、E `−1 ∉ S ⟹ 每对恰一元` 6/6、
+  F 同 `p` 下 `n ↦ (p^n−1)/2` 单射 8/8，`VERDICT PASS`（另有 `s174_num` 基底 75/75）。
+  数据：GF(2) 4 = 2+2、GF(4) 6 = 4+2、GF(8) 10 = 8+2、GF(16) 18 = 16+2；
+  GF(3) 4 = 3+1、GF(9) 7 = 3+4、GF(27) 16 = 3+13；GF(5) 5、GF(25) 15；GF(7) 6、GF(11) 8、
+  GF(13) 9、GF(17) 11、GF(19) 12、GF(23) 14。
+
+### §181.6 诚实边界
+
+1. **`orbitCount` 不可计算**：`Nat.card` 走 `Fintype` 实例，`noncomputable`，不能 `#eval`；
+   可执行版本必须回到 §167 的 `ker/range` 计数（`sqSubgroup` 侧）才可算——本批只做值对齐。
+2. **`∃!` 只在给定 `p` 上**：`orbit_count_odd_unique` 前件是 `CharP K p`，即「已知底数求指数唯一」；
+   「`(p, n)` 联合唯一」需把 §179 `base_eq_charP` 与本条合成，本批未写。
+3. **奇档仍限 `−1 ∉ S`**：`orbitCount_odd_of_section` 与 `orbitCount_eq_orbit_space_ncard` 都带 `hneg`；
+   `−1 ∈ S` 档目前只有 §162 `orbit_space_ncard_odd`（枚举路），**没有**用 `orbitCount` 重述的定理
+   （该档商基数 `(q−1)/2` 与 `|S|` 相等但 `S` 不是截面，等式来源不同，见 §181.6-4）。
+4. **两条通道的等号只在值层**：`orbitCount_eq_orbit_space_ncard` 是 `ℕ` 相等，
+   **不是** `Quotient (unitSqSetoid K) ≃ Quotient (ms K)`（载体一个是 `Kˣ`、一个是 `K × K`，不存在自然双射）；
+   且 `orbit_count_odd_unique` 与 `orbitCount` **分居两侧**（前者 `ms` 侧，后者 `unitSqSetoid` 侧），
+   二者的 `n` 一致性靠 §181.5 的数值镜像提示，Lean 里只有值等式未合成单条定理。
+5. **一般 `(2:K) ≠ 0` 下 `|Kˣ/±| = (q−1)/2` 未独立证**：仍依赖 §180 的 `−1 ∉ S`；
+   「`±` 作用自由 ⇒ 每类恰两点」需在 Lean 里构造 `ℤ/2` 作用与自由性，本批未动（§180.6-3 原样挂账）。
+6. **商群结构空白**：`charTwoQuotientEquiv` 是 `Quotient`（Setoid 商）侧等价，**不是**群同构；
+   `Kˣ/S ≅ ℤ/2`、`H.index = 2` 的群层结构仍未做（§180.6-5 同一条）。
+7. **前提口径混用**：特征 2 档用 `CharP K 2` 类型类，奇档用 `CharP K p` + `two_ne_zero_of_charP_ne_two`
+   转 `(2:K) ≠ 0`，`−1 ∈/∉ S` 仍是显式假设而非类型类。
+8. **`orbitCount` 里的 `3` 仍是裸常数**：本批只保证两档展开一致，`3` 的来由（零类三型，§91）
+   未在本函数层重新论证——`3` 在此是引用而非重导。
+
+### §181.7 踩坑（七条）
+
+1. **`CharP.charP_iff_ringChar_dvd` 不存在**：初稿用 `rw [← CharP.charP_iff_ringChar_dvd.mp hc] at *`
+   想把 `CharP K 2` 转成 `(2:K) = 0`，报 `unknownIdentifier`。正解是 §175
+   `two_eq_zero_of_charP_two [CharP K 2] : (2:K) = 0`——但它的前提是**实例**，显式假设
+   `hc : CharP K 2` 须先 `haveI : CharP K 2 := hc` 才被实例搜索看见；而 `haveI`／`letI` 在命题目标上
+   触发 `linter.style.haveILetI`，须在本文件置 `set_option linter.style.haveILetI false`。
+2. **`open` 不传递（两次踩）**：`card_units_nat_eq`（§165 `FullInvariantImage`）、
+   `two_eq_zero_of_charP_two`（§175 `SquareRootExistence`）、`sqImageSet_ncard_eq_half`
+   （§177 `SquareImageHalf`）都报 `Unknown identifier`——被 import 模块内部的 `open` 不外溢，
+   须在本文件逐个 `open` 对应命名空间。
+3. **`rw` 已闭合目标后再 `omega` 报 "No goals to be solved"**：奇档 `rw [orbitCount, hq, hn.2]` 后
+   目标已成 `3 + (p^n−1)/2 = 3 + (p^n−1)/2`（`rfl`），多写 `omega` 反而报错；特征 2 档因为要
+   `3 + (2^n−1) = 2^n + 2` 才需要 `omega`（并须补 `0 < 2^n`）。
+4. **`Odd.pow` 的指数不是命名参数**：`hodd.pow (n := m)` 不可靠，改
+   `obtain ⟨k, hk⟩ : Odd (p ^ m) := hodd.pow`，让期望类型定指数。
+5. **`Nat.one_le_pow` 参数顺序不可依赖**：初稿 `Nat.one_le_pow _ _ (by norm_num)` 失败；
+   正解 `pow_pos (Nat.Prime.pos hp) m` 得 `0 < p^m` 再交 `omega`。
+6. **跨载体换轨要显式 `Nat.card_coe_set_eq`**：`orbit_space_ncard_eq_three_add_sqImageSet` 的右端是
+   `Nat.card ↥(sqImageSet K)`，而 `sqImageSet_ncard_eq_half` 讲的是 `(sqImageSet K).ncard`；
+   直接 `rw` 匹配不上，须插一步 `Nat.card_coe_set_eq`。
+7. **载体混淆是真实风险（本条为自查所得）**：`orbit_count_odd_unique` 的陈述用的是 `Quotient (ms K)`
+   而 `orbitCount` 用的是 `Quotient (unitSqSetoid K)`；写作时极易把两者当成同一个商而把定理写错类型
+   （初版本节草稿即误写成 `unitSqSetoid` 侧）。这也是 §181.6-4 那条边界的来源。
