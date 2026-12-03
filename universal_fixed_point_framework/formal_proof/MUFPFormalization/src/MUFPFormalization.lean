@@ -386,3 +386,4 @@ import MUFPFormalization.SquarePairDichotomy
 import MUFPFormalization.CardPowerUniqueness
 import MUFPFormalization.SquareSectionEquiv
 import MUFPFormalization.OrbitCountParam
+import MUFPFormalization.SignCosetSplit

@@ -15110,3 +15110,127 @@ FieldOrbitComplete`。
 7. **载体混淆是真实风险（本条为自查所得）**：`orbit_count_odd_unique` 的陈述用的是 `Quotient (ms K)`
    而 `orbitCount` 用的是 `Quotient (unitSqSetoid K)`；写作时极易把两者当成同一个商而把定理写错类型
    （初版本节草稿即误写成 `unitSqSetoid` 侧）。这也是 §181.6-4 那条边界的来源。
+
+## §182 陪集分解 `Kˣ = H ⊔ (−1)H`：`±` 商基数不再依赖 `−1 ∉ S`（第 233 批）
+
+### §182.0 缺口与结论
+
+§180 把「平方集 ≃ `±` 商」做成等价，但前提是 `−1 ∉ S`；§181 的统一计数函数因此对奇特征档仍挂着
+`hneg`，`|Kˣ/±| = (q−1)/2` 只有在截面情形才有机检来源（§181.6-4）。本批把这条前提**去掉**。
+
+关键观察：`|Kˣ/±| = (q−1)/2` 与 `S` **无关**，它是「`±` 作用无不动点」的纯群论后果。`−1 ≠ 1` 时
+对合 `z ↦ −z` 没有不动点，故每个 `±` 类恰两点，于是 `Kˣ ≃ Kˣ/± × Bool`、`|Kˣ/±|·2 = q−1`。
+这与 §180 的「`S` 是商的一组代表」（只在 `−1 ∉ S` 成立）是**两条独立事实**：前者任何奇特征域都对，
+后者只在 `±` 对恰有一元是平方时成立。
+
+闭合清单：**§181.6-4 已闭**（一般 `(2:K) ≠ 0` 下商基数有独立证明）；§180.6-3 的残余「商侧无一般
+基数」同批闭；§178 的指数 2 与本批的陪集互补互证（同一结论两条路）。
+
+### §182.1 群层分解：`z ∈ H` 与 `−z ∈ H` 恰好一支
+
+`H := sqSubgroup K`（§167）。由 §178 的 `H.index = 2` 与 `Subgroup.mul_mem_iff_of_index_two`，
+取 `a = −1`、`b = z`，并注意 `(−1)·z = −z`（`Units.val_mul` + `Units.val_neg`）：
+
+- ★★★★★ `neg_mem_sqSubgroup_iff_not (h2 : (2:K) ≠ 0) (hH : (−1:Kˣ) ∉ H) (z) : (−z ∈ H ↔ z ∉ H)`；
+- ★★★★ `neg_or_mem`：`z ∈ H ∨ −z ∈ H`（覆盖；对隶属关系做排中即得）；
+- ★★★★ `not_mem_and_neg_mem`：`¬(z ∈ H ∧ −z ∈ H)`（不相交）；
+- ★★★ `sqSubgroup_ne_top`：`−1 ∉ H ⟹ H ≠ ⊤`（真子群，陪集非平凡）；
+- ★★★★★ `card_units_eq_two_mul`：`|Kˣ| = 2·|H|`；
+- ★★★★★ `sqSubgroup_card_mul_two`：`|H|·2 = q − 1`（与 §177 的 `|S| = (q−1)/2` 同值，走群侧）。
+
+即 `Kˣ = H ⊔ (−1)H` 在集合层成立，且两条路（指数 2 的乘法、§177 的平方像计数）给出同一个数。
+
+### §182.2 商侧分裂：`Kˣ/± × Bool ≃ Kˣ`
+
+`unitSqSetoid`（§180）的关系是 `z = w ∨ ↑z = −↑w`，故「同类」只有两种可能：
+`eq_or_eq_neg_of_r : r z w → w = z ∨ w = −z`。据此显式造分裂：
+
+- `classRep (q) : Kˣ`：`Classical.choose (Quotient.exists_rep q)`，`classRep_mk : ⟦classRep q⟧ = q`；
+- `signSplit (q) (b) : Kˣ`：`cond b (−(classRep q)) (classRep q)`；
+- ★★★★ `signSplit_surjective`：任一 `z` 由 `([z], z = rep ?)` 反推（`Quotient.exact` 给出 `r (rep) z`）；
+- ★★★★★ `signSplit_injective (hne : (−1:K) ≠ 1)`：混支 `rep₁ = −rep₂` 时先由 `r` 判同类得 `q₁ = q₂`，
+  再用 `rep = −rep ⇒ 1 = −1` 排除（乘 `rep⁻¹`，取 `Units.val`）；
+- ★★★★★ `signSplitEquiv (hne) : Quotient (unitSqSetoid K) × Bool ≃ Kˣ`（`Equiv.ofBijective`）。
+
+### §182.3 基数：两档闭式
+
+- ★★★★★ `signQuotient_mul_two (hne) : |Kˣ/±| · 2 = |Kˣ|`（`Nat.card_congr` + `Nat.card_prod` +
+  `Nat.card Bool = 2`）；
+- ★★★★★ `signQuotient_ncard_eq_half_of_ne_two (h2 : (2:K) ≠ 0) : |Kˣ/±| = (q−1)/2`。
+  `(−1) ≠ 1` 由 §176 `neg_one_eq_one_iff_charP_two` 的 §143 形态转给；除法不靠 `Nat.mul_div_right`
+  （其 LHS 形如 `2*a/2`，匹配不上 `N*2/2`），改走 `Nat.div_mul_cancel`（被除数 `2 ∣ q−1` 由
+  `N*2 = q−1` 直接见证）+ `omega`。
+
+**意义**：`(q−1)/2` 这个数不再依赖「`−1` 是否平方」。§177 从平方像算、§180 从截面等价算、
+本批从自由作用算，三条互不依赖的路线在同一个数上相遇。
+
+### §182.4 `orbitCount` 的奇特征档：去掉 `hneg`
+
+- ★★★★★ `orbitCount_odd_general (p) (hc : CharP K p) (hp2 : p ≠ 2) : ∃ n : ℕ+, orbitCount K = 3 + (p^n − 1)/2`
+  ——**不带 `−1 ∉ S`**，只带 `CharP` 与 `p ≠ 2`；
+- ★★★★ `orbitCount_odd_general_eq_section`：同前提下再给 `−1 ∉ S` 时，上式与
+  `Nat.card (Quotient (ms K)) = orbitCount K` 并列成立——两通道在 `ℕ` 值层对齐（§181.6-2 的第二半）。
+
+§181 的 `orbit_count_odd_unique` 讲的是 `ms` 侧 `∃!`，本批讲的是 `orbitCount` 侧的闭式存在性；
+两者载体仍不同（`Quotient (ms K)` vs `Quotient (unitSqSetoid K)`），**合成单一陈述仍挂账**。
+
+### §182.5 数值对照（`s198_num.py`，15 个有限域）
+
+判据（均在定理各自的适用域内计数）：
+
+| 判据 | 内容 | 适用域 | 结果 |
+| --- | --- | --- | --- |
+| A | `H ∪ (−1)H = Kˣ` | q 奇且 `−1 ∉ H` | 6/6 |
+| B | `H ∩ (−1)H = ∅` | 同上 | 6/6 |
+| C | `|Kˣ| = 2·|H|` | q 奇 | 11/11 |
+| D | 每个 `±` 类恰两点 | q 奇且 q > 2 | 11/11 |
+| E | 商基数两档闭式 | 全部 | 15/15 |
+| F | `orbitCount = 3 + |商|` 与 `p^n` 闭式一致 | 全部 | 15/15 |
+
+`VERDICT PASS`。样本（`q`、`|H|`、`|商|`、`orbitCount`）：GF(2) 2,1,1,4；GF(3) 3,1,1,4；
+GF(5) 5,2,2,5；GF(7) 7,3,3,6；GF(11) 11,5,5,8；GF(13) 13,6,6,9；GF(17) 17,8,8,11；
+GF(19) 19,9,9,12；GF(23) 23,11,11,14；GF(4) 4,3,3,6；GF(8) 8,7,7,10；GF(9) 9,4,4,7；
+GF(16) 16,15,15,18；GF(25) 25,12,12,15；GF(27) 27,13,13,16。
+
+订正记录：首版脚本把 A/B/C 在**全部**域上计数，得 A 10/15、B 6/11、C 11/15，误报 FAIL——
+失效样本恰好是 `−1 ∈ H`（q ≡ 1 mod 4）与特征 2 的域，而定理本就带 `h2`／`hH` 前提。
+判据须与定理陈述同域，这条口径已在表中写明。
+
+### §182.6 诚实边界（六条）
+
+1. `signSplitEquiv` 依赖 `Classical.choose`，`noncomputable`，**无显式 `invFun` 公式**（同 §180.6-1）；
+2. `Bool` 分量只是「代表 / 代表取负」的标签，**没有**造 `ℤ/2` 的 `MulAction`、轨道、稳定子结构；
+   「作用自由」在此等价于「无不动点」，形式上是 `(−1:K) ≠ 1`；
+3. 商**群**结构（`Kˣ/H ≅ ℤ/2`、`Kˣ/±` 何时是群）未做，本批到集合层计数；
+4. 特征 2 档不在本批范围（`−1 = 1`，分裂退化；由 §181 的 `charTwoQuotientEquiv` 覆盖）；
+5. `(p, n)` **联合 `∃!`** 仍未合成（§181.6-2 前半、§179.6-3 同一挂账）：本批只给 `p` 固定下的 `∃ n`；
+6. `orbitCount` 仍非可计算；「哪些 `c` 是平方」的逐元函数仍空白（§178.6-2 系，本批不触碰）。
+
+### §182.7 落盘与构建
+
+- 模块 `src/MUFPFormalization/SignCosetSplit.lean`：18 定理 + 3 `noncomputable def`，0 sorry，0 warning；
+- 单文件 `lake env lean`：0 error / 0 warning；
+- 单模块 `lake build MUFPFormalization.SignCosetSplit`：**3222 jobs / 0 error / 0 warning**（`b235mod.log`）；
+- 全库 target `lake build MUFPFormalization`：**3224 计划 / 0 error / 0 warning**（`b235lib.log`；
+  本批只新增一个模块与库根一行 import，故为增量构建，实际重编 1 个模块；线性链下新模块的依赖闭包
+  已覆盖全部 567 个旧模块，警告基线 10 条仍在缓存模块内、未变化）；
+- 库根 `src/MUFPFormalization.lean` 末行追加 `import MUFPFormalization.SignCosetSplit`；
+- 数值 `s198_num.py`（pyenv 3.11.8）六判据全过，输出 `s198_num_out.txt`。
+
+### §182.8 踩坑（七条）
+
+1. **`cond_false` / `cond_true` 已弃用**：`simp only [..., cond_false, cond_true]` 各出一条
+   deprecation warning，须写 `Bool.cond_false` / `Bool.cond_true`（否则本模块不是 0 warning）。
+2. **`congrArg Units.val h` 的 simp 正规形方向不固定**：`h : −r₁ = r₂` 归一成 `↑r₁ = −↑r₂`，
+   而 `h : −r₁ = −r₂` 一侧的 `1 = −1` 归一成 `−1 = 1`。同一模板在两支里**必须分别写照抄方向**，
+   否则报 `Type mismatch: After simplification ... but expected`。
+3. **目标是积类型等式时不能 `exact hne ...`**：`hne : (−1:K) ≠ 1` 给出 `False`，而目标是
+   `(q,false) = (q,true)`，须 `exact absurd ... hne`（`False.elim` 也可）。
+4. **`congrArg Quotient.mk` 不可用**：`Quotient.mk` 带隐式 `Setoid` 参数，直接传报
+   `Application type mismatch`；须 `fun t => Quotient.mk (unitSqSetoid K) t`。
+5. **`Nat.card_prod` 后 `Fintype.card Bool` 匹配不上**：`Nat.card_eq_fintype_card` 与
+   `Fintype.card_bool` 连用会在中途改形；改用 `have : Nat.card Bool = 2 := by simp` 最稳。
+6. **`Nat.mul_div_right` 的 LHS 形如 `2*a/2`**，目标是 `N*2/2`，`rw` 报 `Did not find an occurrence
+   of the pattern 2 * ?m / 2`；改 `Nat.div_mul_cancel`（`2 ∣ q−1` 由 `N*2 = q−1` 见证）+ `omega`。
+7. **`ms` 不在 `MUFPF.OrbitCountParam`**：`orbitCount_odd_general_eq_section` 里用它报
+   `Function expected at ms`（被当成 autoImplicit 变量），须 `open MUFPF.FieldOrbitComplete`。
