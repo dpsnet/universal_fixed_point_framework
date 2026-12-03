@@ -14676,3 +14676,98 @@ Set.range (fullInv (K := K)) =
 2. **`card_units_nat_eq` 在 `MUFPF.FullInvariantImage`、`two_eq_zero_of_charP_two` 在 `MUFPF.SquareRootExistence`**：
    `open` 不传递，`import SquareImageObject` 不等于 `open` 其上游命名空间。
    首轮 type-check 直接报 `Unknown identifier`，补两条 `open` 即通——与 §174.7-4（`neg_one_eq_one_iff_two_eq_zero` 在 `MUFPF.CharTwoCollapse`）同一类。
+
+## §178 `SquarePairDichotomy`（第 229 批）
+
+### §178.1 缺口与判据
+
+§177.6-1 留的是**「哪些 `c` 是平方」没有回答**（同上 §174.6-1／§175.6-1／§176.6-3）。这条从形式上看是缺一个函数：
+
+```
+isSquareOf : K \ {0} → Prop        -- 或二次特征 K* → {±1}
+```
+
+纯内生口径禁止外部特征标、禁止枚举（12 个域的枚举不是证明），而本工具链里 `IsSquare` 从未作载体。
+本批换判据：不追「逐元函数」，问「**能不能把判别粒度降到 `±` 对**」——
+若能证明「`x` 与 `-x` 里恰好一元是平方」，那么判别就只剩「在每对里选一个代表」，
+而 `±` 正是 §114 `SignLabelQuotient`／`LabelAxisDuality` 已经建成的标号商。**这正是把 §114 的 `±` 商接到 §167/§168 的平方群上。**
+
+### §178.2 结构观察（为什么这条能机检）
+
+三层理由，逐层可查：
+
+1. **群侧**：`S ⊆ K*` 是子群（§167 `sqSubgroup` 已是 `Subgroup`），奇特征下 `|S| = (q−1)/2`、
+   `|K*| = q−1` ⇒ Lagrange 给出 `K* : S` 的**指数为 2**；
+2. **指数 2 的群论后果**：`H.index = 2` ⇒ 非平凡陪集**唯一**，`K* = H ⊔ (a·H)` 对任意 `a ∉ H`。
+   Mathlib 有现成判据 `Subgroup.mul_mem_iff_of_index_two : H.index = 2 → (a*b ∈ H ↔ (a ∈ H ↔ b ∈ H))`——
+   它把「积在子群里」直接翻成「两因子同侧」，正是二分所需的形状；
+3. **取 `a = -1`**：`(−1)·x = −x`，于是 `−x ∈ H ↔ (−1 ∈ H ↔ x ∈ H)`。
+   若 `−1 ∉ H`，右端退化成 `−x ∈ H ↔ x ∉ H`——**恰好互补**。
+
+关键点：**没有一步用到二次特征**，全部是「指数 2 ⇒ 补集是唯一非平凡陪集」。
+指数为 2 本身由 §167 的 `ker_card_mul_range_card`（`|ker|·|H| = |K*|`，`|ker| = 2`）
+与 Mathlib 的 `Subgroup.card_mul_index`（`|H|·index = |G|`）相乘抵消得到，不需要循环群、不需要生成元。
+
+### §178.3 机检接口（9 定理、0 `sorry`）
+
+`MUFPF.SquarePairDichotomy`（156 行 / 7201 字节 / 5667 字符）：
+
+| 定理 | 内容 |
+| --- | --- |
+| ★★★★`mem_sqImageSet_iff_mem_sqSubgroup` | `(z:K) ∈ S ↔ z ∈ sqSubgroup K`（`K` 侧与群侧成员对齐） |
+| ★★★★`neg_one_mem_sqImageSet_iff` | `(−1:K) ∈ S ↔ (−1:Kˣ) ∈ H` |
+| ★★★★`sqSubgroup_index_eq_two` | `(2:K) ≠ 0 → H.index = 2` |
+| ★★★★★`neg_mem_sqImageSet_iff_not` | `(2:K) ≠ 0 → (−1 ∉ S) → ((−x) ∈ S ↔ x ∉ S)` |
+| ★★★★`exactly_one_mem` | 同前提、`x ≠ 0` ⇒ `(x ∈ S ∧ −x ∉ S) ∨ (x ∉ S ∧ −x ∈ S)` |
+| ★★★★`mem_or_neg_mem` | 同前提 ⇒ `x ∈ S ∨ −x ∈ S` |
+| ★★★★`mul_mem_sqImageSet` | `S` 对乘法封闭（`(ab)² = a²b²`） |
+| ★★★★`neg_mem_sqImageSet_iff_of_neg_one_mem` | `−1 ∈ S → ((−x) ∈ S ↔ x ∈ S)`（整对同侧） |
+| ★★★★`sq_pair_dichotomy_verdict` | 五合取判决（成员对齐／指数 2／互补／恰一／整对同侧） |
+
+`neg_mem_sqImageSet_iff_not` 的证明主体只有三行：把 `−x` 写成 `(−1)·x` 的 `Kˣ` 元素、
+`rw [← hcoe, mem_sqImageSet_iff_mem_sqSubgroup, …]`、`simp [hH]` 收掉 `False ↔ _` 的退化。
+
+### §178.4 对「3 + k」这一侧的意义
+
+§177 让 `k` 有了对象层基数（`k = |S|`），本批让 `k` 的**成员判定**有了结构形态：
+
+- `k` 不是「逐元的二值函数」，而是 `K*/±` 上的**一个截面**：每对 `{x, −x}` 恰好一元入选（`−1 ∉ S` 时）；
+- `−1 ∈ S` 时退化为「整对同侧」，此时 `±` 商不再有信息量——**`−1` 是否平方正好是「`±` 商是否冗余」的开关**；
+- 因此「判别」这一项的剩余内容被压成一句可判定的问法：**`−1 ∈ S` 吗**（§170+§171 已闭成 `4 ∣ q−1`），
+  剩下的「选哪个代表」是**主 `±` 商的一个截面**，与 §114 的标号轴同一对象，不再需要新参数。
+
+### §178.5 构建与数值
+
+- 单模块 `b231mod.log`：**3218 jobs / 0 warning / 0 error**（基线 §177 = 3217）；
+- 全库 `b231lib.log`：**4078 jobs / 0 error / 10 warning**，10 条位置与基线逐条相同
+  （`ICVerification` 82:8 / 86:10、`SignatureFiber` 342:48、`RAP4` 123:2 / 124:2、
+  `RAP5a` 413:2、`SpectralBundle/Core` 69:2、`PinchTopology` 389:4 / 492:2、`HallEmergence` 1170:2）；
+- 模块体量 **156 行 / 7201 字节 / 5667 字符**，9 定理、0 `def`、0 `sorry`、LF、无 BOM；
+- 数值 `s187_num.py`：15 域 × 6 检查 = **90 项 = 90/90 PASS**
+  （`A` 15 势闭式、`B` 15 子群性（含 1、乘法、求逆）、`C` 11 奇特征陪集数 = 2、
+  `D` 15 `−1 ∈ S ⟺ q ≡ 1 (mod 4)`（特征 2 取 `−1 = 1 ∈ S`）、
+  `E` 15 逐元二分（`−1 ∉ S` 恰一元／`−1 ∈ S` 整对同侧）、`F` 4 特征 2 域 `S = K*`）；
+  奇数域少 4 项同 §177.5（特征 2 域不参与 `C`）；
+- 库根 384 → **385 行**、361 → **362 imports**，末行 `import MUFPFormalization.SquarePairDichotomy`。
+
+### §178.6 诚实边界
+
+1. **`−1 ∉ S` 是假设**：本批不接 §170 的 `¬ 4 ∣ q−1 → −1 ∉ S` 链（那是另一条已闭合的支），
+   也不断言「何时成立」，只把「成立时二分如何」机检。
+2. **截面函数未构造**：「在每对里选哪个」没有写成函数（需要二次特征或显式枚举），
+   本批只证「二选一」+「`−1 ∈ S` 时整对同侧」——`isSquareOf` 仍是空白。
+3. `S` 的成员形式仍是 `∃ z : Kˣ`；`F₂`-向量空间结构（§166 残余）、`Fin n` 参数化、
+   `(p, n)` 唯一性、`degenerate_ncard` 一般化照旧挂账。
+4. 指数 2 的证明依赖 `Nat.card_pos`（`H` 非空即可），但**没有**给 `K*/S ≅ ℤ/2` 的群同构，
+   商群层面只到「陪集数 = 2」，未写到 `Multiplicative (ZMod 2)`。
+
+### §178.7 踩坑（两条）
+
+1. **判决合取里的隐式变量会被目标钉成显式类型**：`fun h2 hneg hx => exactly_one_mem h2 hneg hx`
+   在可达性目标的最后一个合取（`{x : K}` 隐式）里，`hx` 被推成 `K` 而不是 `x ≠ 0`，
+   报 `Application type mismatch … has type K … expected ?m ≠ 0`。
+   修法：判决里显式写 `fun h2 hneg {x : K} (hx : x ≠ 0) => …`——`by_cases` 之外，
+   **凡进入 `∀` 合取的引理都得把隐式参数重新点明**。
+2. **`((-1 : Kˣ) * z : K)` 要用 `Units.val_mul` 再 `simp`**：直接 `simp` 不动 `Units` 投影，
+   而 `rw [Units.val_mul]` 后 `simp` 一次收掉 `↑(-1:Kˣ) = -1` 与 `-1 * ↑z = -↑z`。
+   `Units.val_neg` 在本版可省（`↑(-1:Kˣ)` 由 `simp` 走 `Units.val_one` + `val_neg` 链条）。

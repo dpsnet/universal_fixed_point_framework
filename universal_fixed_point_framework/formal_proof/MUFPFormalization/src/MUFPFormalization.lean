@@ -382,3 +382,4 @@ import MUFPFormalization.SquareRootBound
 import MUFPFormalization.SquareRootExistence
 import MUFPFormalization.CharPBridge
 import MUFPFormalization.SquareImageHalf
+import MUFPFormalization.SquarePairDichotomy
