@@ -396,3 +396,4 @@ import MUFPFormalization.SqQuotientZMod
 import MUFPFormalization.CriterionCharacterBridge
 import MUFPFormalization.DiscriminatorScope
 import MUFPFormalization.MulEquivUniqueness
+import MUFPFormalization.UnitSignAction

@@ -16126,3 +16126,82 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
 2. **`Nat.card_eq_zero` 是析取**：`Nat.card α = 0 ↔ IsEmpty α ∨ Infinite α`，必须 `Or.inl`；直接喂 `IsEmpty` 报 `expected IsEmpty α ∨ Infinite α`。
 3. **类类型 `def` 触发 `classDefReducibility` 警告**：`isoUnique : Unique …` 须加 `@[instance_reducible]`，否则 warning（非 error）。
 4. **数值侧：`q − 1` 不能当 `−1`**：扩域 `GF(9)`（模 `x²+1`）中整数编码 `8` 与 `K.neg(1)` 未必一致，首版把目标群写成 `[1, q−1]`，导致 `hom` 只数到 1、双射数 0，A/C/D 三个判据在非素数阶域上假失败；改用 `{0,1}` 加性表示后一次通过。同处另一个坑：`len(set(f)) == ncos` 只是单射，`|Q| = 1` 时会把「单点映射」误判为双射，B 判据 0/4 FAIL；须写 `ncos == 2 and set(f) == {0,1}`。
+
+## §192 单位群上的 ℤ/2 符号作用（第 243 批）
+
+### §192.0 目标与缺口
+
+§182 把 `Kˣ/±` 的基数算成 `(q−1)/2`（`signQuotient_ncard_eq_half_of_ne_two`），但那一层只有「集合上的 ± 配对」：没有 `MulAction`、没有轨道、没有稳定子、没有作用核，`3 + k` 里的 `k` 只是「商的基数」而非「轨道数」。§182.6-1 明确登记了这条缺口。本批把它补成类型级作用结构，并让 `orbitCount` 直接读成「3 + ℤ/2 轨道数」。
+
+### §192.1 构造：符号同态与作用
+
+- `toSign (K) : Multiplicative (ZMod 2) →* Kˣ`，`toFun z := if z = 1 then 1 else -1`。`map_mul'` 靠「目标群只有两点」（§188 `mult_zmod_two_eq_one_or`）分四支，两支用 `ofAdd 1 * ofAdd 1 = 1`（`decide`）。
+- `toSign_one : toSign K 1 = 1`（`rfl`）；`toSign_ofAdd_one : toSign K (ofAdd 1) = -1`（`change` 展开 `toFun` 后用 §188 `ofAdd_one_ne_one` + `ite_false`）。
+- `SMul` 实例：`z • u := toSign K z * u`；`MulAction` 实例两条：`one_smul` 走 `toSign_one` + `one_mul`，`mul_smul` 走 `map_mul` + `mul_assoc`。实例全名 `instSMulUnitsZModTwo`、`instMulActionUnitsZModTwo`。
+- `smul_ofAdd_one : (ofAdd 1) • u = -u`——这是后面所有配对计算的基本引理。
+
+### §192.2 轨道：每轨恰是 ± 对
+
+- `mem_orbit : v ∈ orbit u ↔ v = u ∨ v = -u`。正向按 `z = 1`／`z = ofAdd 1` 分两支；反向两支各给见证 `1`／`ofAdd 1`。
+- `orbit_eq_pair : orbit u = {u, -u}`，`Set.ext` + `mem_orbit`。
+- `unit_ne_neg_self (h2 : (2:K) ≠ 0) (u) : u ≠ -u`：把等式搬到 `K` 上得 `u = -u`，两边相加得 `2·u = 0`，再用「域无零因子 + 单位非零」把 `h2` 与 `u ≠ 0` 撞出来。
+- `orbit_ncard_two (h2) : (orbit u).ncard = 2`，`orbit_eq_pair` + `Set.ncard_pair`。
+
+### §192.3 稳定子与作用核：`h2` 下全平凡
+
+- `stabilizer_eq_bot (h2) (u) : stabilizer M u = ⊥`。取 `z` 在稳定子，`toSign z * u = u` 右消去得 `toSign z = 1`；若 `z = ofAdd 1` 则 `toSign z = -1`，与 §184 `neg_one_ne_one_of_two_ne_zero h2` 矛盾。
+- `ker_eq_bot (h2) : (toSign K).ker = ⊥`（作用忠实）。同一分档，只是把「右消去」换成 `MonoidHom.mem_ker`。
+
+### §192.4 轨道商 ≃ §180 符号商
+
+- `orbitRel_iff_setoid : orbitRel M Kˣ a b ↔ (unitSqSetoid K).r a b`。注意 `orbitRel_apply` 给的是 `a ∈ orbit b`，即 `a = b ∨ a = -b`，与 `unitSqSetoid_r` 的 `a = b ∨ (a:K) = -(b:K)` 同向；两处搬运都靠 §182 `val_neg_unit`，反向还要 `Units.ext_iff`。
+- `orbitQuotEquivSignQuot : Quotient (orbitRel M Kˣ) ≃ Quotient (unitSqSetoid K)`，走 `Quotient.congr (Equiv.refl Kˣ)`——这里 `Quotient.congr` 要的是**底类型之间的等价**，同类型就用 `Equiv.refl`，条件退化成逐点关系等价。
+- `orbit_quotient_ncard (h2) : Nat.card (Quotient (orbitRel M Kˣ)) = (|K| − 1)/2`，`Nat.card_congr` + §182 的 `signQuotient_ncard_eq_half_of_ne_two`。
+
+### §192.5 `3 + k` 的作用论读法
+
+`orbitCount_eq_three_add_action_orbits : orbitCount K = 3 + Nat.card (Quotient (orbitRel M Kˣ))`。`orbitCount` 的定义本身就是 `3 + Nat.card (Quotient (unitSqSetoid K))`，所以先 `show` 换写法，再 `rw [Nat.card_congr (orbitQuotEquivSignQuot).symm]`。至此 `3 + k` 的 `k` 有了第三种等价读法：**符号商基数 = ± 类个数 = ℤ/2 轨道数**。
+
+`unit_sign_action_verdict` 三合取：作用存在（`Nonempty (M →* Kˣ)`）、每轨为 `{u, -u}`、`orbitCount = 3 + #轨道`。
+
+### §192.6 数值核验（s220_num.py，15 域四判据）
+
+对 `s174_num.py` 的 15 个域逐域枚举 `Kˣ`，用加性编码 `{0,1}` 表示 `Z/2`（`sigma 0 = 1`、`sigma 1 = -1`），按 `u ↦ sigma z · u` 求轨道并去重。
+
+| 域 | q | 轨道数 | 轨道大小 | orbitCount |
+|---|---|---|---|---|
+| GF(2) | 2 | 1 | 1 | 4 |
+| GF(3) | 3 | 1 | 2 | 4 |
+| GF(5) | 5 | 2 | 2 | 5 |
+| GF(7) | 7 | 3 | 2 | 6 |
+| GF(11) | 11 | 5 | 2 | 8 |
+| GF(13) | 13 | 6 | 2 | 9 |
+| GF(17) | 17 | 8 | 2 | 11 |
+| GF(19) | 19 | 9 | 2 | 12 |
+| GF(23) | 23 | 11 | 2 | 14 |
+| GF(4) | 4 | 3 | 1 | 6 |
+| GF(8) | 8 | 7 | 1 | 10 |
+| GF(9) | 9 | 4 | 2 | 7 |
+| GF(16) | 16 | 15 | 1 | 18 |
+| GF(25) | 25 | 12 | 2 | 15 |
+| GF(27) | 27 | 13 | 2 | 16 |
+
+四判据：A 奇特征轨道大小恒 2 且轨道数 `= (q−1)/2`（12 域）；B 特征 2 轨道大小恒 1 且轨道数 `= q−1`（3 域）；C `orbitCount = 3 + 轨道数` 在奇/偶两档分别闭式成立（15 域）；D 作用忠实性——奇特征核只有 `{0}`、特征 2 核是整个 `Z/2`（15 域）。合计 **60/60 PASS**。
+
+副产物：GF(3) 的 `orbitCount = 4` 与 GF(4) 的 `orbitCount = 6`、GF(9) 的 `7` 与 GF(8) 的 `10` 都不同，说明「轨道数」这一读数在 `(p,n)` 已知时才有判别力，与 §183 的结论一致（单值 `orbitCount` 不判特征档）。
+
+### §192.7 构建、边界与踩坑
+
+构建：单模块 `MUFPFormalization.UnitSignAction` **3234 jobs / 0 error / 0 warning**；全库 **4094 jobs / 0 error / 10 warning**（10 条位置与基线逐条相同）；库根 **399 行 / 376 imports**，末行 `import MUFPFormalization.UnitSignAction`。模块 179 行 / 6742 字符 / 15 条声明（1 def + 2 instance + 12 theorem，其中 1 个 verdict），0 sorry。
+
+诚实边界四条：
+1. 作用群固定 `Multiplicative (ZMod 2)`，未做「任意阶 2 群」的一般化（`MulAction.compHom` 那条路可复用，本批未走）。
+2. `orbit_ncard_two`／`stabilizer_eq_bot`／`ker_eq_bot` 都要 `(2:K) ≠ 0`；特征 2 档轨道退化为单点，本模块**没有**把退化档写成定理（数值 B/D 判据只作对照）。
+3. `orbitQuotEquivSignQuot` 走 `Quotient.congr`，非可计算。
+4. 轨道数用 `Nat.card`，与 `Fintype.card` 的换算仍靠既有桥梁，未新造可计算计数。
+
+踩坑四条：
+- `toSign` 用 `if z = 1` 定义，`rfl` 只能证 `toSign 1 = 1`；要证 `toSign (ofAdd 1) = -1` 必须 `change` 把 `toFun` 展开成 `if ... then ... else ...`，直接 `simp [toSign]` 会停在结构字面量 `{ toFun := ⋯ } (ofAdd 1) = -1` 上。
+- `if_neg`／`if_false` 在本 toolchain 均已弃用（会记 warning），改用 `simp only [h, ite_false]`。
+- `rw [hvu]` 在 `rintro (rfl | rfl)` 后会把 `u` 整体替换掉，导致「未知标识符 `u`」；改成 `rintro (hvu | hvu)` 再逐支 `rw [hvu]`。
+- 证 `u ≠ -u` 时 `rw [hv]` 会同时改写 `u + u` 的两处 `u`，必须 `nth_rewrite 2 [hv]` 只改第二处，才能落到 `add_neg_cancel` 的形状。
