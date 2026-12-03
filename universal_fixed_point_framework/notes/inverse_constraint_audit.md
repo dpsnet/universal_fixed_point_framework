@@ -14863,3 +14863,85 @@ isSquareOf : K \ {0} → Prop        -- 或二次特征 K* → {±1}
    实际 `ms` 的判定式是 `ztag 相等 ∧ sqRel (b'c') (bc)`（`FieldOrbitComplete.lean:261` 的 `ms`），
    即「零型相同 + 乘积在 `±` 下同类」，正确枚举为 `3 + |K*/±|`。改对后 15 域全 PASS。
    **教训：数值镜像不是重新发明关系，而是逐字抄 Lean 的 `def`**——否则验的是另一个命题。
+## §180 平方集 ≃ `±` 商：判别升成截面（第 231 批）
+
+### §180.1 缺口
+
+§178 把「哪些 `c` 是平方」降到**逐对命题**：`−1 ∉ S` 时一对里恰一元在 `S`。
+命题级只能「验」不能「用」——它没有交出一个**类型**，于是任何「用代表元代替等价类」的构造都无从落地
+（§178.6-1 记的正是这条）。本批要的不是元函数 `isSquareOf`（那要二次特征，纯内生不允许），
+而是**把 `S` 与商 `Kˣ/±` 的对应升成等价**：判别 = 「在商上取代表」，等价本身就是截面。
+
+### §180.2 构造
+
+1. `unitSqSetoid (K) : Setoid Kˣ`，关系 `z ~ w ⟺ z = w ∨ ↑z = −↑w`；等价三条直接验（对称用 `neg_neg`，传递四种组合）。
+2. `sqSectionMap : ↥(sqSubgroup K) → Quotient (unitSqSetoid K)`，`z ↦ [z]`。
+3. **单射**（`−1 ∉ S`）：若 `[z] = [w]` 且 `↑z = −↑w`，则 `z·w⁻¹ ∈ H`（子群闭包）且其值为 `−1`，
+   经 `mem_sqImageSet_iff_mem_sqSubgroup` 得 `−1 ∈ S`，矛盾。
+4. **满射**（`(2:K) ≠ 0`）：任取代表 `z`；`z ∈ H` 则自身即见证；否则 §178 的 `neg_mem_sqImageSet_iff_not` 给 `−z ∈ S`，
+   且 `[−z] = [z]`（`Quotient.sound`，取右支 `↑(−z) = −↑z`）。
+5. `sqSubgroupEquivSignQuotient : ↥(sqSubgroup K) ≃ Quotient (unitSqSetoid K)`（`Equiv.ofBijective`，`noncomputable`）。
+6. 基数：`signQuotient_ncard_eq_half : Nat.card (Quotient …) = (|K|−1)/2`，由 5 与 §167 `card_sqSubgroup_odd_eq_half` 相消。
+7. 反侧：`unitSqSetoid_r_iff_eq_of_char_two`（`(2:K)=0 ⟹ z ~ w ⟺ z = w`，商塌成离散）与
+   `not_section_of_neg_one_mem`（`−1 ∈ S` 时 `x ∈ S ⟹ −x ∈ S`，一对无法「各取一元」）。
+
+### §180.3 语义
+
+- `3 + k` 的 `k` 现有两种读法且**同一**：§177 从 `ker/range` 算 `|S| = (q−1)/2`，本批从商侧独立算 `|Kˣ/±| = (q−1)/2`，
+  两者经等价相连——**同一基数的两条独立通道**。
+- 「判别」从「函数」变成「代表」：判定 `c` 是否平方，只需在 `{c, −c}` 里挑落在 `S` 的那个；挑不到等价于 `−1 ∈ S`，
+  而 `−1 ∈ S ⟺ 4 ∣ q−1` 已由 §170／§171 闭死。于是「`±` 商是否冗余」= 「`4 ∣ q−1` 是否成立」——**一个纯基数判据**。
+- 特征 2 档：商塌成离散（`z ~ w ⟺ z = w`），`S = Kˣ` 不是「商的一半」而是「商的全部」，与 §177 `|S| = q−1` 一致。
+
+### §180.4 三档判定表
+
+| 档 | 条件 | `|S|` | `|Kˣ/±|` | `S` 是否 `±` 商截面 |
+|---|---|---|---|
+| 特征 2 | `(2:K) = 0` | `q−1` | `q−1`（离散） | 是（但商无信息） |
+| 奇、`4 ∤ q−1` | `−1 ∉ S` | `(q−1)/2` | `(q−1)/2` | **是**（每对恰一元） |
+| 奇、`4 ∣ q−1` | `−1 ∈ S` | `(q−1)/2` | `(q−1)/2` | 否（每对 0 或 2 元） |
+
+第三行两列相等但**不等价**：基数相同（都 `(q−1)/2`），而 `sqSectionMap` 不再是双射——
+这是「等势 ≠ 等价」在本线的实例，也是本批为何必须证单射而不能只算基数。
+
+### §180.5 构建与数值
+
+- 单模块 `b233mod.log`：**3219 jobs / 0 warning / 0 error**；
+- 全库 `b233lib.log`：**4080 jobs / 0 error / 10 warning**，10 条位置与基线逐条相同（本模块贡献 0 warning）；
+- 模块体量 **163 行 / 5653 字符 / 10 条声明（9 定理 + 1 `noncomputable def`）/ 0 `sorry`**，LF、无 BOM；
+- 数值 `s192_num.py`：15 域 × 4 判据 = **60 项 = 60/60 PASS**
+  （`A` 15 `|S| = |Kˣ/±|`、`B` 9 `−1 ∈ S ⇒ 无拆对`、`C` 6 `−1 ∉ S ⇒ 全拆对`、`E` 15 闭式、
+  `iff` 15 奇特征 `−1 ∈ S ⟺ 4 ∣ q−1`）；
+- 库根 386 → **387 行**、363 → **364 imports**，末行 `import MUFPFormalization.SquareSectionEquiv`。
+
+### §180.6 诚实边界
+
+1. **等价非可计算**：`Equiv.ofBijective` 造出的 `invFun` 没有显式公式——「挑哪个代表」仍要靠判定 `4 ∣ q−1`
+   再选 `z` 或 `−z`，本批只保证「存在且唯一」，不给可执行的反函数（同 §178.6-2 的挂账）。
+2. **反向非截面未写**：只证了 `−1 ∈ S ⟹ (x ∈ S ⟹ −x ∈ S)`；「`x ∉ S ⟹ −x ∉ S`」需再用 `H.index = 2`
+   的互补性一步，本批未做。
+3. **第三行的 `|Kˣ/±| = (q−1)/2` 只在数值层读**：Lean 侧该档只有「非截面」命题，没有它的商基数定理
+   （因为不走等价通道）。
+4. 特征 2 只给「关系退化为相等」，**没有**给 `Kˣ ≃ Quotient (unitSqSetoid K)` 的显式等价。
+5. 商**群**结构（`H.index = 2`、`Kˣ/S ≅ ℤ/2`）未做：本批停在**集合**层等价与基数。
+6. 前提仍写成 `(2:K) ≠ 0`／`−1 ∉ S`，未换成 `CharP K p` 类型类形式（§176 桥可替换，本批保留旧口径以便与 §178 对齐）。
+
+### §180.7 踩坑（六条）
+
+1. **Type 值声明不能写 `theorem`**：`↥H ≃ Quotient …` 报
+   "type of theorem `…` is not a proposition"，须 `noncomputable def`；且 **`Equiv` 不能进 `∧`**
+   （`∧` 的两个分量都必须是 `Prop`，报 "has type `Type (max 0 u)` … but is expected to have type `Prop`"），
+   判决里改用 `Nonempty (… ≃ …)`。
+2. **`Subgroup.inv_mem` / `mul_mem` 的首个隐式参数是子群本身**：`Subgroup.mul_mem hz (Subgroup.inv_mem hw)` 报
+   "but is expected to have type `?m ∈ ?m.70`"；点号写法 `(sqSubgroup K).mul_mem hz ((sqSubgroup K).inv_mem hw)` 才通。
+3. **`left` 只对「恰两个构造子」的归纳型有效**：目标 `z = w`（`Kˣ` 的等式）上 `left` 报
+   "left tactic works for inductive types with exactly 2 constructors"，应直接 `apply Units.ext`。
+4. **用 `−1 = 1` 吃负号时别先 `rw [← neg_neg]`**：会造出 `↑z = − −↑w`，随后 `rw [hw] at h` 匹配不到内层，
+   报 `↑z = - -↑w` 与 `↑z = ↑w` 不匹配。正解是先证 `hw : −↑w = ↑w`（`rw [← neg_one_mul, hneg, one_mul]`），再 `rw [hw] at h`。
+5. **判决合取里隐式变量被钉成显式类型**（§178 同型复现）：`fun h hx => not_section_of_neg_one_mem h hx` 中
+   `hx` 被推成 `K`，须写 `fun h {_x} hx => …`。
+6. **数值判据第一版读错了数学**：把「整对同侧」误设成「每一对都全在 `S`」，GF(5) 实测 `1/0/1`
+   （一对全在、一对全不在）直接 FAIL；正确判据是「**无拆对**（`cnt[1] = 0`）且至少一对全在」。
+   同一版还把档数写死（`B`/`11`、`C`/`4`、特征 2 记 2 个），实际特征 2 有 4 个域（GF(2)/GF(4)/GF(8)/GF(16)）。
+   改正后 15/15 PASS。**这是对 §178 语义的读偏，不是 Lean 的错**——「整对同侧」= 同进或同出，不是「全进」。
+
