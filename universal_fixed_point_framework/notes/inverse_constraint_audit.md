@@ -15234,3 +15234,104 @@ GF(16) 16,15,15,18；GF(25) 25,12,12,15；GF(27) 27,13,13,16。
    of the pattern 2 * ?m / 2`；改 `Nat.div_mul_cancel`（`2 ∣ q−1` 由 `N*2 = q−1` 见证）+ `omega`。
 7. **`ms` 不在 `MUFPF.OrbitCountParam`**：`orbitCount_odd_general_eq_section` 里用它报
    `Function expected at ms`（被当成 autoImplicit 变量），须 `open MUFPF.FieldOrbitComplete`。
+## §183 `(p, n)` 联合唯一：orbitCount 收成 (p, n) 的函数（第 234 批）
+
+### §183.0 缺口（承接 §181.6-2、§182.6-5）
+
+- `orbitCount` 侧两档闭式都只有 `∃ n`（`orbitCount_char_two`、`orbitCount_odd_general`）；
+  `∃!` 此前只落在 `ms` 侧（§179 `orbit_count_two_pow_unique`、§181 `orbit_count_odd_unique`）。
+- §179 的 `card_pow_pair_unique` 是**逐分量**结论（`p = q ∧ m = n`），没有积类型上的 `∃!`。
+- 没有任何定理把读数写成 `(p, n)` 的函数——`orbitCount` 与参数对之间缺一级映射。
+
+### §183.1 方法（四步，均只调既有接口）
+
+1. 指数唯一降为「同值相消 + 底数单射」：`2^m + 2 = 2^n + 2 ⇒ 2^m = 2^n`（`Nat.add_right_cancel`）
+   ⇒ `m = n`（`Nat.pow_right_injective (le_refl 2)`）；
+2. 奇特征档同型，除 2 之后由 §181 的 `pow_eq_of_div_two_eq` 回到幂等式，再走 `pow_right_injective`
+   （底数 `p` 的 `2 ≤ p` 来自 `Nat.Prime.two_le`）；
+3. `(p, n)` 存在取自 §170 `card_eq_pow_prime_of_charP`，见证取 `p = ringChar K`
+   （`inferInstance : CharP K (ringChar K)`）；唯一性直接由 §179 `card_pow_pair_unique` 给出分量等式，
+   再拼积类型等号；
+4. 决定式按 `p = 2` 二分：特征 2 档走 §181 `signQuotient_ncard_char_two`（`|Kˣ/±| = |K| − 1`），
+   奇特征档走 §182 `signQuotient_ncard_eq_half_of_ne_two`（`= (|K| − 1)/2`），两支都只做 `rw` + `omega`。
+
+### §183.2 接口清单（`OrbitCountUnique.lean`，154 行 / 6113 字符 / 7 定理 + 0 def / 0 sorry / 0 warning）
+
+| 行 | 名称 | 星级 |
+|---|---|---|
+| L59 | `orbitCount_two_pow_unique (hc : CharP K 2) : ∃! n : ℕ+, orbitCount K = 2^n + 2` | ★★★★★ |
+| L69 | `orbitCount_odd_pow_unique (p) (hc) (hp2 : p ≠ 2) : ∃! n : ℕ+, orbitCount K = 3 + (p^n − 1)/2` | ★★★★★ |
+| L83 | `prime_pow_pair_exists : ∃ pn : ℕ × ℕ+, Nat.Prime pn.1 ∧ |K| = pn.1 ^ pn.2` | ★★★★ |
+| L90 | `existsUnique_prime_pow_pair : ∃! pn : ℕ × ℕ+, Nat.Prime pn.1 ∧ |K| = pn.1 ^ pn.2` | ★★★★★ |
+| L102 | `orbitCount_determined_by_pair (p n) (hp) (hn) (hcard) : orbitCount K = if p = 2 then 2^n + 2 else 3 + (p^n − 1)/2` | ★★★★★ |
+| L126 | `orbitCount_reads_unique_pair : ∃ pn, … ∧ orbitCount K = (if pn.1 = 2 then 2^pn.2 + 2 else 3 + (pn.1^pn.2 − 1)/2)` | ★★★★ |
+| L138 | `orbit_count_unique_verdict`（五合取） | ★★★★★ |
+
+### §183.3 语义
+
+`3 + k` 的读数链现在是**两级函数**：`K ↦ (p, n) ↦ orbitCount K`。第一级 `∃!`（积类型），
+第二级是显式分段函数；两档的 `∃!` 保证读数里的指数不是「某个」而是「该域的那个」。
+这不是新的数学内容，而是把 §177–§182 六批散落的 `∃` 收成一个可引用的映射形态——
+后续任何需要「读数由参数决定」的论证不必再逐档 `obtain`。
+
+### §183.4 判决
+
+五合取：特征 2 指数唯一 ∧ 奇特征指数唯一 ∧ `(p,n)` 联合唯一 ∧ 参数决定式 ∧ 唯一见证下的读数式。
+全部机检通过（单文件 0/0、单模块 3223/0/0、全库 4083/0/10）。
+
+### §183.5 数值对照（`s201_num.py`，15 域，pyenv 3.11.8）
+
+| 判据 | 内容 | 结果 |
+|---|---|---|
+| A | `(p,n)` 候选素幂对恰 1 个 | 15/15 |
+| B | 特征 2 档 `2^m + 2 = oc` 只对 `m = d` | 4/4 |
+| C | 奇特征档 `3 + (p^m − 1)/2 = oc` 只对 `m = d` | 11/11 |
+| D | 决定式与直接枚举一致 | 15/15 |
+| E | 撞值样本（见 §183.6-6） | 2/11，期望 `[(3,1),(7,2)]` ✓ |
+| F | `ms` 侧 `3 + (q−1)/2 = oc`（奇 q 且 `−1 ∉ H`） | 6/6 |
+
+`VERDICT PASS`。样本（`q, (p,n), |商|, oc`）：GF(2) 2,(2,1),1,4；GF(3) 3,(3,1),1,4；GF(5) 5,(5,1),2,5；
+GF(7) 7,(7,1),3,6；GF(11) 11,(11,1),5,8；GF(13) 13,(13,1),6,9；GF(17) 17,(17,1),8,11；
+GF(19) 19,(19,1),9,12；GF(23) 23,(23,1),11,14；GF(4) 4,(2,2),3,6；GF(8) 8,(2,3),7,10；
+GF(9) 9,(3,2),4,7；GF(16) 16,(2,4),15,18；GF(25) 25,(5,2),12,15；GF(27) 27,(3,3),13,16。
+
+### §183.6 诚实边界（六条）
+
+1. **`∃!` 不给可计算见证**：`(p, n)` 仍未提成函数，`Classical.choose` 会带入非可计算性（与 §179.6-1、
+   §181.6-3 同一挂账）。
+2. **`orbitCount` 仍非可计算**：依赖 `Nat.card` + `Fintype`，`#eval` 不可用。
+3. **两档未合成单一代数式**：`2^n + 2` 与 `3 + (p^n − 1)/2` 差 `1/2` 与 `+2`，来源不同（前者是
+   `|K| − 1`，后者是 `(|K| − 1)/2`），当前只按 `p = 2` 分支，不假装统一。
+4. **商群结构未做**：`Kˣ/H ≅ ℤ/2` 仍空白（§182.6-3 未动）。
+5. **逐元平方判别仍空白**：`isSquareOf` 未成载体（§174.6-1 起同一条）。
+6. **新增负结论：`orbitCount` 单值不判别特征档**。数值反例两个——GF(3) 的 `oc = 4 = 2¹ + 2`、
+   GF(7) 的 `oc = 6 = 2² + 2`，与特征 2 档的闭式撞值。故「拿到读数就反推 `p = 2` 与否」**不成立**；
+   判别数据在 `(p, n)` 对，不在计数。Lean 侧与本结论一致：§181–§183 全部定理的方向都是
+   `(p, n) → 计数`，没有一条声明反向可辨识——本条只是把「为什么不能反向」写成显式记录。
+
+### §183.7 构建
+
+- 单文件类型检查：`lake env lean src\MUFPFormalization\OrbitCountUnique.lean` → 0 error / 0 warning；
+- 单模块：`lake build MUFPFormalization.OrbitCountUnique` → **3223 jobs / 0 / 0**（`b236mod.log`）；
+- 全库：`lake build MUFPFormalization` → **4083 jobs / 0 error / 10 warning**（`b236lib.log`），
+  10 条警告位置与基线逐条相同（ICVerification 82:8 / 86:10、SignatureFiber 342:48、
+  RAP4 123:2 / 124:2、RAP5a 413:2、SpectralBundle/Core 69:2、PinchTopology 389:4 / 492:2、
+  HallEmergence 1170:2）；
+- 库根 390 行 / 367 imports（字节级追加 `import MUFPFormalization.OrbitCountUnique`，追加前后
+  17150 → 17192 字节，`assert` 尾行 + 无 CRLF）。
+
+### §183.8 踩坑（四条）
+
+1. **`ExistsUnique` 的第二分量是 `∀ y, p y → y = x`（`y = x`，不是 `x = y`）**：因此
+   `Prod.ext hpe (Subtype.ext hne)` 报 `expected (q, n).1 = pn.1`；须整支反向：
+   `Prod.ext hpe.symm (Subtype.ext hne.symm)`。同一模板在 `∃!` 目标里恒反向，别照抄 `∃` 的写法。
+2. **`two_eq_zero_of_charP_two` 在本 toolchain 是「已应用实例」的定理**，类型就是 `(2:K) = 0`
+   （实例来自 section 变量），不能再接 `hc : CharP K 2`（报 `Function expected at …`）；
+   须 `have h2z : (2:K) = 0 := by haveI := hc; exact two_eq_zero_of_charP_two (K := K)`。
+3. **`split_ifs with h` 会被上下文里的 `hp2 : ¬ p = 2` 自动消解**：结果是只剩一个分支且不引入 `h`
+   （报 `unused name: h` + `Unknown identifier h` + `No goals to be solved`）；直接写 `split_ifs`
+   再给结论。另：`if_pos` / `if_neg` 已弃用（各出一条 deprecation warning，会破坏 0 warning 口径），
+   不要用它们改写 `ite`。
+4. **`hm.symm.trans hn` 的方向**：`hn : O = A`、`hm : O = B` 时要证 `A = B`，正确写法是
+   `hm.symm.trans hn`（`B = O` 接 `O = A`）；写成 `hn.symm.trans hm` 得到的是 `A = B` 的反向，
+   报 `Type mismatch`。
