@@ -14771,3 +14771,95 @@ isSquareOf : K \ {0} → Prop        -- 或二次特征 K* → {±1}
 2. **`((-1 : Kˣ) * z : K)` 要用 `Units.val_mul` 再 `simp`**：直接 `simp` 不动 `Units` 投影，
    而 `rw [Units.val_mul]` 后 `simp` 一次收掉 `↑(-1:Kˣ) = -1` 与 `-1 * ↑z = -↑z`。
    `Units.val_neg` 在本版可省（`↑(-1:Kˣ)` 由 `simp` 走 `Units.val_one` + `val_neg` 链条）。
+
+## §179 `CardPowerUniqueness`（第 230 批）
+
+### §179.1 缺口与判据
+
+§169 给的是**存在**：`[CharP K p] → ∃ n : ℕ+, Nat.Prime p ∧ |K| = p ^ n`。
+但「`p`、`n` 是否唯一」自 §169 起挂账，从未成定理。这不是装饰：`3 + k` 两档闭式
+（`2^n + 2` 与 `3 + (p^n − 1)/2`，§169 `orbit_space_ncard_of_charP_two_pow`／`..._odd`）都把 `n` 当参数写；
+若 `n` 不唯一，那两条就只是**某个 `n` 之下的读数**，不是 `K` 的不变量。
+§177 已让 `k` 有以 `|K|` 为唯一参数的基数，§178 让 `k` 的成员判定降到 `±` 对的截面，
+本条补的是**参数本身的唯一性**——`3 + k` 三项里，`3` 是标号数、`k` 是平方集势、`n` 是幂指数，三者都要当不变量用。
+
+判据取三条可机检的问法：
+1. 两个素幂表示一致吗（纯算术）；
+2. 底数是否被特征钉死（`p = ringChar K`）；
+3. 指数是否唯一（`∃! n` 形态）。
+
+### §179.2 结构观察（为什么这三条都能机检）
+
+1. **素幂唯一是 Mathlib 现成的**：`Nat.Prime.pow_inj' (hp) (hq) (hm : m ≠ 0) (hn : n ≠ 0) (h : p^m = q^n) : p = q ∧ m = n`
+   （`Data/Nat/Prime/Int.lean:44`，由 `Prime.dvd_of_dvd_pow` + `Nat.pow_right_injective` 合成）。
+   本项目只需把两个表示的 `|K|` 消掉：`h1.symm.trans h2` 即得 `p^m = q^n`。
+2. **底数 = 特征**：把 §170 的 `card_eq_pow_prime_of_charP q hc`（`∃ n : ℕ+, Nat.Prime q ∧ |K| = q^n`）
+   给的那一侧与假设的 `|K| = p^m` 相消，再套 `pow_inj'` 取第一分量，得 `p = q`。
+   取 `q := ringChar K`（`instance (priority := low) charP : CharP R (ringChar R)`，`Algebra/CharP/Defs.lean:165`），
+   立刻得 `p = ringChar K`；于是 `CharP K p` 可由 `rw [hbase]` + 现成实例拿到——**双向判据成立**。
+3. **指数唯一**：同底时 `pow_inj'` 的第二分量直接给 `m = n`；把 §169 的存在性作见证，
+   即得 `∃! n, n ≠ 0 ∧ |K| = p^n`。这一步没有任何算术奇迹，价值在于**把「存在」升成「唯一存在」**，
+   这是本条唯一不能省的一步。
+
+### §179.3 机检接口（11 定理、0 `sorry`）
+
+`MUFPF.CardPowerUniqueness`（143 行 / 7019 字节 / 5531 字符）：
+
+| 定理 | 内容 |
+| --- | --- |
+| ★★★★`prime_pow_inj` | 素幂相等的算术核（本项目接口） |
+| ★★★★★`card_pow_pair_unique` | `|K| = p^m = q^n` ⇒ `p = q ∧ m = n`（**不需 `CharP`**） |
+| ★★★★`exponent_unique` | 同底两表示的指数相等 |
+| ★★★★★`base_eq_charP` | `[CharP K q]`、`|K| = p^m` ⇒ `p = q` |
+| ★★★★★`base_eq_ringChar` | `|K| = p^m` ⇒ `p = ringChar K` |
+| ★★★★★`charP_of_card_eq_prime_pow` | `|K|` 是 `p` 的正幂 ⇒ `CharP K p` |
+| ★★★★★`card_pow_iff_charP` | **双向**：`(∃ n ≠ 0, |K| = p^n) ↔ (Nat.Prime p ∧ CharP K p)` |
+| ★★★★★`existsUnique_exponent` | `[CharP K p]`、`p` 素 ⇒ `∃! n ≠ 0, |K| = p^n` |
+| ★★★★`existsUnique_exponent_two` | 特征 2 特例 |
+| ★★★★★`orbit_count_two_pow_unique` | `∃! n ≠ 0, #(轨道空间) = 2^n + 2`（`2^n+2` 里的 `n` 唯一） |
+| ★★★★`card_power_uniqueness_verdict` | 五合取判决 |
+
+### §179.4 对「3 + k」这一侧的意义
+
+- 至此 `3 + k` **全部三项都成了不变量**：`3`（零类三型，§90 `zero_trichotomy`／§122）、
+  `k`（平方集势，§177 闭式 + §178 逐对判定）、`n`（幂指数，本条 `∃!`）；
+- `2^n + 2` 与 `3 + (p^n − 1)/2` 两条闭式里出现的 `n` 现在是**同一个、唯一的** `n`，
+  且底数被证明**只能**是特征——所以「特征」不是外部输入，而是可被 `|K|` 反推的量（`card_pow_iff_charP` 右向）；
+- 这也顺手把 §176 的「特征 2 ⟺ `p = 2`」从标号桥升成**基数判据**：
+  `∃ n ≠ 0, |K| = 2^n` 本身就是 `CharP K 2`。
+
+### §179.5 构建与数值
+
+- 单模块 `b232mod.log`：**3211 jobs / 0 warning / 0 error**（含依赖，数与 §178 的 3218 不可直接比：增量变小是上游 olean 已刷）；
+- 全库 `b232lib.log`：**4079 jobs / 0 error / 10 warning**，10 条位置与基线逐条相同；
+- 模块体量 **143 行 / 7019 字节 / 5531 字符**，11 定理、0 `def`、0 `sorry`、LF、无 BOM；
+- 数值 `s189_num.py`：15 域 × 5 检查 = **75 项 = 75/75 PASS**
+  （`A` 15 唯一素幂表示、`B` 15 底数 = 域特征、`C` 15 指数 = 维数 `d`、
+  `D` 15 `n ↦ 2^n + 2` 在 `1..24` 上单射、`E` 15 `ms` 轨道数 = 闭式（奇 `3+(q−1)/2`、特征 2 `2^d+2`））；
+- 库根 385 → **386 行**、362 → **363 imports**，末行 `import MUFPFormalization.CardPowerUniqueness`。
+
+### §179.6 诚实边界
+
+1. **唯一性 ≠ 定义函数**：`∃!` 是能做到的最强形态；把 `n` 定成 `Classical.choose` 型函数会把非可计算性带进来
+   （与本线 `nzPre`／`degPre`／`quotToSum` 的挂账同型），本批不做。
+2. **`ringChar` 的可计算性未保证**：`base_eq_ringChar` 只说「`p` 等于 `ringChar` 的值」，
+   `CharP K (ringChar K)` 是低优先级实例，弱于「能算出 `ringChar`」。
+3. **奇特征档 `3 + (p^n − 1)/2` 的 `n` 唯一性未单独写**：技术上可由 `exponent_unique` 套，
+   但要过「两边都除 2 后仍相等」的整除论证，留作下一步。
+4. `F₂`-向量空间结构（§166 残余）、`d` 的内生推导、一般 `m+n` 分块 `det`、`Fin n` 参数化的 `degenerate_ncard`，
+   照旧挂账。
+
+### §179.7 踩坑（三条）
+
+1. **引用尚未定义的辅助引理**：`base_eq_ringChar` 用了 `base_eq_charP`，而后者当时还没写，
+   报 `Unknown identifier 'base_eq_charP'`（`CardPowerUniqueness.lean:70`）。补上定义即通——
+   **注意 `open` 不传递，同批内的前向引用同样不行**。
+2. **`∃!` 的性质写在等号左边时的 `.trans` 方向**：`orbit_count_two_pow_unique` 的性质是
+   `Nat.card (…) = 2^n + 2`（计数在左），故 `hmcard : count = 2^m + 2`、`hn : count = 2^n + 2`，
+   要用 `hmcard.symm.trans hn`；写成 `hmcard.trans hn` 会被要求第二参 `2^m + 2 = ?m`，
+   报 `Application type mismatch`。**`Eq.trans` 的中间项是「第一个等式的右端」，不是「左边长得像的那个」**。
+3. **数值复刻必须先读定义**：第一版 `s189_num.py` 把轨道等价写成「`(a,b) ~ (−a,−b)`」，
+   特征 2 下 `−a = a` 于是退化成 `q²`（GF(4) 给 16、GF(8) 给 64），与闭式 `2^d + 2` 撞不上。
+   实际 `ms` 的判定式是 `ztag 相等 ∧ sqRel (b'c') (bc)`（`FieldOrbitComplete.lean:261` 的 `ms`），
+   即「零型相同 + 乘积在 `±` 下同类」，正确枚举为 `3 + |K*/±|`。改对后 15 域全 PASS。
+   **教训：数值镜像不是重新发明关系，而是逐字抄 Lean 的 `def`**——否则验的是另一个命题。
