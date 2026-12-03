@@ -15618,3 +15618,119 @@ GF(16) 一行即 §184.6-2 的边界实证：`|S| = q − 1 = 15` 而根集只�
 
 1. **类值 `def` 触发 `warn.classDefReducibility`**：`def squareMemDecidable … : DecidablePred P` 是「类类型的定义」，默认 semireducible 会报警。正解是 `@[instance_reducible]`（本批采用），而不是 `set_option warn.classDefReducibility false` 掩盖；后者会连带放过真问题。
 2. **判据里的 Python 链式比较静默写错（第三次踩判据域类错误）**：首版写成 `(d % 2 == 0) == (q - 1) % 4 == 0`，Python 把它解析成 `((d%2==0) == ((q-1)%4)) and (((q-1)%4) == 0)`，于是 A、C 两组误报 `0/11`，而 B、D、E、F 全过——不同组同时报 0 与满分，是**判据表达式错**的典型指纹（定理侧无一处改动）。改法是给每个比较加括号并把两种情况先算成布尔量（`d_even`／`four_q`／`four_pn`）再比较。
+
+## §187 `Kˣ/H` 作为**群对象**：从「指数 = 2」到「阶 2 的商群」（第 238 批）
+
+### §187.0 缺口
+
+§178 在 `sqSubgroup_index_eq_two` 的注释里写下了「`H.index = 2`（等价于 `Kˣ/H ≅ ℤ/2`）」，
+但那一侧只有**指数**这一条 `Nat` 等式是机检的：`Kˣ/H` 从未作为**群对象**出现过。
+`⧸` 只给商类型，群结构要 `H.Normal`；没有正规性，`x * x`、`1` 这些符号在商上根本不可写，
+「商群」只能作为一句话存在。§182.6-3 也把「商群结构 `Kˣ/H ≅ ℤ/2` 未做」列在边界里。
+本批补的正是这两级之间的落差：**指数（一个数字）→ 商群（一个类型 + 群结构 + 四条不变量）**。
+
+### §187.1 做法
+
+1. **正规性免费**：`Kˣ` 是交换群，`Subgroup.normal_of_isMulCommutative` 对**任何**子群给 `Normal`，
+   既不需要 `(2:K) ≠ 0`、也不需要指数 2。于是 `instance sqSubgroupNormal` 一挂，
+   `sqQuotient K := Kˣ ⧸ sqSubgroup K` 立刻是群，且该实例**全局可用**（`h2` 不进入类型类搜索）。
+2. **阶**：`Subgroup.index_eq_card : H.index = Nat.card (G ⧸ H)`（无 `Fintype` 前提），
+   与 §178 的 `H.index = 2` 合成 `Nat.card (sqQuotient K) = 2`。
+3. **指数 2**：**不走** `pow_card_eq_one`（它要 `Fintype`，而 `Fintype (Quotient …)` 在本 toolchain
+   合成失败，见 §187.8-1），改走 `Nat.card_eq_two_iff` 的二点枚举：`{a,b} = univ`、`a ≠ b`。
+   再用「`1` 必是 `a` 或 `b`」把群劈成两种情形，每种情形下只剩一个非平凡元，
+   「`y*y = y`」这一支由 `mul_left_cancel` 排掉（`y*y = y*1 ⟹ y = 1`），得 `x * x = 1`。
+   副产品 `eq_of_ne_one`：非单位元唯一——这正是下批构造 `≃* ZMod 2` 的枢纽。
+4. **核**：`QuotientGroup.ker_mk'` 直接给 `(mk' H).ker = H`——商映射只把 `H` 打成单位。
+
+### §187.2 接口（158 行 / 5386 字符 / 6 定理 + 2 def + 1 instance）
+
+1. `abbrev sqQuotient (K) : Type u := Kˣ ⧸ sqSubgroup K`——商**群**类型；
+2. `instance sqSubgroupNormal (K) : (sqSubgroup K).Normal`——交换性给的正规性，无前提；
+3. `def sqQuotientMk (K) : Kˣ →* sqQuotient K`——商映射 `QuotientGroup.mk'`；
+4. ★★★★`sqQuotient_ker : (sqQuotientMk K).ker = sqSubgroup K`；
+5. ★★★★★`sqQuotient_card (h2) : Nat.card (sqQuotient K) = 2`；
+6. ★★★★★`sqQuotient_mul_self (h2) : ∀ x, x * x = 1`；
+7. ★★★★`eq_of_ne_one (h2) : x ≠ 1 → y ≠ 1 → x = y`；
+8. ★★★★`sqQuotient_nontrivial (h2) : Nontrivial (sqQuotient K)`；
+9. ★★★★★`sq_quotient_group_verdict (h2)`：五合取（阶 2 ∧ 自乘单位 ∧ 非平凡 ∧ 核 = H ∧ 指数 = 商群阶）。
+
+### §187.3 关键证明结构
+
+`sqQuotient_mul_self` 是唯一有技巧的一条，骨架三段：
+
+1. `hmem : ∀ y, y = a ∨ y = b`（从 `{a,b} = univ` 拉成员资格）；
+2. `hone : (1 : sqQuotient K) = a ∨ 1 = b`（`hmem 1`）；
+3. `aux : (∀ z, z = y ∨ z = 1) → y * y = 1`——若 `y*y = y` 则 `y = 1`（消去律），若 `y*y = 1` 直接成立。
+
+然后按 `hone` 分两种情形，把「非平凡元」定成 `b` 或 `a`，`aux` 一用即闭。
+`eq_of_ne_one` 复用同一套 `hmem`/`hone`，只是把 `aux` 换成「`z ≠ 1 → z = b`（或 `= a`）」。
+
+### §187.4 语义
+
+「指数 2」这句话现在有三条**同时机检**的写法，且它们被显式连成一条等式：
+
+- `(sqSubgroup K).index = 2`（§178）；
+- `Nat.card (sqQuotient K) = 2`（本批 5）；
+- `(sqSubgroup K).index = Nat.card (sqQuotient K)`（本批 9 的第五合取）。
+
+也就是说，从此「`Kˣ/H` 有两个元素」不再是对指数的口头翻译，而是**一个群类型的两条不变量**：
+阶为 2、每元自乘得 1。这两个条件合起来刻画了唯一的阶 2 群（同构意义下），
+但**同构本身没有构造**（见 §187.6-1）。
+
+### §187.5 数值复核（`s215_num.py`，15 域，五判据）
+
+| 域 | q | \|H\| | 指数 | 商阶 | 非单位类 | 核对齐 |
+|---|---|---|---|---|---|---|
+| GF(3) | 3 | 1 | 2 | 2 | 1 | ✓ |
+| GF(5) | 5 | 2 | 2 | 2 | 1 | ✓ |
+| GF(7) | 7 | 3 | 2 | 2 | 1 | ✓ |
+| GF(11) | 11 | 5 | 2 | 2 | 1 | ✓ |
+| GF(13) | 13 | 6 | 2 | 2 | 1 | ✓ |
+| GF(17) | 17 | 8 | 2 | 2 | 1 | ✓ |
+| GF(19) | 19 | 9 | 2 | 2 | 1 | ✓ |
+| GF(23) | 23 | 11 | 2 | 2 | 1 | ✓ |
+| GF(9) | 9 | 4 | 2 | 2 | 1 | ✓ |
+| GF(25) | 25 | 12 | 2 | 2 | 1 | ✓ |
+| GF(27) | 27 | 13 | 2 | 2 | 1 | ✓ |
+
+特征 2 四域（GF(2)/GF(4)/GF(8)/GF(16)）：`H = Kˣ`（Frobenius 满射），`|H| = q − 1`，商平凡，
+`h2` 前提不成立，**只计 B**（`coset(u)² = H` 在任何群中都平凡成立）。
+
+判据：A 指数 2（11/11）、B 自乘平凡（15/15）、C 商阶 2（11/11）、D 非单位元唯一（11/11）、
+E 核对齐（11/11），**TOTAL 59 / PASS 59 / FAIL 0**。
+
+### §187.6 边界（六条）
+
+1. **`≃* ZMod 2` 未构造**：本批只到「阶 2 的群 + 两条不变量」；显式同态
+   `toZMod2 : sqQuotient K →* ZMod 2`（`x ↦ if x = 1 then 0 else 1`）与双射留给下一批，
+   `eq_of_ne_one` 已把 `map_mul'` 的第三个分支（`x ≠ 1 ∧ y ≠ 1 ⟹ x*y = 1`）备好；
+2. **`Nat.card` 未转成 `Fintype.card`**：`Fintype (Quotient …)` 合成失败（§187.8-1），
+   故 `Nat.card` 是唯一口径，`Fintype.card_congr` 那条通道没走；
+3. **商群元素不可计算**：元素仍是 `Quotient`，代表元只能经 `Quotient.out`（非可计算），
+   故 `sqQuotient` 不能 `#eval`；
+4. **`h2` 仍是前提**：特征 2 商平凡（`H = Kˣ`），三条不变量退化为 `Nat.card = 1` 且 `x*x = 1` 仍真、
+   非平凡失效，本批不覆盖该档；
+5. **正规性取的是交换性通道**：`Subgroup.normal_of_index_eq_two`（需要 `h2`）同样可用，
+   本批选 `normal_of_isMulCommutative` 是为了让实例**无条件**成立（`h2` 只留在三条不变量上）；
+6. 照旧挂账：`K` 的 `F₂`-向量空间结构、`Fin n` 参数化、`squareTest`/`squareMemDecidable` 的
+   `decide` 层一致性、§182 的 `±` 商与本节的正规商之间的关系（两者是**不同的**商：
+   `Kˣ/±` 阶 `(q−1)/2`，`Kˣ/H` 阶 2，不可混同）。
+
+### §187.7 构建
+
+- 单文件 `lake env lean`：0 error / 0 warning；
+- 单模块 `lake build MUFPFormalization.SqQuotientGroup`：**3221 jobs / 0 / 0**（`b240mod.log`）；
+- 全库 `lake build MUFPFormalization`：**4089 jobs / 0 error / 10 warning**（`b240lib.log`，位置同基线）；
+- 库根 `src/MUFPFormalization.lean` = 394 行 / 371 imports，末行 `import MUFPFormalization.SqQuotientGroup`。
+
+### §187.8 踩坑
+
+1. **`Fintype (Quotient …)` 在本 toolchain 合成不出来**：`haveI : Fintype (sqQuotient K) := Fintype.ofFinite _`
+   在 `Finite (Kˣ ⧸ H)` 这一步就 `synthInstanceFailed`（`Quotient` 的 `Finite`/`Fintype` 实例没有接上）。
+   连带 `pow_card_eq_one`（要 `[Fintype G]`）整条路线作废。改用 `Nat.card_eq_two_iff` 的二点枚举后
+   完全不需要 `Fintype`——这是一次「换通道而不是降级」的例子：结论（阶 2 ⟹ 自乘单位）一个字没改。
+2. **`Subgroup.normal_of_comm` 已弃用**：`#check` 直接回 warning「Use `Subgroup.normal_of_isMulCommutative`」。
+   本批按提示换名；老名字仍能编译，但会把 10 条警告基线顶到 11 条。
+3. **`Nat.card_eq_two_iff` 的形状**：给的是 `∃ x y, x ≠ y ∧ {x, y} = Set.univ`（集合等式，不是 `Finset`），
+   成员资格要 `rw [huniv]; trivial` 再 `simpa` 取出 `y = a ∨ y = b`；直接 `simp [huniv]` 不收敛。
