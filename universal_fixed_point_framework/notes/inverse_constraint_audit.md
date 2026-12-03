@@ -15335,3 +15335,112 @@ GF(9) 9,(3,2),4,7；GF(16) 16,(2,4),15,18；GF(25) 25,(5,2),12,15；GF(27) 27,(3
 4. **`hm.symm.trans hn` 的方向**：`hn : O = A`、`hm : O = B` 时要证 `A = B`，正确写法是
    `hm.symm.trans hn`（`B = O` 接 `O = A`）；写成 `hn.symm.trans hm` 得到的是 `A = B` 的反向，
    报 `Type mismatch`。
+
+## §184 逐元平方判别：Euler 判据收成幂等式（第 235 批）
+
+### §184.0 定位
+
+「哪些 `c` 是平方」是这条链上唯一从 §174 挂到 §182 都没落地的开口（§174.6-1／§175.6-1／§176.6-3／§177.6-1／§178.6-2／§180.6-1／§182.6-1 同一条）。困难不在缺定理，而在缺**载体**：`sqImageSet K := {y | ∃ z : Kˣ, y = ↑z * ↑z}` 是存在式定义，「判定一个具体 `x`」在命题层只能展开存在量词；纯内生规则又禁止枚举元素，也禁止引入二次特征符号（`χ(x) := x^{(q-1)/2}` 会带进一个外部函数符号，其取值还须另证）。§178 把 `±` 对降成截面（`x` 与 `−x` 恰一元是平方），但仍是**逐对**命题，没给出「给定 `x` 怎么算」。
+
+本批不引入新符号，把判别写成 `K` 里**已有的幂运算**：`x ^ ((|K|−1)/2) = 1`。这不是把 Euler 判据当**假设**，而是把它证成定理——正向靠 Fermat 小定理，反向靠「多项式根数 ≤ 次数」这条纯代数上界反夹。
+
+### §184.1 缺口（形式化陈述）
+
+三重：
+
+1. **计数已知、集合未知**：§177 已有 `|sqImageSet K| = (|K|−1)/2`，但只有基数，没有集合描述；基数相等回答不了「这个 `x` 在不在里」。
+2. **判据写不出来**：库内没有 `IsSquare` 谓词载体（§178 已记录）；`sqImageSet` 的存在式在 `DecidableEq` 下虽可判定，判定要遍历 `Kˣ`，是 `O(|K|)` 次乘法。
+3. **反向包含无路**：即便猜出 `x^d = 1 ⟹ x ∈ S`，也要「`x^d = 1` 在 `Kˣ` 里恰有 `d` 个解」，常规做法是 `IsCyclic` + 生成元指数（§171 用过 `IsCyclic.exists_generator`，但那里只要存在性，这里要精确计数）——那是外部结构输入。
+
+### §184.2 方法：用根数上界反夹，不用生成元
+
+1. **正向 `S ⊆ rootSet`**：`x = z·z` ⇒ `x^d = z^{2d} = z^{|K|−1} = 1`（`FiniteField.pow_card_sub_one_eq_one`，只需 `z ≠ 0`）；`2d = |K|−1` 由奇特征（`|K|−1` 偶）给出。
+2. **上界 `|rootSet| ≤ d`**：`rootSet (X^d − 1) K` 是 `(p.aroots K).toFinset`，`Polynomial.ncard_rootSet_le` 给 `|rootSet| ≤ natDegree = d`——**不需要** `X^d − 1` 可分、不需要分裂域、不需要 `Kˣ` 循环。
+3. **夹逼**：`|S| = d`（§177）+ `S ⊆ rootSet` + `|rootSet| ≤ d` ⇒ `S = rootSet`（`Set.eq_of_subset_of_ncard_le`）。
+
+于是 `x ∈ S ↔ x^d = 1` 变成 `rootSet` 的成员判定，再用 `Polynomial.mem_rootSet_of_ne`（`halfPoly ≠ 0`）化成 `aeval x (X^d − 1) = 0`，`simp` 得 `x^d − 1 = 0`。判别式落在**一次幂运算 + 一次比较**上。
+
+这一路的意义：把「精确计数 `d`」这个通常会引 `IsCyclic` 的需求，换成「上界 `≤ d`」这个对任意域都成立的纯代数事实；下界（`= d`）来自 §177 的集合基数。两个不同来源的数在 `d` 处相遇，才是夹逼成立的原因——§177 若有误，本批的集合等式立刻崩，反之亦然。
+
+### §184.3 接口（13 定理 + 3 def）
+
+L55 `abbrev halfExp (K) : ℕ := (|K|−1)/2`；L58 `noncomputable def halfPoly (K) : Polynomial K := X^d − C 1`；
+L62 `two_mul_half_exp (h2) : 2*d = |K|−1`（★★★★）；
+L71 `half_exp_pos (h2) : 0 < d`；
+L77 `halfPoly_ne_zero (h2) : halfPoly K ≠ 0`；
+L81 `units_pow_card_sub_one (z : Kˣ) : (z:K)^(|K|−1) = 1`；
+L85 `sqImageSet_subset_rootSet (h2) : S ⊆ rootSet`（★★★★★）；
+L98 `rootSet_ncard_le (h2) : |rootSet| ≤ d`（★★★★★）；
+L105 `sqImageSet_eq_rootSet (h2) : S = rootSet`（★★★★★）；
+L112 `mem_sqImageSet_iff_pow_half (h2) (x) : x ∈ S ↔ x^d = 1`（★★★★★ Euler 判据）；
+L119 `noncomputable def squareTest (h2) (x) : Bool := decide (x^d = 1)`（★★★★★）；
+L123 `squareTest_eq_true_iff (h2) (x) : squareTest h2 x = true ↔ x ∈ S`（★★★★★）；
+L129 `neg_one_ne_one_of_two_ne_zero (h2) : (−1:K) ≠ 1`；
+L136 `neg_one_pow_half_eq_one_iff (h2) : (−1)^d = 1 ↔ Even d`（★★★★）；
+L146 `neg_one_mem_sqImageSet_iff (h2) : (−1) ∈ S ↔ Even d`（★★★★）；
+L152 `euler_criterion_verdict (h2)`（★★★★★ 五合取：指数算术 / 集合等式 / Euler 判据 / 判定函数 / `−1` 一致性）。
+
+### §184.4 证明骨架（关键两步）
+
+正向（L85）：
+
+    rw [Polynomial.mem_rootSet_of_ne (halfPoly_ne_zero h2)]
+    have hval : (Polynomial.aeval ((z:K)*(z:K))) (halfPoly K) = ((z:K)*(z:K))^d - 1 := by simp [halfPoly]
+    rw [hval, mul_pow, ← pow_add, hsplit, units_pow_card_sub_one]
+    ring
+
+其中 `hsplit : d + d = |K|−1` 由 `two_mul_half_exp` 反写。
+
+上界（L98）：
+
+    have h := Polynomial.ncard_rootSet_le (halfPoly K) K
+    rw [halfPoly, Polynomial.natDegree_X_pow_sub_C] at h
+    exact h
+
+判据（L112）只需把 `rootSet` 成员换成 `aeval ... = 0` 再 `simp`（`sub_eq_zero` 收尾）。
+
+### §184.5 数值六判据（`s212_num.py`，15 域，pyenv 3.11.8）
+
+域取 `s174_num.py` 的 `FIELDS`（素域 2,3,5,7,11,13,17,19,23 + GF(4),GF(8),GF(9),GF(16),GF(25),GF(27)）。判据域**与定理前提同域**：A–D、F 只在 11 个奇特征域上判，E 是 4 个特征 2 域的负对照。
+
+- A 指数算术：`2*((q−1)/2) = q−1` → **11/11 PASS**
+- B Euler 判据逐元：`∀x, (x ∈ S) ↔ (x^d = 1)` → **11/11 PASS**
+- C 夹逼紧：`|{x : x^d = 1}| = d = |S|` → **11/11 PASS**
+- D `−1` 一致性：`(−1 ∈ S) ↔ (d 偶) ↔ (4 ∣ q−1)` → **11/11 PASS**
+- E 特征 2 负对照：`|S| = q−1` 但 `|{x: x^d = 1}| ≠ |S|` → **4/4 PASS**
+- F 与 §183 交叉：`3 + |S| = 3 + d`（即 `orbitCount` 奇特征档）→ **11/11 PASS**
+
+`VERDICT PASS`。
+
+样本（`q, d, |S|, |{x^d=1}|, −1∈S, d 偶`）：GF(3) 1,1,1,F,F；GF(5) 2,2,2,T,T；GF(7) 3,3,3,F,F；GF(11) 5,5,5,F,F；GF(13) 6,6,6,T,T；GF(17) 8,8,8,T,T；GF(19) 9,9,9,F,F；GF(23) 11,11,11,F,F；GF(9) 4,4,4,T,T；GF(25) 12,12,12,T,T；GF(27) 13,13,13,F,F。
+
+特征 2 负对照（`q, d, |S|, |{x^d=1}|`）：GF(2) 0,1,2；GF(4) 1,3,1；GF(8) 3,7,1；GF(16) 7,15,1。（GF(2) 的 `d = 0`，`x^0 = 1` 对 `x = 0` 也成立，故根集为全域 2 个；GF(4)/GF(8)/GF(16) 的根集只有 `1`。）
+
+### §184.6 边界（六条）
+
+1. **`squareTest` 不是多项式时间算法**：`decide (x^d = 1)`，`d` 是 `Nat` 指数，幂运算走二进制 `O(log d)` 次乘法，但 `d` 本身是 `|K|` 量级且 `Fintype.card K` 要能算。相对旧路径（枚举 `Kˣ`，`O(|K|)` 次乘法）降了一档，但不是「与 `|K|` 无关」。
+2. **只在奇特征档成立**：`h2 : (2:K) ≠ 0` 是 L62 指数偶、L85 正向、L105 夹逼的共同前提。特征 2 档 `|S| = |K|−1`（§177），而 `X^d − 1` 的根集恒为 `{1}`，等式与判据**都不成立**——E 判据就是这条的记录。
+3. **未做 `DecidablePred` 实例**：只给 `Bool` 函数 + `iff`，没挂 `instance : DecidablePred (· ∈ sqImageSet K)`（避免与既有 `Fintype` 路径的实例相撞）；需要 `decide` 的下游自己用 `squareTest_eq_true_iff` 转。
+4. **未证 `X^d − 1` 可分**：全程只用根数上界，不用「根全在 `K` 里」。这是本批的优点也是边界——等式 `S = rootSet` 恰好说明根都在 `K` 里（左边在 `K` 里），但重数／可分性没做，也不需要。
+5. **`halfExp` 是 `abbrev` 不是 `def`**：为让 `rw [halfExp]` 与陈述层展开都成立；代价是它没有独立的不动点语义，只是记号。下游若要当函数读（如 §183 的 `orbitCount`），须另立 `def`。
+6. **未与 §183 的 `(p,n)` 对接**：`d` 目前是 `(|K|−1)/2` 的 `Nat` 表达式，没写成 `(p^n − 1)/2`；§183 `orbitCount_determined_by_pair` 已给按 `(p,n)` 的计数式，本批 `d` 与它同值但未接桥。接桥只需 `rw [card_eq_pow_of_charP]`，留作下一批。
+
+### §184.7 构建
+
+- 单文件 `lake env lean`：0 error / 0 warning（修复 8 轮，见 §184.8）。
+- 单模块 `lake build MUFPFormalization.EulerCriterion`：**3218 jobs / 0 error / 0 warning**（`b237mod.log`）。
+- 全库 `lake build MUFPFormalization`：**4084 jobs / 0 error / 10 warning**（`b237lib.log`；10 条警告位置与 §183 基线逐条相同：ICVerification 82:8 / 86:10、SignatureFiber 342:48、RAP4 123:2 / 124:2、RAP5a 413:2、SpectralBundle/Core 69:2、SpectralBundle/PinchTopology 389:4 / 492:2、HallEmergence 1170:2）。
+- 库根：391 行 / 368 imports（字节级追加，末行 `import MUFPFormalization.EulerCriterion`）。
+- 模块本体：162 行 / 6182 字符 / 13 定理 + 3 def（`halfExp` abbrev、`halfPoly`、`squareTest`）/ 0 sorry / LF / 无 BOM。
+- 探针文件 `Scratch184.lean`（测 `abbrev` 与 `K[X]` 记法）用后即删，未入库根。
+
+### §184.8 踩坑（八条，本批实测）
+
+1. **`K[X]` 不是默认可用的多项式记法**：`halfPoly ... : K[X]` 被解析成 `GetElem K X`，报 `typeclass instance problem is stuck ... GetElem (Type u)`。改用 `Polynomial K` 显式写出。Mathlib 的 `R[X]` 是 `scoped[Polynomial]` 记法，未 `open Polynomial` 时不可用。
+2. **`Polynomial.IsRoot.def` 不能直接 `rw` 到 `x ∈ p.rootSet K` 上**：`rootSet` 的定义是 `(p.aroots S).toFinset`（`Finset` 强制转 `Set`），不是 `{x | IsRoot p x}`，故 `change p.IsRoot x` 报 `not definitionally equal`。正解是 `Polynomial.mem_rootSet_of_ne (hp)`（需 `[IsDomain T]`、`[IsTorsionFree T S]`，域对自身自动成立），或 `mem_rootSet`（多一个 `p ≠ 0` 合取）。
+3. **`Polynomial.natDegree_X_pow_sub_C` 无显式参数**：类型就是 `(X^n − C a).natDegree = n`；写成 `natDegree_X_pow_sub_C (h : 0 < n)` 报 `Function expected`。正确用法是先 `rw [halfPoly]` 再 `rw [Polynomial.natDegree_X_pow_sub_C]`。
+4. **`Polynomial.monic_X_pow_sub_C` 要 `n ≠ 0` 不是 `0 < n`**：报 `Application type mismatch ... expected ?m ≠ 0`，须 `Nat.pos_iff_ne_zero.mp`。
+5. **`aeval_X` / `aeval_C` 必须带 `Polynomial.` 前缀**：裸写报 `Unknown identifier`。但即便带前缀，`simp only [...]` 也未必一次到位（`Polynomial.aeval a 1` 还要 `map_one` 一类），本批改为先 `have hval : aeval a p = a^d − 1 := by simp [halfPoly]` 再 `rw [hval]`，一步干净。
+6. **`ring` 在含 `aeval` 的目标上会失败**：中间态 `1 - (aeval (↑z^2)) 1 = 0` 不是环项，`ring` 报 "failed to close the goal ... try ring_nf"。改成先算出 `hval` 消掉 `aeval`，`ring` 只处理 `1 - 1 = 0`。
+7. **`Even (Fintype.card Kˣ)` 与 `Even (Nat.card Kˣ)` 不是同一写法**：`card_units_nat_eq` 的 LHS 是 `Nat.card Kˣ`，直接 `rw` 到 `Fintype.card Kˣ` 上报 `Did not find an occurrence of the pattern Nat.card ?mˣ`；须先 `rw [← Nat.card_eq_fintype_card]`。
+8. **`abbrev` 展开的两种场合要分开**：`rw [halfExp]` 可展开（L67）；但陈述层等式（如 `2 * halfExp K = ...`）里 `omega` 不认 `halfExp` 的内部结构，须先 `have h2d := two_mul_half_exp` 拿显式式再 `omega`。

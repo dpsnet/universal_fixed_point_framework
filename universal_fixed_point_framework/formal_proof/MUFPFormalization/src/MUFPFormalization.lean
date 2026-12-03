@@ -388,3 +388,4 @@ import MUFPFormalization.SquareSectionEquiv
 import MUFPFormalization.OrbitCountParam
 import MUFPFormalization.SignCosetSplit
 import MUFPFormalization.OrbitCountUnique
+import MUFPFormalization.EulerCriterion
