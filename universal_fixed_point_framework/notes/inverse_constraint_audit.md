@@ -16205,3 +16205,194 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
 - `if_neg`／`if_false` 在本 toolchain 均已弃用（会记 warning），改用 `simp only [h, ite_false]`。
 - `rw [hvu]` 在 `rintro (rfl | rfl)` 后会把 `u` 整体替换掉，导致「未知标识符 `u`」；改成 `rintro (hvu | hvu)` 再逐支 `rw [hvu]`。
 - 证 `u ≠ -u` 时 `rw [hv]` 会同时改写 `u + u` 的两处 `u`，必须 `nth_rewrite 2 [hv]` 只改第二处，才能落到 `add_neg_cancel` 的形状。
+
+## §193 特征 2 退化档的类型级定理化（第 244 批）
+
+### §193.0 开口来源与目标
+
+§192 的三条核心结构定理——`orbit_ncard_two`（轨长恒 2）、`stabilizer_eq_bot`（稳定子平凡）、
+`ker_eq_bot`（作用核平凡）——签名里都带 `(2 : K) ≠ 0`。这意味着符号作用的结构图象只被
+在奇特征档证明过；特征 2 一档当时只有一句散文（“轨道塌成单点”），没有类型级定理。
+§192.5-2 把它列为四条边界中的第二条。
+
+本批的目标不是再算一个基数，而是把退化档的**结构**写成定理：作用平凡、轨道是单点、
+稳定子与核双双等于 `⊤`、`±` 商与 `Kˣ` 同构，并给出三个双向判据，说明“退化”不是某个
+域恰好如此，而是特征 2 的充要条件。
+
+模块：`src/MUFPFormalization/CharTwoDegeneration.lean`，命名空间
+`MUFPF.CharTwoDegeneration`，200 行 / 7069 字符 / 16 定理 + 1 def / 0 sorry / 0 warning。
+
+### §193.1 特征判据与集商塌缩
+
+`neg_one_eq_one_of_two_eq_zero`：`(2 : K) = 0 → (-1 : K) = 1`。走
+`neg_eq_iff_add_eq_zero`，把 `-1 = 1` 化成 `1 + 1 = 0`，再用 `norm_num` 把 `1 + 1`
+认成 `2`。
+
+`two_eq_zero_of_neg_one_eq_one`：反向。`2 = 1 + 1 = (-1) + 1 = 0`，最后一步用
+`neg_add_cancel`（`-a + a = 0`）。
+
+`two_eq_zero_iff_neg_one_eq_one`：两者合成双向判据，把“特征 2”统一到 `-1 = 1` 这个
+在单位群上更直接的形式。
+
+`unitSqSetoid_r_iff_eq_of_neg_one (h : -1 = 1) : (unitSqSetoid K).r z w ↔ z = w`：
+§180 的 `±` 集商在退化档退化成相等关系——每一类只剩一个元素。第二支
+（`z = -w`）用 `neg_one_mul` 把 `z = -w` 改写成 `z = (-1) * w`，再 `rw [h, one_mul]`。
+
+### §193.2 作用平凡化
+
+`neg_eq_self_of_neg_one (h) (u) : -u = u`：`Units.ext` 后落到 `K` 上的
+`-(u : K) = (u : K)`，用 `val_neg_unit` 与 `neg_one_mul` 转成 `(-1) * u = u`。
+
+`toSign_eq_one_of_neg_one (h) (z) : toSign K z = 1`：用 §188 的
+`mult_zmod_two_eq_one_or`（目标群只有两个元素）分两支，`ofAdd 1` 支由 `h` 给出。
+
+`smul_eq_self_of_neg_one (h) (z) (u) : z • u = u`：`show toSign K z * u = u`，
+把实例定义展开后 `rw [toSign_eq_one_of_neg_one h z, one_mul]`。
+
+### §193.3 轨道塌成单点
+
+`orbit_eq_singleton_of_neg_one (h) (u) : orbit (ℤ/2) u = {u}`：`ext v` 后把
+`mem_orbit` 的析取逐支处理，`v = -u` 一支用 `neg_eq_self_of_neg_one` 折回 `v = u`。
+
+`orbit_ncard_one_of_neg_one (h) (u) : (orbit u).ncard = 1`：改写为单点集后
+`Set.ncard_singleton`。这是 `orbit_ncard_two` 在退化档的对照定理。
+
+### §193.4 稳定子与作用核双双顶满
+
+`stabilizer_eq_top_of_neg_one (h) (u) : stabilizer (ℤ/2) u = ⊤` 与
+`ker_eq_top_of_neg_one (h) : (toSign K).ker = ⊤`：`ext z` 后两支，
+`→` 支直接给 `Subgroup.mem_top z`，`←` 支分别用 `MulAction.mem_stabilizer_iff`、
+`MonoidHom.mem_ker` 折到 `smul_eq_self_of_neg_one` / `toSign_eq_one_of_neg_one`。
+
+语义：非退化档的 `stabilizer_eq_bot`／`ker_eq_bot` 在退化档整体翻成 `⊤`——不是“更弱”，
+而是相反的极端。这两条正是 §192.5-2 指名缺失的类型级事实。
+
+### §193.5 商、轨道数与读数
+
+`signQuotEquivSelfOfNegOne (h) : Quotient (unitSqSetoid K) ≃ Kˣ`：`toFun` 走
+`Quotient.liftOn`，良定义性由 `unitSqSetoid_r_iff_eq_of_neg_one` 的单向给出；
+`left_inv` 用 `Quotient.inductionOn`。
+
+`signQuotient_ncard_of_neg_one (h) : Nat.card (Quotient (unitSqSetoid K)) = |K| − 1`：
+经上面的同构落到 §165 的 `card_units_nat_eq`。对照 §192 的
+`orbit_quotient_ncard (h2) = (q − 1)/2`，同一读数的两支现在是 `q − 1` 与 `(q − 1)/2`。
+
+`orbit_quotient_ncard_neg_one (h) : Nat.card (轨道商) = |K| − 1`：先经
+`orbitQuotEquivSignQuot` 换到集商，再套上一条。
+
+`orbitCount_neg_one (h) : orbitCount K = 3 + (|K| − 1)`：`orbitCount_eq_three_add_action_orbits`
+（§192 的读数分解）直接代入。
+
+`orbitCount_neg_one_eq_card_add_two (h) : orbitCount K = |K| + 2`：`omega`，需要
+`Fintype.card_pos` 把 `|K| − 1` 的截断处理掉。
+
+`orbitCount_charP_two [CharP K 2] : orbitCount K = |K| + 2`：只经
+`neg_one_eq_one_of_charP_two`（§175）一条桥进入，不显式传 `-1 = 1`。
+
+### §193.6 三个双向判据
+
+| 判据 | 陈述 | 反向见证 |
+| --- | --- | --- |
+| `forall_orbit_singleton_iff` | 全部轨道单点 ⟺ `-1 = 1` | 取 `u = 1`，`-1 ∈ orbit 1 = {1}` |
+| `forall_smul_eq_self_iff` | 作用恒等 ⟺ `-1 = 1` | 取 `z = ofAdd 1`、`u = 1` |
+| `ker_eq_top_iff` | 作用核顶满 ⟺ `-1 = 1` | `ofAdd 1 ∈ ker` 即 `-1 = 1` |
+
+三条反向都走“取见证元素”的路子，不需要额外结构。它们把 §193.2–§193.4 的单向定理闭成
+充要条件，也就把“退化档”从“一类域的性质”提升成“特征 2 的判据”。
+
+`char_two_degeneration_verdict`（五合取）：轨道单点判据、核顶满判据、轨长恒 1、
+稳定子顶满、读数 `|K| + 2`。
+
+### §193.7 数值对照（`s221_num.py`，94/94 PASS）
+
+15 域四组判据：
+
+| 组 | 判据 | 域数 | 检查数 |
+| --- | --- | --- | --- |
+| A | 特征 2：轨道全单点、稳定子为整群（2）、核为整群（2）、轨道数 = `q − 1` | 4 | 16 |
+| B | 奇特征：轨道全二元、稳定子平凡（1）、核平凡（1）、轨道数 = `(q − 1)/2` | 11 | 44 |
+| C | `orbitCount = 3 + 轨道数`（全 15 域）＋ 特征 2 档 `orbitCount = q + 2`（4 域） | 15 | 19 |
+| D | “全单点轨道 ⟺ `p = 2`”（全 15 域） | 15 | 15 |
+
+字段表（`orbitCount` 列即 §192 读数分解的数值实现）：
+
+| GF(p^n) | q | 轨道数 | 轨长集 | 稳定子集 | 核 | orbitCount |
+| --- | --- | --- | --- | --- | --- | --- |
+| GF(2) | 2 | 1 | {1} | {2} | 2 | 4 |
+| GF(3) | 3 | 1 | {2} | {1} | 1 | 4 |
+| GF(5) | 5 | 2 | {2} | {1} | 1 | 5 |
+| GF(7) | 7 | 3 | {2} | {1} | 1 | 6 |
+| GF(11) | 11 | 5 | {2} | {1} | 1 | 8 |
+| GF(13) | 13 | 6 | {2} | {1} | 1 | 9 |
+| GF(17) | 17 | 8 | {2} | {1} | 1 | 11 |
+| GF(19) | 19 | 9 | {2} | {1} | 1 | 12 |
+| GF(23) | 23 | 11 | {2} | {1} | 1 | 14 |
+| GF(4) | 4 | 3 | {1} | {2} | 2 | 6 |
+| GF(8) | 8 | 7 | {1} | {2} | 2 | 10 |
+| GF(9) | 9 | 4 | {2} | {1} | 1 | 7 |
+| GF(16) | 16 | 15 | {1} | {2} | 2 | 18 |
+| GF(25) | 25 | 12 | {2} | {1} | 1 | 15 |
+| GF(27) | 27 | 13 | {2} | {1} | 1 | 16 |
+
+数值侧的关键负结论：`orbitCount` 在退化档**没有**变成特征判别器。表中 GF(2) 与 GF(3)
+同为 4、GF(4) 与 GF(7) 同为 6、“GF(16)=18 与某个奇特征域”可继续配平（方程
+`q' − 1 = 2(q − 1)` 有解）。这正是 §183 的负结论在退化档的延续：判别数据在 `(p, n)` 对，
+不在单值 `orbitCount` 里。本批的定理方向仍然全是“特征 → 结构 → 读数”，不是“读数 → 特征”。
+
+### §193.8 边界（诚实清单）
+
+1. **`CharP` 只经一条桥进入**：本模块主体以 `(-1 : K) = 1` 为单位（比 `CharP K 2` 弱且更贴近
+   单位群），`CharP K 2` 只在 `orbitCount_charP_two` 里出现一次。未把 `orbitCount` 写成
+   `CharP` 参数化的函数族。
+2. **作用群仍固定 `Multiplicative (ZMod 2)`**：未做“任意阶 2 群”的一般化，也未走
+   `MulAction.compHom`。§192.5-1 的这条边界原样保留。
+3. **两条同构非可计算**：`signQuotEquivSelfOfNegOne` 走 `Quotient.liftOn`，`Quotient` 的
+   `left_inv` 用 `inductionOn`，都不产生可计算见证。
+4. **基数口径仍是 `Nat.card`／`Fintype.card` 混用**：`orbitCount` 本身不可计算，本批没有改变
+   这一点；`|K| − 1` 的截断靠 `Fintype.card_pos` 与 `omega` 处理，未做显式 `1 ≤ |K|` 前提。
+5. **未收 `Fin n` 参数化的 `degenerate_ncard`**：§162 遗留的“只有 `Fin 4` 特例”这条边界
+   本批没有动——本批补的是特征 2 退化档，不是维数参数化。
+6. **没有做“退化档 ⇒ 特征是 2”的域论证明**：`two_eq_zero_iff_neg_one_eq_one` 只在域上成立，
+   没有推广到一般交换环（那里 `-1 = 1` 不蕴含 `2 = 0` 之外的病态情形，例如 `CharP 0` 的
+   `ℤ/2` 商以外的构造未讨论）。
+
+### §193.9 踩坑（本批新增五条）
+
+1. `Subgroup.mem_top` 是**证明项**（`a ∈ ⊤` 的证明），不是 iff 引理。`rw [Subgroup.mem_top]`
+   报 `Invalid rewrite argument: Expected an equality or iff proof or definition name`。
+   解法：`ext z` 后 `constructor`，`→` 支 `exact Subgroup.mem_top z`，不要试图改写。
+2. §192 的 `mem_orbit` 是**析取**形态（`v = u ∨ v = -u`），不是存在量词。用
+   `exact ⟨ofAdd 1, _⟩` 会报 `Invalid ⟨...⟩ notation: The expected type ... has more than
+   one constructor`；应写 `Or.inr`（本例目标已化成 `-1 = -1`，直接 `Or.inr rfl`）。
+3. `val_neg_unit` 住在 `MUFPF.SignCosetSplit`，不在 `MUFPF.UnitSignAction`。漏 open 时报
+   `unknown identifier`，且报错点在 `neg_eq_self_of_neg_one` 而非 open 行，容易误判。
+4. `omit [Fintype K] [DecidableEq K] in theorem ...` 写在 docstring 之后被解析成
+   `unexpected token 'omit'; expected 'lemma'`。解法：把该定理挪到 `variable` 声明**之前**，
+   显式绑 `{K : Type} [Field K]`，不给 linter 留下未用 section 变量。
+5. 汇总合取里 `∀ (h : (-1 : K) = 1) (u : Kˣ), ...` 的 `h` 若未被引用会触发
+   `linter.unusedVariables`（本项目要求 0 warning），改名为 `_h`。
+
+### §193.10 构建与净增
+
+- 单模块：`lake build MUFPFormalization.CharTwoDegeneration` → **3235 jobs / 0 error / 0 warning**（`b246mod.log`）。
+- 全库：`lake build MUFPFormalization` → **4095 jobs / 0 error / 10 warning**（`b246lib.log`），
+  10 条警告位置与 §192 批完全一致（`ICVerification` 82:8 / 86:10、`SignatureFiber` 342:48、
+  `RAP4` 123:2 / 124:2、`RAP5a` 413:2、`SpectralBundle/Core` 69:2、`PinchTopology` 389:4 / 492:2、
+  `HallEmergence` 1170:2）。
+- 库根：399 → **400 行**，imports 376 → **377**，末行 `import MUFPFormalization.CharTwoDegeneration`。
+- `src` 下 `.lean`：579 → **580** = 1 库根 + 579 模块（顶层 570 + `SpectralBundle/` 9）。
+- 探针 `Scratch193.lean` 于提交前删除。
+
+### §193.11 与 §192 的接口关系
+
+| §192（非退化，`h2 : 2 ≠ 0`） | §193（退化，`h : -1 = 1`） |
+| --- | --- |
+| `orbit_ncard_two` | `orbit_ncard_one_of_neg_one` |
+| `stabilizer_eq_bot` | `stabilizer_eq_top_of_neg_one` |
+| `ker_eq_bot` | `ker_eq_top_of_neg_one` |
+| `orbit_quotient_ncard = (q−1)/2` | `orbit_quotient_ncard_neg_one = q−1` |
+| `orbitCount = 3 + (q−1)/2` | `orbitCount = 3 + (q−1) = q + 2` |
+
+两列合起来，`orbitCount` 的完整分档图象是：`p = 2` 时 `q + 2`；`p` 奇时
+`3 + (q − 1)/2`。两支都不带自由参数，都可以从 `(p, q)` 直接读出——但如 §193.7 所示，
+这个读数不可反解特征。
