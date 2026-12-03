@@ -15865,3 +15865,111 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
    `if_neg` 也已弃用（建议 `ite_eq_right`），一并避开。
 4. **`MonoidHom.mk'` 比 `where` 省事**：`where` 要显式给 `map_one'`，多一个可能失败的点；
    `mk'` 只要 `map_mul'`，`map_one'` 由 `Group` 结构自动给出。
+---
+
+## §189 判别路径对齐：`squareTest` ⟺ 商特征 ⟺ 幂等式（第 240 批）
+
+### §189.0 缺口
+
+§184 给的是**逐元幂等式**判别：`x ∈ S ⟺ x^d = 1`（`d = halfExp K`），并把它包成可判定的
+`squareTest h2 x := decide (x^d = 1)`。§187–§188 给的是**商群层**判别：
+`toZMod2 h2 : Kˣ/H →* Multiplicative (ZMod 2)`，单位类打成 `1`、非单位类打成 `ofAdd 1`。
+两条路径此前只是「口头同源」——§188.6-5 把它明确列为边界：`squareTest` 与商类判别
+没有一条机检过的等式相连。本批把这条件等式补上，并借它把 `h2` 的必要性钉成三条独立证据。
+
+### §189.1 做法
+
+1. **先接商映射本身**：`sqQuotientMk K x = 1 ↔ (x : K) ∈ sqImageSet K`。
+   两端分别是「商类塌成单位类」与「在 `K` 里是平方」，中间只隔 `QuotientGroup.eq_one_iff`
+   与 §178 的 `mem_sqImageSet_iff_mem_sqSubgroup`（这两条此前从没被串起来）。
+2. **商特征接入**：把 §188 的 `toZMod2_eq_one_iff` 与前一步合成，得
+   `toZMod2 h2 (mk x) = 1 ↔ (x : K) ∈ sqImageSet K`；再改写一步得子群成员资格版本，
+   使「商层」与「子群层」两套语言可互翻。
+3. **幂等式接入**：把 §184 的 `mem_sqImageSet_iff_pow_half` 接上，得
+   `toZMod2 h2 (mk x) = 1 ↔ (x : K)^d = 1`。这一步是真正的桥：商群的乘法结构
+   （`ofAdd` 侧的 `ℤ/2`）与 Euler 判据的幂运算（`K` 侧的指数）在此对齐。
+4. **布尔层接入**：`squareTest h2 (x:K) = true ↔ toZMod2 h2 (mk x) = 1`，
+   于是「`decide` 包一层的真值」与「同态取值」同值——`squareTest` 不再是一个孤立的判定器。
+5. **非平方一侧**：`toZMod2 h2 (mk x) = ofAdd 1 ↔ (x:K) ∉ sqImageSet K`。
+   正向用 `toZMod2_mk_eq_one_iff` 反证（`1 = ofAdd 1` 由 §188 的 `ofAdd_one_ne_one` 排除），
+   反向用 §188 的 `mult_zmod_two_eq_one_or` 二点枚举（目标群只有两点，非 `1` 即 `ofAdd 1`）。
+   两侧合起来说明二次特征**完全**决定平方性，不留第三态。
+
+### §189.2 接口（120 行 / 4517 字符 / 7 定理 / 0 sorry / 0 warning）
+
+| 定理 | 内容 |
+|---|---|
+| ★★★★`sqQuotientMk_eq_one_iff` | `mk x = 1 ↔ (x:K) ∈ sqImageSet K` |
+| ★★★★★`toZMod2_mk_eq_one_iff` | `toZMod2 h2 (mk x) = 1 ↔ (x:K) ∈ sqImageSet K` |
+| ★★★★`toZMod2_mk_eq_one_iff_mem` | 同上，改写为 `x ∈ sqSubgroup K` |
+| ★★★★★`toZMod2_mk_eq_one_iff_pow` | `toZMod2 h2 (mk x) = 1 ↔ (x:K)^d = 1` |
+| ★★★★★`squareTest_eq_true_iff_char` | `squareTest h2 (x:K) = true ↔ toZMod2 h2 (mk x) = 1` |
+| ★★★★`toZMod2_mk_eq_ofAdd_one_iff` | `= ofAdd 1 ↔ (x:K) ∉ sqImageSet K` |
+| ★★★★★`criterion_character_verdict` | 五合取判决（商映射／幂等式／`squareTest`／非平方一侧／子群成员） |
+
+### §189.3 语义：一条链把三批钉在一起
+
+判别链现在是**一条**可机检的等价链，任一处改写都不丢信息：
+
+`(x:K) ∈ S` ⟺ `x ∈ H`（§178 子群化）⟺ `mk x = 1`（§187 商）⟺ `toZMod2 h2 (mk x) = 1`（§188 特征）
+⟺ `x^d = 1`（§184 Euler）⟺ `squareTest h2 x = true`（§184 判定器）。
+
+副产品是 `h2` 的三条**独立**证据（此前只有前两条）：
+① §184 的 `2d = q − 1` 在特征 2 不成立（`q − 1` 为奇）；② §187/§188 的商群阶在特征 2 是 1 而非 2，
+`toZMod2` 不存在；③ 本批数值判据 B 在 GF(4)/GF(8)/GF(16) 上逐域失败（幂等式与平方性不同值）。
+三者指向同一结论：`(2:K) ≠ 0` 不是技术性前提，而是判据的**有效域边界**。
+
+### §189.4 数值核对（`s217_num.py`，15 域 / 四判据 / 36 项全过）
+
+| p | d | q | \|H\| | d | A | B | C | D |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 1 | 2 | 1 | 0 | - | - | - | - |
+| 3 | 1 | 3 | 1 | 1 | Y | - | Y | Y |
+| 5 | 1 | 5 | 2 | 2 | Y | - | Y | Y |
+| 7 | 1 | 7 | 3 | 3 | Y | - | Y | Y |
+| 11 | 1 | 11 | 5 | 5 | Y | - | Y | Y |
+| 13 | 1 | 13 | 6 | 6 | Y | - | Y | Y |
+| 17 | 1 | 17 | 8 | 8 | Y | - | Y | Y |
+| 19 | 1 | 19 | 9 | 9 | Y | - | Y | Y |
+| 23 | 1 | 23 | 11 | 11 | Y | - | Y | Y |
+| 2 | 2 | 4 | 3 | 1 | - | Y | - | - |
+| 2 | 3 | 8 | 7 | 3 | - | Y | - | - |
+| 3 | 2 | 9 | 4 | 4 | Y | - | Y | Y |
+| 2 | 4 | 16 | 15 | 7 | - | Y | - | - |
+| 5 | 2 | 25 | 12 | 12 | Y | - | Y | Y |
+| 3 | 3 | 27 | 13 | 13 | Y | - | Y | Y |
+
+判据：A 奇特征 11 域上 `u^d = 1 ⟺ u ∈ H`（11/11）；B 特征 2 且 `q ≥ 4` 的 3 域上存在反例
+（3/3，GF(2) 的 `d = 0` 退化不计）；C `|H| = d`（11/11）；D 类层同值
+`class(u) = 单位类 ⟺ u^d = 1`（11/11）。**TOTAL 36 / PASS 36 / FAIL 0**。
+
+### §189.5 边界（五条）
+
+1. **桥只在单位上**：`u : Kˣ`；`K` 里的 `0` 不在定义域，`toZMod2` 也吃不到 `0`；
+2. **`h2` 仍是前提**：`toZMod2` 与 `squareTest` 都带 `(2:K) ≠ 0`，特征 2 档本批不覆盖
+   （商平凡、`toZMod2` 不存在），故「特征 2 档也一致」这句**没有**机检；
+3. **`squareTest` 只对齐真值，不对齐复杂度**：它仍是 `decide` 包一层，`d` 是 `|K|` 量级，
+   不是多项式时间算法；本批不说它是高效判别器；
+4. **未触及 `squareMemDecidable`**：§186 的 `DecidablePred` 实例与本批的 `squareTest` 之间
+   仍缺一条 `decide` 层等式（§188.6-5 的残余一半）；
+5. 照旧挂账：`Nat.card`／`Fintype.card` 换算、`Classical` 非可计算性、`F₂`-向量空间结构、
+   `Fin n` 参数化、`d` 的内生推导。
+
+### §189.6 构建
+
+- 单文件 `lake env lean`：0 error / 0 warning；
+- 单模块 `lake build MUFPFormalization.CriterionCharacterBridge`：**3224 jobs / 0 / 0**（`b242mod.log`）；
+- 全库 `lake build MUFPFormalization`：**4091 jobs / 0 error / 10 warning**（`b242lib.log`，位置同基线）；
+- 库根 `src/MUFPFormalization.lean` = **396 行 / 373 imports**，末行 `import MUFPFormalization.CriterionCharacterBridge`；
+- `src` 下 `.lean`：**575 模块 + 1 库根 = 576**；§189 探针 `Scratch189.lean` 已删。
+
+### §189.7 踩坑
+
+1. **`rw [sqQuotientMk]` 不成立**：`sqQuotientMk` 是 `def`（`QuotientGroup.mk'` 的包装），
+   没有方程引理可 `rw`。须先 `rw [show sqQuotientMk K x = ((x:Kˣ) : sqQuotient K) from
+   QuotientGroup.mk'_apply (sqSubgroup K) x]`，再 `rw [QuotientGroup.eq_one_iff]`。
+2. **`toZMod2` 的 `K` 必须显式给**：它是 `variable {K}` 上的 `def`，在 `rw`／`exact` 里
+   写成 `toZMod2 (K := K) h2 …`，否则 elaborator 把 `K` 猜成商类型的载体而失败。
+3. **非平方一侧不能靠 `simp`**：`toZMod2` 的 `if` 分支在 `x = 1` 上不可判定（商无 `DecidableEq`
+   实例，须 `Classical`），直接 `simp [toZMod2]` 不会关目标。改为**结构式**：正向用
+   `toZMod2_mk_eq_one_iff` + `ofAdd_one_ne_one h.symm`（`absurd`），反向用 `mult_zmod_two_eq_one_or` 二分。
