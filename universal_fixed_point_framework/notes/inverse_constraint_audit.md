@@ -15973,3 +15973,82 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
 3. **非平方一侧不能靠 `simp`**：`toZMod2` 的 `if` 分支在 `x = 1` 上不可判定（商无 `DecidableEq`
    实例，须 `Classical`），直接 `simp [toZMod2]` 不会关目标。改为**结构式**：正向用
    `toZMod2_mk_eq_one_iff` + `ofAdd_one_ne_one h.symm`（`absurd`），反向用 `mult_zmod_two_eq_one_or` 二分。
+
+## §190 判别器有效域与 `decide` 层对齐（第 241 批）
+
+### §190.0 缺口
+
+§187–§189 把「哪些单位是平方」收成一条机检等价链：
+
+`x ∈ S ⟺ x ∈ H ⟺ mk x = 1 ⟺ toZMod2 h2 (mk x) = 1 ⟺ x^d = 1 ⟺ squareTest = true`
+
+这条链从头到尾挂同一个前提 `h2 : (2:K) ≠ 0`，而 §188.6-3 与 §189.5-2 把它记成两条散文边界：
+
+1. 特征 2 档该同构**为假**（阶 1 ≠ 2），但库里没有一条定理说「不存在」；
+2. `squareTest`（Bool 函数）与 §186 的 `squareMemDecidable`（`DecidablePred`）之间没有一条机检等式。
+
+于是 `h2` 的地位含糊：它像技术前提，又像有效性边界。本批把两件事一起收：**把 `h2` 从前提升成充要判据**，并让两条判别器在 `Bool` 层相等。
+
+### §190.1 做法
+
+1. 特征 2 档的平凡化**不需要新结构**：§169 已有 `sqSubgroup_eq_top_of_char_two`，配上 `QuotientGroup.subsingleton_iff`（`Subsingleton (G ⧸ N) ↔ N = ⊤`）即得商群单点；再用 `Nat.card_eq_one_iff_unique`（`Nat.card α = 1 ↔ Subsingleton α ∧ Nonempty α`）转到阶 1。
+2. 「不存在同构」用**阶不匹配**证：设 `e : Kˣ/H ≃* Multiplicative (ZMod 2)`，`Nat.card_congr e.toEquiv` 给出阶相等，左边 1、右边 `mult_zmod_two_card` 为 2，`norm_num` 关。
+3. 双向判据 `Nonempty (≃*) ↔ (2:K) ≠ 0`：正向即第 2 条取逆否（`by_contra` 后直接反证），反向就是 §188 的 `sqQuotientMulEquivZMod2`。这一步把 `h2` 的语义从「假设」变成「当且仅当」。
+4. `decide` 层对齐**不引入新判别器**：§186 的实例与 §184 的 `squareTest` 都归到 `x^d = 1`（前者经 `decidable_of_iff`，后者经 `decide`），故用 `@decide_eq_true_iff`（可显式传实例）把两边都换成命题 `x ∈ S`，再合成 `Bool` 等式（`Bool.eq_iff_iff`）。**没有**用 `Decidable` 的 `Eq` 直接 `simp`——商侧无 `DecidableEq`。
+
+### §190.2 接口（`DiscriminatorScope.lean`，145 行 / 5504 字符 / 8 定理 / 0 sorry / 0 warning）
+
+| 级别 | 名称 | 陈述 |
+|---|---|---|
+| ★★★★ | `sqQuotient_subsingleton_of_char_two` | `(2:K) = 0 → Subsingleton (sqQuotient K)` |
+| ★★★★ | `sqQuotient_card_char_two` | `(2:K) = 0 → Nat.card (sqQuotient K) = 1` |
+| ★★★★ | `sqQuotient_card_ne_two_of_char_two` | `(2:K) = 0 → Nat.card (sqQuotient K) ≠ 2` |
+| ★★★★★ | `no_mulEquiv_zmod_two_of_char_two` | `(2:K) = 0 → ¬ Nonempty (sqQuotient K ≃* Multiplicative (ZMod 2))` |
+| ★★★★★ | `mulEquiv_zmod_two_iff` | `Nonempty (sqQuotient K ≃* Multiplicative (ZMod 2)) ↔ (2:K) ≠ 0` |
+| ★★★★ | `decide_mem_iff_squareTest` | `@decide (x ∈ S) (squareMemDecidable h2 x) = true ↔ squareTest h2 x = true` |
+| ★★★★★ | `squareTest_eq_decide` | `squareTest h2 x = @decide (x ∈ S) (squareMemDecidable h2 x)`（Bool 相等） |
+| ★★★★★ | `discriminator_scope_verdict` | 六合取：平凡化 / 阶 1 / 阶 ≠ 2 / 不同构 / 双向判据 / `decide` 层同值 |
+
+命名空间 `MUFPF.DiscriminatorScope`；`import` 六个前置模块 + `Mathlib.Tactic`；`open` 需含 **`MUFPF.SquareImageCount`**（`sqSubgroup` 在此）与 `MUFPF.SquareImageShape`（`sqSubgroup_eq_top_of_char_two` 在此）。
+
+### §190.3 数值核对（`s218_num.py`，15 域六判据）
+
+| 判据 | 内容 | 结果 |
+|---|---|---|
+| A | 特征 2（4 域）：`|S| = q − 1` 且商群体数 = 1 | 4/4 PASS |
+| B | 奇特征（11 域）：`|S| = (q−1)/2` 且体数 = 2 | 11/11 PASS |
+| C | 全 15 域：（体数 = 2）⟺（`p ≠ 2`） | 15/15 PASS |
+| D | 奇特征（11 域）：逐元 `u^d = 1 ⟺ u ∈ S` | 11/11 PASS |
+| E | 特征 2 且 `q ≥ 4`（3 域）：存在 `u` 使 `u^d = 1` 与 `u ∈ S` 不同值（幂判据失效） | 3/3 PASS |
+| F | 奇特征（11 域）：`(−1) ∈ S ⟺ 4 ∣ q−1` | 11/11 PASS |
+
+**合计 55/55 PASS**（`s218_num_out.txt`）。GF(2) 的 `d = 0` 退化不计入 E，与 §189 同口径。表中最右侧一列 `cos` 是商群体数，与 Lean 侧 `Nat.card (sqQuotient K)` 同值：奇域恒 2、特征 2 恒 1，与 §190.2 第 1／2 条逐域相符。
+
+### §190.4 语义
+
+- `h2` 现在的身份是**有效域标记**，不是可随手去掉的技术前提：去掉即得「不存在同构」，不是「另一条同构」。这使 §188 的 `sqQuotientMulEquivZMod2` 与 §190 的否定式互为充要，两侧都机检。
+- 特征 2 档的商群阶为 1，因此 §181／§182 的 `orbitCount` 公式 `3 + (|K|−1)/2` 在该档**不是**「另一分支」而是整式失效（分母 2 无意义），只能走 §181 的 `orbitCount_char_two`；本批给出的是这条分岔在群论侧的判据，不是 `orbitCount` 侧的公式统一。
+- `squareTest` 与 `squareMemDecidable` 在 Bool 层相等，意味着 §184 的幂判据与 §186 的可判定实例是**同一个判别器**的两种包装；§188.6-5 的「未对齐」就此关闭。
+
+### §190.5 诚实边界（五条）
+
+1. **只判不同构，不做规范平凡化**：特征 2 侧给的是 `Subsingleton` + 非空，没有把 `sqQuotient K` 与 `PUnit` 等价化；「商群是平凡群」这句话在本批的机检强度只有阶 1。
+2. **双向判据是存在性**（`Nonempty (≃*)`），不是唯一性；「同构唯一」未机检（`MulEquiv` 的唯一性需要 `Subsingleton (M ≃* N)` 一侧的论证）。
+3. **`decide` 层对齐只对齐真值**，不动复杂度：`squareTest` 仍是 `decide` 包一层，`d` 是 `|K|` 量级。
+4. **`h2` 仍在签名里**：`squareTest`／`squareMemDecidable` 都带它，本批证明的是「这个参数恰好等价于同构存在」，没有把它消掉；要消掉需另给特征 2 档的判别器（当前没有，因幂判据在该档失效，见 E）。
+5. 照旧挂账：`Nat.card` 与 `Fintype.card` 换算（`Fintype (Quotient …)` 合成失败）、`Classical` 非可计算性、`F₂`-向量空间结构、`Fin n` 参数化、`d` 的内生推导。
+
+### §190.6 构建
+
+- 单文件 `lake env lean`：0 error / 0 warning；
+- 单模块 `lake build MUFPFormalization.DiscriminatorScope`：**3232 jobs / 0 / 0**（`b243mod.log`）；
+- 全库 `lake build MUFPFormalization`：**4092 jobs / 0 error / 10 warning**（`b243lib.log`，位置同基线）；
+- 库根 `src/MUFPFormalization.lean` = **397 行 / 374 imports**，末行 `import MUFPFormalization.DiscriminatorScope`；
+- `src` 下 `.lean`：**576 模块 + 1 库根 = 577**；§190 探针 `Scratch190.lean` 已删。
+
+### §190.7 踩坑
+
+1. **`by_contra` 在 `≠` 上直接给等式**：目标 `(2:K) ≠ 0` 时 `by_contra hz` 得 `hz : (2:K) = 0`，**不是** `¬¬(2:K) = 0`。加 `not_not.mp` 会报 `Application type mismatch … hz has type 2 = 0 but expected ¬¬2 = 0`。
+2. **`by_contra` 之后不能再 `rintro ⟨e⟩`**：目标已是 `False`，`rintro` 报 `introN failed: There are no additional binders`。须 `obtain ⟨e⟩ := h`（`h : Nonempty …`）。
+3. **`sqSubgroup` 的命名空间是 `MUFPF.SquareImageCount`**（§167），不是 `SquareImageObject`。只开后者会报 `unknown identifier 'sqSubgroup'`；且 `sqSubgroup_eq_top_of_char_two` 在 `MUFPF.SquareImageShape`，两处都要开。
+4. **`decide` 的实例要显式传**：`@decide p inst` 配 `@decide_eq_true_iff p inst`，才能把 §186 的 `squareMemDecidable h2 x` 精确对上；写 `decide (x ∈ S)` 会让 elaborator 走类型类搜索，撞不到那个局部实例。

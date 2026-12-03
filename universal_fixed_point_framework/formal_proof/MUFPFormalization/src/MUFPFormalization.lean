@@ -394,3 +394,4 @@ import MUFPFormalization.HalfExpParity
 import MUFPFormalization.SqQuotientGroup
 import MUFPFormalization.SqQuotientZMod
 import MUFPFormalization.CriterionCharacterBridge
+import MUFPFormalization.DiscriminatorScope
