@@ -15734,3 +15734,134 @@ E 核对齐（11/11），**TOTAL 59 / PASS 59 / FAIL 0**。
    本批按提示换名；老名字仍能编译，但会把 10 条警告基线顶到 11 条。
 3. **`Nat.card_eq_two_iff` 的形状**：给的是 `∃ x y, x ≠ y ∧ {x, y} = Set.univ`（集合等式，不是 `Finset`），
    成员资格要 `rw [huniv]; trivial` 再 `simpa` 取出 `y = a ∨ y = b`；直接 `simp [huniv]` 不收敛。
+## §188 `Kˣ/H ≃* Multiplicative (ZMod 2)`：把「阶 2 的商群」收成同构（第 239 批）
+
+### §188.0 缺口
+
+§187 把 `Kˣ/H` 升成**群对象**（`Normal` 实例、阶 2、每元自乘得 1、核 = `H`、非单位元唯一），
+但「`Kˣ/H ≅ ℤ/2`」这句话仍只活在 `sqSubgroup_index_eq_two` 的注释里（§187.6-1、§182.6-3）。
+本批把 `≃*` 本身构造出来：给显式同态、给双射、给核、给两侧阶。
+
+### §188.1 做法
+
+1. **目标群必须先选对**：`ZMod 2` 在**乘法**下不是群（`0` 是吸收元）。若硬写
+   `sqQuotient K →* ZMod 2`，`map_one'` 要求 `toFun 1 = 1`，而「`x = 1 ↦ 0`」的直觉写法立刻与它冲突，
+   于是 `0 * 0 = 0` 那一支把 `map_mul'` 弄成假命题。正确目标是 `Multiplicative (ZMod 2)`：
+   把加法群 `ℤ/2` 搬到乘法侧，`1 = ofAdd 0`，非平凡元 `ofAdd 1`，且 `ofAdd 1 * ofAdd 1 = ofAdd (1+1) = 1`。
+2. **二次特征**：`toZMod2 h2 : sqQuotient K →* Multiplicative (ZMod 2)`，
+   `toFun x := if x = 1 then 1 else ofAdd 1`。用 `MonoidHom.mk'` 只需给 `map_mul'`（`map_one'` 自动）。
+   `map_mul'` 三分支：`x = 1`／`y = 1` 各由 `simp` 关掉；**双非单位**一支由 §187 的 `eq_of_ne_one`
+   把 `x * y` 化成 `y * y`，再用 `sqQuotient_mul_self` 得 `x * y = 1`，剩下 `ofAdd 1 * ofAdd 1 = 1`
+   由 `decide` 关掉——这一步是「非平方 × 非平方 = 平方」在**群元素层**的落地，不是再判一次平方。
+3. **单射**：`x = 1` 或 `y = 1` 那两支直接被 `simp [toZMod2, …] at h` 化成 `1 = ofAdd 1` 的矛盾而闭合；
+   双非单位一支再用 `eq_of_ne_one`。
+4. **满射**：目标群只有两点（`mult_zmod_two_eq_one_or`，`decide`）。`z = 1` 取 `1`；
+   `z = ofAdd 1` 时用 §187 的 `Nat.card_eq_two_iff` 二点枚举取出一个非单位元
+   （`1 ∈ {a, b}`，按 `1 = a` 或 `1 = b` 分情形取另一个），代入即得。
+5. **同构**：`MulEquiv.ofBijective`（只要两侧有 `Mul`，不需要 `Group`）。
+6. **核平凡**：`toZMod2_eq_one_iff` 的前向方向由单射 + `map_one` 得到（同态把单位映到单位，
+   故原像只能是单位）；`toZMod2_ker = ⊥` 由它 `ext` 得到。核平凡是本批的**语义核心**：
+   商已经把 `H` 打成单位（§187 的 `sqQuotient_ker`），故特征在商上忠实地分离两类。
+
+### §188.2 接口（162 行 / 5486 字符 / 9 定理 + 2 def）
+
+1. ★★★★`zmod_two_eq_zero_or_one : ∀ a : ZMod 2, a = 0 ∨ a = 1`；
+2. ★★★★`mult_zmod_two_eq_one_or : ∀ z, z = 1 ∨ z = ofAdd 1`；
+3. ★★★★`ofAdd_one_ne_one : ofAdd (1 : ZMod 2) ≠ 1`；
+4. ★★★★`mult_zmod_two_card : Nat.card (Multiplicative (ZMod 2)) = 2`（`Nat.card_congr Multiplicative.toAdd` + `Nat.card_zmod`）；
+5. ★★★★★`toZMod2 (h2) : sqQuotient K →* Multiplicative (ZMod 2)`——二次特征；
+6. ★★★★★`toZMod2_injective (h2)`；
+7. ★★★★★`toZMod2_eq_one_iff (h2) : toZMod2 h2 x = 1 ↔ x = 1`——核平凡；
+8. ★★★★`toZMod2_ker (h2) : (toZMod2 h2).ker = ⊥`；
+9. ★★★★★`toZMod2_surjective (h2)`；
+10. ★★★★★`sqQuotientMulEquivZMod2 (h2) : sqQuotient K ≃* Multiplicative (ZMod 2)`——本批主定理；
+11. ★★★★★`sq_quotient_zmod_verdict (h2)`：五合取
+    （`Nonempty (≃*)` ∧ 单射 ∧ 满射 ∧ `Nat.card (sqQuotient K) = 2` ∧ `Nat.card (Multiplicative (ZMod 2)) = 2`）。
+
+### §188.3 关键证明结构
+
+三条 `decide` 承担了全部「两点」的枚举，因为它们都是**闭命题**：
+
+- `∀ a : ZMod 2, a = 0 ∨ a = 1`：`ZMod 2` 有限可判定，`decide` 直接枚举两点；
+- `∀ z : Multiplicative (ZMod 2), z = 1 ∨ z = ofAdd 1`：同上；
+- `ofAdd 1 * ofAdd 1 = 1`：把 `1 + 1 = 0` 交给 `decide`，不引 `ZMod` 的 `val` 算术。
+
+`map_mul'` 的第三个分支是全批唯一需要「前一批接口」的地方：
+`eq_of_ne_one`（非单位元唯一）+ `sqQuotient_mul_self`（自乘得 1）→ `x * y = 1`。
+用一句话概括：**阶 2 群的乘法表只有一行，这一行由 §187 提供**。
+
+### §188.4 语义
+
+同一件事现在有三层同时机检的写法，且层次之间是**包含关系**而不是并列：
+
+- 逐元层（§184）：`x ∈ S ⟺ x^d = 1`，`S = rootSet (X^d − 1)`（Euler 判别，一个幂等式）；
+- 商层（§187）：`Kˣ/H` 是群，阶 2，每元自乘得 1，核 = `H`；
+- 同构层（本批）：`Kˣ/H ≃* Multiplicative (ZMod 2)`，且核平凡。
+
+于是「非平方」不再是一个**否定谓词**，而是一个**群元素** `ofAdd 1`；
+「两个非平方之积是平方」不再是再判一次平方，而是 `ofAdd 1 * ofAdd 1 = 1` 这一条群运算。
+这一步把 §184 的「判别」升级为 §187–§188 的「结构」：判别只需一个 `Bool`，结构要一个群。
+
+注意与 §182 的 `±` 商区分：`Kˣ/±` 的阶是 `(q−1)/2`，`Kˣ/H` 的阶是 2，两者**不是同一个商**，
+不可混同（§187.6-6 已挂账，本批也未合并）。
+
+### §188.5 数值复核（`s216_num.py`，15 域，六判据）
+
+| 域 | q | \|H\| | 商类数 | χ 乘性 |
+|---|---|---|---|---|
+| GF(3) | 3 | 1 | 2 | ✓ |
+| GF(5) | 5 | 2 | 2 | ✓ |
+| GF(7) | 7 | 3 | 2 | ✓ |
+| GF(11) | 11 | 5 | 2 | ✓ |
+| GF(13) | 13 | 6 | 2 | ✓ |
+| GF(17) | 17 | 8 | 2 | ✓ |
+| GF(19) | 19 | 9 | 2 | ✓ |
+| GF(23) | 23 | 11 | 2 | ✓ |
+| GF(9) | 9 | 4 | 2 | ✓ |
+| GF(25) | 25 | 12 | 2 | ✓ |
+| GF(27) | 27 | 13 | 2 | ✓ |
+
+特征 2 四域（GF(2)/GF(4)/GF(8)/GF(16)）：`H = Kˣ`，商类数 1，`χ ≡ 1`（平凡同态），
+只计 A/C/F 三条（B/D/E 在特征 2 档不适用）。
+
+判据：A χ 乘性且与「平方」逐元一致（15/15）、B 商类数 = 2（11/11）、C 每元自乘入 `H`
+且奇特征下 `x²` 所在类 = 单位类（15/15）、D 非单位类唯一（11/11）、
+E 两类乘法表与 `{1, −1}` 同型（`e·e = e`、`e·g = g`、`g·e = g`、`g·g = e`，11/11）、
+F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
+
+### §188.6 边界（六条）
+
+1. **目标群只能是 `Multiplicative (ZMod 2)`**：`ZMod 2` 的乘法侧不是群（`0` 吸收），
+   「`ℤ/2` 的乘法群」这个说法在 Lean 里就不存在，本批不构造它；
+2. **`toZMod2` 非可计算**：`if x = 1` 需要商上的 `DecidableEq`（走 `Classical`），
+   且商元素本身是 `Quotient`，不能枚举，`#eval` 不可用；
+3. **`h2` 仍是前提**：特征 2 时 `sqQuotient K` 平凡（§187.4），阶 1 ≠ 2，
+   故该同构在特征 2 档**为假**——这是真否定而不是缺口，但本批未单独出「特征 2 不同构」的定理；
+4. **`Nat.card` 未转 `Fintype.card`**：`Fintype (Quotient …)` 在本 toolchain 合成失败（§187.8-1），
+   故两侧阶都以 `Nat.card` 表述；
+5. **两条判别路径未在 `decide` 层对齐**：§184 的 `squareTest`（走 `x^d = 1`）与本批的商类判别
+   是同一件事的两个投影，但「`squareTest x = true ⟺ toZMod2 x = 1`」这条件等式没有写；
+6. 照旧挂账：`K` 的 `F₂`-向量空间结构、`Fin n` 参数化、§182 的 `±` 商与正规商的关系、
+   `d` 的内生推导、`n` 升成函数。
+
+### §188.7 构建
+
+- 单文件 `lake env lean`：0 error / 0 warning；
+- 单模块 `lake build MUFPFormalization.SqQuotientZMod`：**3222 jobs / 0 / 0**（`b241mod.log`）；
+- 全库 `lake build MUFPFormalization`：**4090 jobs / 0 error / 10 warning**（`b241lib.log`，位置同基线）；
+- 库根 `src/MUFPFormalization.lean` = 395 行 / 372 imports，末行 `import MUFPFormalization.SqQuotientZMod`。
+
+### §188.8 踩坑
+
+1. **`decide` 不接受带自由变量的目标**：`theorem f (a : ZMod 2) : a = 0 ∨ a = 1 := by decide`
+   报 `Expected type must not contain free variables`。改成闭的 `∀`-命题
+   （`theorem f : ∀ a, … := by decide`）即可——`decide` 要的是**闭**可判定命题。
+2. **`if x = 1` 在商类型上没有现成 `DecidableEq`**：直接写 `MonoidHom.mk' (fun x => if x = 1 …)` 报
+   `failed to synthesize Decidable (x = 1)`。改为 `noncomputable def … := by classical exact …`。
+3. **`simpa … using h` 撞 `linter.unnecessarySimpa`**：目标与假设同形时被 lint；
+   改成 `have h' := h; simp … at h'` 又会在 `simp` 已关掉目标时留下 `exact` 报 `No goals to be solved`
+   （两支行为不一致：`1 = ofAdd 1` 那一支要靠 `exact`，`ofAdd 1 = 1` 那一支 `simp at h` 直接矛盾闭合）。
+   最终改成**结构化**写法：核平凡的前向方向走 `toZMod2_injective` + `map_one`，完全绕开 `if` 改写；
+   `if_neg` 也已弃用（建议 `ite_eq_right`），一并避开。
+4. **`MonoidHom.mk'` 比 `where` 省事**：`where` 要显式给 `map_one'`，多一个可能失败的点；
+   `mk'` 只要 `map_mul'`，`map_one'` 由 `Group` 结构自动给出。

@@ -392,3 +392,4 @@ import MUFPFormalization.EulerCriterion
 import MUFPFormalization.CriterionParamBridge
 import MUFPFormalization.HalfExpParity
 import MUFPFormalization.SqQuotientGroup
+import MUFPFormalization.SqQuotientZMod
