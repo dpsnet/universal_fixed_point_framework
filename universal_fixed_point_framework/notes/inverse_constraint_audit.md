@@ -14604,3 +14604,75 @@ Set.range (fullInv (K := K)) =
 3. **`p ≠ 0` 不足以推出 `(2:K) ≠ 0`**：`p = 1` 时 `1 ∣ 2` 为真，`(2:K) = 0` 与该除法相容。
    该命题本身不成立，一度写进模块（`two_ne_zero_of_charP_ne_zero`），type-check 失败后整段删除；
    正确前提是 `p ≠ 2`（配合素数性）。
+## §177 `SquareImageHalf`（第 228 批）：平方值集的势 = `(q−1)/2`——「k」这一半有了对象层基数
+
+### §177.1 挂的是哪一条
+
+§167 证过 `|(Kˣ)²| = (|K|−1)/2`（`card_sqSubgroup_odd_eq_half`），§168 证过「平方值集与平方子群等势」
+（`sqImageSet_ncard_eq`，方向是 `Nat.card ↥S = Nat.card ↥H`）。两条都在，但**从未相乘**：
+`sqImageSet K` 的势始终只有「等于某个子群的阶」这一层，没有以 `|K|` 为唯一参数的闭式。
+§171.6-2／§172.6-2 的挂账原文就是「`sqImageSet` 势 = `(q−1)/2` 尚未融合成单条定理」。
+这不是记账问题：`3 + k` 的 `k` 若只有记号，则「3 + k」的闭式（§169 用 `FiniteField.card` 走的是 `p^n` 路）
+就与对象层的 `k` 不同源，两条路各说各的。
+
+### §177.2 怎么接
+
+只有一处技术难点：`sqImageSet_ncard_eq` 陈述用的是 `Nat.card ↥(sqImageSet K)`（子类型基数），
+本批要的是 `Set.ncard`。桥是 `Nat.card_coe_set_eq (s : Set α) : Nat.card s = s.ncard`（`Data/Set/Card.lean:627`，`rfl`），
+故 `rw [← Nat.card_coe_set_eq]` 先把目标搬到子类型层，再 `rw [sqImageSet_ncard_eq]`、最后接 §167 的闭式。
+两档分别接：奇特征接 `card_sqSubgroup_odd_eq_half`，特征 2 接 `card_sqSubgroup_char_two_eq`。
+另给一条不出现除法的 `2·|S| = |K| − 1`——除法式在 `omega`／后续乘除里不好用，乘法式可以直接喂计数。
+
+### §177.3 接口清单（`MUFPF.SquareImageHalf`，8 定理 / 0 def / 0 sorry）
+
+| 定理 | 陈述 |
+| --- | --- |
+| ★★★★`one_mem_sqImageSet` | `1 ∈ sqImageSet K` |
+| ★★★★`sqImageSet_ncard_pos` | `0 < (sqImageSet K).ncard` |
+| ★★★★`sqImageSet_ncard_eq_half` | `(2:K) ≠ 0 → ncard = (|K| − 1)/2` |
+| ★★★★`two_mul_sqImageSet_ncard` | `(2:K) ≠ 0 → 2·ncard = |K| − 1` |
+| ★★★★`sqImageSet_ncard_eq_of_char_two` | `(2:K) = 0 → ncard = |K| − 1` |
+| ★★★★`sqImageSet_ncard_eq_half_of_charP_ne_two` | `[CharP K p] → p ≠ 2 → ncard = (|K| − 1)/2` |
+| ★★★★`sqImageSet_ncard_eq_of_charP_two` | `[CharP K p] → p = 2 → ncard = |K| − 1` |
+| ★★★★`sqImageSet_half_verdict` | 五合取判决 |
+
+### §177.4 现在能说的最强结论
+
+**`3 + k` 的 `k` 在对象层有了以 `|K|` 为唯一参数的基数，且两档都被类型级判据选中**：
+
+- 奇特征：`|S| = (|K| − 1)/2`，等价形式 `2|S| = |K| − 1`；
+- 特征 2：`|S| = |K| − 1`（平方映射在 `Kˣ` 上单射，像满）；
+- 两档的相对大小是 **2 倍**，与「`k` 从 `(|K|−1)/2` 跳到 `|K|−1`」这件事在对象层同源；
+- 判据由 §176 供给（`p ≠ 2` ⇒ `(2:K) ≠ 0`），故不需要在定理里另写 `h2`。
+
+配上 §168 `orbit_space_ncard_eq_three_add_sqImageSet`（`#orbit = 3 + |S|`），
+`3 + k` 的两项此时**都有对象、都有基数、基数都只依赖 `|K|`**。
+
+### §177.5 构建与数值
+
+- 单模块 `b230mod.log`：**3217 jobs / 0 warning / 0 error**（基线 §176 = 3216）；
+- 全库 `b230lib.log`：**4077 jobs / 0 error / 10 warning**，10 条位置与基线逐条相同；
+- 模块体量 **106 行 / 4937 字节 / 3898 字符**，8 定理、0 `sorry`、LF、无 BOM；
+- 数值 `s186_num.py`：15 域 **127 项 = 127/127 PASS**
+  （`C1` 15 `1 ∈ S`、`C2` 15 势为正、`C3` 15 两档闭式、`C4` 11 奇特征 `2|S| = q−1`、`C5` 11 整除一致性、
+  `D1` 15 `0 ∉ S`、`D2` 15 「`y` 与 `-y` 平方性同步 ⟺ `-1 ∈ S`」、`D3` 15 乘法封闭、`D4` 15 Lagrange `|S| ∣ q−1`）；
+  奇数域项数少 4 是特征 2 域不参与 `C4`／`C5` 两支（GF(2)、GF(4)、GF(8)、GF(16)）；
+- 库根 383 → **384 行**、360 → **361 imports**，末行 `import MUFPFormalization.SquareImageHalf`。
+
+### §177.6 诚实边界
+
+1. **判别仍未做**：「哪些 `c` 是平方」需要成员判定（`IsSquare` / 二次特征），本批只给**集合的基数**，
+   不给逐元判定；这一条仍是 §174.6-1／§175.6-1／§176.6-3 的同一条。
+2. `sqImageSet` 的成员形式仍是 `∃ z : Kˣ`，未引入特征标，也未引入 `K` 的 `F₂`-向量空间结构（§166 残余照旧）。
+3. 两档闭式对 `|K| = 2`（`GF(2)`）与 `|K| = 3` 都成立，但**不区分**「`|S|` 相同而 `q` 不同」的情形
+   （`GF(2)` 与 `GF(3)` 都有 `|S| = 1`）——闭式必须带 `q`，单独看 `|S|` 不足以定域（与 §166 的撞值同型）。
+4. `Fin n` 参数化、`(p, n)` 唯一性、`degenerate_ncard` 一般化、`nzPre`/`degPre` 可计算化，照旧挂账。
+
+### §177.7 踩坑（两条）
+
+1. **`Nat.card ↥s` 与 `s.ncard` 是两个层**：`sqImageSet_ncard_eq` 给的是前者，本批要后者，
+   中间必须 `rw [← Nat.card_coe_set_eq]`。直接 `rw [sqImageSet_ncard_eq]` 在 `s.ncard` 目标上失配——
+   与 §175.7-3「`rw` 跨不过 `ncard` 与成员两个命题层」同族，但方向相反（这次是**可换**的，因为有 `rfl` 级桥）。
+2. **`card_units_nat_eq` 在 `MUFPF.FullInvariantImage`、`two_eq_zero_of_charP_two` 在 `MUFPF.SquareRootExistence`**：
+   `open` 不传递，`import SquareImageObject` 不等于 `open` 其上游命名空间。
+   首轮 type-check 直接报 `Unknown identifier`，补两条 `open` 即通——与 §174.7-4（`neg_one_eq_one_iff_two_eq_zero` 在 `MUFPF.CharTwoCollapse`）同一类。

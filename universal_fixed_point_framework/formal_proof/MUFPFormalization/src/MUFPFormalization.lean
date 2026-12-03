@@ -381,3 +381,4 @@ import MUFPFormalization.UnitRootCount
 import MUFPFormalization.SquareRootBound
 import MUFPFormalization.SquareRootExistence
 import MUFPFormalization.CharPBridge
+import MUFPFormalization.SquareImageHalf
