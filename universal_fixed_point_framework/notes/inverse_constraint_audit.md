@@ -15444,3 +15444,90 @@ L152 `euler_criterion_verdict (h2)`（★★★★★ 五合取：指数算术 /
 6. **`ring` 在含 `aeval` 的目标上会失败**：中间态 `1 - (aeval (↑z^2)) 1 = 0` 不是环项，`ring` 报 "failed to close the goal ... try ring_nf"。改成先算出 `hval` 消掉 `aeval`，`ring` 只处理 `1 - 1 = 0`。
 7. **`Even (Fintype.card Kˣ)` 与 `Even (Nat.card Kˣ)` 不是同一写法**：`card_units_nat_eq` 的 LHS 是 `Nat.card Kˣ`，直接 `rw` 到 `Fintype.card Kˣ` 上报 `Did not find an occurrence of the pattern Nat.card ?mˣ`；须先 `rw [← Nat.card_eq_fintype_card]`。
 8. **`abbrev` 展开的两种场合要分开**：`rw [halfExp]` 可展开（L67）；但陈述层等式（如 `2 * halfExp K = ...`）里 `omega` 不认 `halfExp` 的内部结构，须先 `have h2d := two_mul_half_exp` 拿显式式再 `omega`。
+
+## §185 判据指数与 `(p, n)` 接桥：两条读数共用一份参数（第 236 批）
+
+### §185.0 缺口
+
+§184 把逐元平方判别收成 `x ^ d = 1`（`d := halfExp K = (|K| − 1)/2`），§183 把 `orbitCount` 收成 `(p, n)` 的函数：`orbitCount K = 3 + (p^n − 1)/2`。两边各说各的——判据口径是基数 `|K|`，计数口径是参数对 `(p, n)`。下游要同时用就得自己换轨，而这正是 §184.6-6 挂的账：「`d` 未与 §183 的 `(p, n)` 接桥」。本批只做这一件事：把 `d`、判据、判定函数、计数四件全部重写成 `(p, n)` 的显式函数。
+
+### §185.1 接桥设计
+
+`(p, n)` 一律作**输入**（`hcard : Fintype.card K = p ^ n`），不由框架代取见证：§169／§170 给的是 `∃ n`（带 `Nat.Prime`），§183 给的是 `∃!`，取见证必带 `Classical.choose` 的非可计算性，而本批要保的是「式子可读」，不是「见证可算」。于是六条全部形如 `h2 → hcard → 结论`，`h2 : (2 : K) ≠ 0`（奇特征）只在需要 `|Kˣ/±| = d` 的地方出现。
+
+### §185.2 接口
+
+| 序 | 定理 | 陈述 |
+|---|---|---|
+| 1 | `halfExp_eq_pair` | `Fintype.card K = p^n → halfExp K = (p^n − 1)/2` |
+| 2 | `mem_sqImageSet_iff_pow_pair` | `h2 → hcard → x ∈ sqImageSet K ↔ x^((p^n−1)/2) = 1` |
+| 3 | `orbitCount_eq_three_add_halfExp` | `h2 → orbitCount K = 3 + halfExp K` |
+| 4 | `orbitCount_eq_three_add_pow_pair` | `h2 → hcard → orbitCount K = 3 + (p^n − 1)/2` |
+| 5 | `squareTest_eq_pow_pair` | `h2 → hcard → squareTest h2 x = decide (x^((p^n−1)/2) = 1)` |
+| 6 | `criterion_param_verdict` | 上面五条的五合取（`∀ x` 两条按点给出） |
+
+定理 3 是整批的枢纽：`orbitCount` 的定义式是 `3 + Nat.card (Quotient (unitSqSetoid K))`，§182 `signQuotient_ncard_eq_half_of_ne_two` 把它压成 `(Fintype.card K − 1)/2`，而 `halfExp` 按 `abbrev` 展开正是这个式子，故 `rw` 之后目标自动闭合（`rfl` 反而报 `No goals`，见 §185.8-1）。
+
+### §185.3 Lean 实现
+
+- 文件 `CriterionParamBridge.lean`：93 行 / 3445 字符 / 6 定理 / 0 def / 0 sorry / 0 admit；
+- `import`：`EulerCriterion`（§184）、`OrbitCountUnique`（§183）、`SignCosetSplit`（§182）、`Mathlib.Tactic`；
+- `open`：`MUFPF.EulerCriterion`（`halfExp`／`squareTest`／`mem_sqImageSet_iff_pow_half`）、`MUFPF.OrbitCountParam`（`orbitCount`）、`MUFPF.SignCosetSplit`（`signQuotient_ncard_eq_half_of_ne_two`）、`MUFPF.SquareImageObject`（`sqImageSet`）；`MUFPF.SquareSectionEquiv`／`MUFPF.SquareImageHalf` 为口径齐备而开；
+- 每条证明都在一行到三行内：本条批的性质是「换写口径」，不是新数学。
+
+### §185.4 语义
+
+读数链现在是**两级同参**：
+
+```
+K  ──(p, n)──▶  d = (p^n − 1)/2  ──┬──▶ 判据：x ∈ S ⟺ x^d = 1
+                                   ├──▶ 判定：squareTest h2 x = decide (x^d = 1)
+                                   └──▶ 计数：orbitCount K = 3 + d
+```
+
+即 `d` 是**唯一的中间量**：平方判据、判定函数、轨道计数都是 `d` 的一元函数，而 `d` 只是 `(p, n)` 的一元函数。§183 的负结论（`orbitCount` 单值不判别特征档）在此获得解释：`d` 与 `orbitCount` 都只经由 `(p, n)` 取值，单值必然撞；判别信息全在参数对里。
+
+### §185.5 数值判据（`s213_num.py`，pyenv 3.11.8，15 域）
+
+判据域与定理前提同域（承 §182 的教训，见 §185.8-2）：
+
+- **A** `2d + 1 = q`（即 `d = (q−1)/2`）：11/11（奇特征域）；
+- **B** Euler 判据 `S = {x : x^d = 1}`：11/11；
+- **C** `|S| = d`：11/11；
+- **D** 计数双式 `3 + |S| = 3 + d`（奇）／`3 + |S| = 3 + (q−1)`（特征 2）：15/15；
+- **E** 特征 2 档判据不适用对照（`|root| = 1` 而 `|S| = q−1`）：3/3（GF(4)、GF(8)、GF(16)）；
+- **F** `Kˣ` 的 `±` 对数 `= d`：11/11。
+
+合计 62/62，`VERDICT PASS`。样本（节选）：
+
+| 域 | q | d | \|S\| | \|root\| | ± 对 | orbitCount |
+|---|---|---|---|---|---|---|
+| GF(3) | 3 | 1 | 1 | 1 | 1 | 4 |
+| GF(9) | 9 | 4 | 4 | 4 | 4 | 7 |
+| GF(13) | 13 | 6 | 6 | 6 | 6 | 9 |
+| GF(25) | 25 | 12 | 12 | 12 | 12 | 15 |
+| GF(27) | 27 | 13 | 13 | 13 | 13 | 16 |
+| GF(16) | 16 | 7 | 15 | 1 | — | 18 |
+
+GF(16) 一行即 §184.6-2 的边界实证：`|S| = q − 1 = 15` 而根集只有 `{1}`，判据在特征 2 档不成立。
+
+### §185.6 边界
+
+1. `(p, n)` 是输入不是见证；接 §183 `existsUnique_prime_pow_pair` 须先 `Classical.choose`，本批不代取；
+2. `n = 0` 与域冲突（`p^0 = 1`），`hcard` 自带此排除，本批未把它写成显式前提；
+3. 未证 `Even d ↔ 4 ∣ p^n − 1`（§184 只在 `−1` 侧给了 `Even d` 版本）；
+4. `squareTest` 仍未挂 `DecidablePred`（沿用 §184.6-3）；
+5. `halfExp` 仍是 `abbrev`：本批六条里 `rw [halfExp]` 依旧依赖其展开，若改成 `def` 需补 `halfExp_def`；
+6. `d` 的 `(p, n)` 形式只在 `hcard` 给定时成立；`p`／`n` 的存在性与唯一性本批不重证（§169／§170／§183 已给）。
+
+### §185.7 构建
+
+- 单文件 `lake env lean`：0 error / 0 warning；
+- 单模块 `lake build MUFPFormalization.CriterionParamBridge`：**3225 jobs / 0 / 0**（`b238mod.log`）；
+- 全库 `lake build MUFPFormalization`：**4085 jobs / 0 error / 10 warning**（`b238lib.log`，10 条位置同基线）；
+- 库根 `src/MUFPFormalization.lean` = 392 行 / 369 imports，末行 `import MUFPFormalization.CriterionParamBridge`。
+
+### §185.8 踩坑
+
+1. **`rw` 已闭合目标后 `rfl` 报 `No goals to be solved`**：`orbitCount_eq_three_add_halfExp` 首版写成 `rw [...]` 后跟 `rfl`，但 `halfExp` 是 `abbrev`，`rw` 一步就把右侧展开成同一项，目标当场闭合；删 `rfl` 即过。
+2. **判据域必须与定理前提同域（第二次踩）**：首版 A 判据写成「全部 15 域 `2d + 1 = q`」，特征 2 域 `q` 偶、`d = (q−1)/2` 取整，等式必不成立，误报 11/15；同理 E 判据把 GF(2) 计入，`q = 2` 时 `S = Kˣ = {1}` 与根集重合，没有对照意义，误报 3/4。两处都是**判据错而非定理错**，改法是缩域（A 只跑奇特征、E 只跑 `q > 2`）并把 GF(2) 单列记录。
