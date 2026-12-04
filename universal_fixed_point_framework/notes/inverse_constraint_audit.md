@@ -16765,3 +16765,63 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
 - 单模块 `MUFPFormalization.ZeroClassClosure`：**3239 jobs / 0 error / 0 warning**（`b250mod.log`）。
 - 全库：**4099 jobs / 0 error**（`b250lib.log`，较 §196 的 4098 增 1）。
 - 模块体量：105 行 / 4356 字符 / 5 定理 / 0 def / 0 sorry / LF / 无 BOM；库根 404 行 / 381 imports（末行 `import MUFPFormalization.ZeroClassClosure`）。
+
+## §198 读数控据的弱形态：判据只含一位信息（第 249 批）
+
+> 本节是 `notes/decision_dossier_2026-12-04.md` 戊.1 的执行落地：③ 取 **A（类型设计）**、① 取 **A′（弱形态）**。新模块 `ReadoutScreen.lean`。
+> **先说清体量**：本模块**不含新数学**。它把「判据只准用 `bc ≠ 0`、禁用 `‖bc‖` 分档」这句纪律，改写成可机检的**否定命题**——任何非零缩放不变的谓词在非零区恒为一档。价值在治理与可核对，不在定理深度；凡「★」评级据此下调阅读预期，不作强度声明。
+
+### §198.0 定位：兑现 §197.0 的「§198 起必须进物理层或公设层」
+
+§197.0 写死：「此后 §198 起若继续推进，必须进入物理层或公设层，不允许再在零类分类环内加节」。本批遵守该约束——处理的是 `B` 层筛选条件（物理层约定），**没有新增任何零类分类节**，也没触碰载体层或层标号有限性。
+
+为什么这一批值得做：§197 冻结后，链条内部已无可加，剩余健壮性风险全在物理层约定。若某天有人为了让 `B = 15` 活下来而把判据改成「读数足够大」，那一步会静默引入一个无处内生的阈值，且不会有任何定理出来反对。本批的作用是**提前封路并留下机器可查的封条**：判据在结构上无法承载尺度，故尺度阈值不是「不该用」，而是「用不成」。
+
+### §198.1 判据与三条不变性
+
+- `readoutScreen (x : ℝ) : Prop := x ≠ 0`（① 弱形态筛选条件；`readoutScreen_iff`）。
+- ★★ `readoutScreen_neg : readoutScreen (−x) ↔ readoutScreen x`——符号位可用。
+- ★★★ `readoutScreen_smul (hk : k ≠ 0) : readoutScreen (k * x) ↔ readoutScreen x`——尺度盲。
+- ★★★★ `readoutScreen_factor_zero_class (h : x = 0 ↔ y = 0)`——判据是零类的指示函数，只依赖一位信息。
+- ★★★ `readoutScreen_magnitude_blind (hx) (hy)`——任意两个非零读数同判。
+
+### §198.2 尺度阈值不可能定理（本批唯一有真正否定内容的一条）
+
+★★★★★ `scale_invariant_constant_on_nonzero (P : ℝ → Prop) (hscale : ∀ k x, k ≠ 0 → (P (k * x) ↔ P x)) : ∀ x, x ≠ 0 → (P x ↔ P 1)`。
+
+证法只有一步：取 `k := x`、`x := 1`，用 `x * 1 = x`（`simpa`）。但结论的意思不小：**任何非零缩放不变的谓词，在全部非零读数上取同一个值**。于是「按 `‖bc‖` 分档」只有两种可能——要么不是缩放不变的（即偷偷绑定了某个尺度，也就是引入外部尺度源），要么在非零区恒为一档（即根本没有分档）。这与 §103–§197 一路未动摇的「读数只能用 `bc ≠ 0`」是同一件事的两面：前者是结论，这里是它的结构理由。
+
+### §198.3 判据与四道门的关系：排除力全在门
+
+- ★★★★★ `readoutScreen_passes_all_four : readoutScreen 12 ∧ readoutScreen 15 ∧ readoutScreen 9 ∧ readoutScreen 6`——四口径 `B ∈ {12, 15, 9, 6}` 无一被判据剪掉。
+- ★★★★ `readoutScreen_admits_coupling15 : ∃ b c, b · c = 15 ∧ readoutScreen (b · c)`。
+- ★★★★★ `coupling15_excluded_without_screen : ∀ t, mixedChar t 15 1 ≠ 0`——**完全不提判据**，`B = 15` 已被 §66/§71 侧的混型判据否掉（引 `MixedQuarticRangeAudit.mixed_char_coupling15_no_root`）。
+- ★★★★★ `screen_gate_independent`：同一分支「被判据放行」且「被门否决」同时成立。
+
+这三条合起来是 ① 取 A′ 的**合法性证明**：判据保持弱形态**不会削弱任何排除结论**，因为排除本来就不经过判据；反过来，一旦把判据升格为公设并让它承担排除，排除就变成「由方法论承诺得出」——那才是 §50.3 的风险所在。
+
+### §198.4 与裁决记录 戊 的对应
+
+| 裁决项 | 本批交付的机检对象 |
+|---|---|
+| ③ = A | 未新增任何「层标号有限」的结构要求；本模块只处理 `B` 层筛选，不触碰载体层 |
+| ① = A′ | `readoutScreen` 定义 + 三条不变性 + 尺度阈值不可能定理 |
+| ① 的「禁用 `‖bc‖`」 | `scale_invariant_constant_on_nonzero`（结构上办不到，非纪律约束） |
+| ① 不承担排除 | `coupling15_excluded_without_screen` + `screen_gate_independent` |
+| ② / ④ / ⑤ | 本批不涉及（② 不升格、④ 后置、⑤ 冻结载体，均无代码动作） |
+
+### §198.5 边界（诚实清单）
+
+1. **本模块无新数学**。除 `scale_invariant_constant_on_nonzero` 外，其余各条都是定义展开或一位判据的直接推论；星号只标记「在治理上的关键性」，不是难度。
+2. `readoutScreen` 建在 `ℝ` 上，未与 §159–§168 的有限域 `classOf` 打通：那套是 `K × K` 的支撑类（`Fin 4`），本模块是实读数的一位判据，**两者不是同一个不变量**，不得互相引用为同一结论。
+3. `scale_invariant_constant_on_nonzero` 只断言「缩放不变 ⟹ 非零区常值」，没有断言更细的分类；也未处理 `0` 处取值：`P 0` 可与 `P 1` 独立，故完全刻画需两个布尔位（`P 0`、`P 1`），本批未写成定理。
+4. 本模块不涉及 `σ_score`（无实验对照），也不涉及框架常数 `σ = 1/15`。
+5. 「判据放行、门否决」的独立性只对 `B = 15` 一支机检；其余三支（12 / 9 / 6）过不过门**未在本批判定**，仍按 §66/§71 的既有结论处理。
+
+### §198.6 数值与构建
+
+- 数值 `s226_num.py`：四组 **13/13 PASS**。A 组判据对四候选全放行且 15/1 同判；B 组 `bc = 15` 时 `mixedChar` 在 `t ∈ [−20, 25]` 的 20001 点网格上最小值 `> 0`（另核 `bc = 0` 在 `t = 0, 1` 处读数为零，说明门依赖的是变化量而非判据）；C 组 2000 次随机非零缩放判据取值不变；D 组任一 `|x| > θ` 分档都能被某次缩放打破（`θ ∈ {0.1, 0.5, 1, 2, 5, 10, 20}`），与 §198.2 的定理同向。
+- 单模块 `MUFPFormalization.ReadoutScreen`：**3156 jobs / 0 error / 0 warning**（`b251mod.log`，34 s）。
+- 全库：**4100 jobs / 0 error / 10 warning**（`b251lib.log`，48 s；警告数与位置与 §197 基线 10 条一致，新模块未新增警告）。
+- 模块体量：83 行 / 3119 字符 / 11 定理 / 1 def / 0 sorry / LF / 无 BOM；库根 405 行 / 382 imports（末行 `import MUFPFormalization.ReadoutScreen`）。
+- 踩坑：`readoutScreen_smul` 不能用 `simp` 一步消掉（`k * x ≠ 0 ↔ x ≠ 0` 需消去 `hk`），改 `rw [mul_ne_zero_iff]` 后取 `⟨fun h => h.2, fun h => ⟨hk, h⟩⟩`；`scale_invariant_constant_on_nonzero` 的 `k := x` 代入须 `simpa`（`x * 1` 不自动归一）。
