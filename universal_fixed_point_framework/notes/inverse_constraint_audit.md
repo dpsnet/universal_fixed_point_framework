@@ -16396,3 +16396,112 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
 两列合起来，`orbitCount` 的完整分档图象是：`p = 2` 时 `q + 2`；`p` 奇时
 `3 + (q − 1)/2`。两支都不带自由参数，都可以从 `(p, q)` 直接读出——但如 §193.7 所示，
 这个读数不可反解特征。
+
+## §194 特征标号的类型级二分（第 245 批）
+
+### §194.0 开工口径
+
+§192 把「`±` 配对」升成 `Multiplicative (ZMod 2)` 对 `Kˣ` 的作用，三条结构定理 `orbit_ncard_two`／`stabilizer_eq_bot`／`ker_eq_bot` 却都挂**命题级**前提 `(2 : K) ≠ 0`；§193 把被排除的退化档补成定理，但同样停在命题级 `(-1 : K) = 1`。两批合起来的形状是「两档各自成立」，缺三件事：
+
+1. 档由什么决定（两批都只是「若 `-1 = 1` 则…」）；
+2. 两档能否并成**一条**判据（此前只能是两个并列闭式）；
+3. 读数能否反过来判别档（§193 只给 `p = 2` ⟹ 读数，未给反向）。
+
+§176 已有桥 `neg_one_eq_one_iff_charP_two {p} [CharP K p] : ((-1 : K) = 1) ↔ p = 2`，本批用它把两支升到 `[CharP K p]` 的类型环境，并把上述三件事一次做完。
+
+### §194.1 载体与入口
+
+新模块 `CharPDichotomy.lean`（162 行 / 6215 字符 / 15 定理 / 0 def / 0 sorry / 0 warning），命名空间 `MUFPF.CharPDichotomy`，`import MUFPFormalization.CharTwoDegeneration`（即 §193 模块，间接带入 §192／§186／§180 等）。载体沿用 §192／§193：`variable {K : Type} [Field K] [Fintype K] [DecidableEq K]`；特征标号 `p` 一律作显式参数 `{p : ℕ} [CharP K p]`，不引入 `ringChar`。
+
+### §194.2 轨长的二分（5 定理）
+
+| 定理 | 陈述 | 来源 |
+| --- | --- | --- |
+| `orbit_ncard_two_of_charP_ne_two` | `p ≠ 2 → (orbit u).ncard = 2` | §192 `orbit_ncard_two` + §176 `two_ne_zero_of_charP_ne_two` |
+| `orbit_ncard_one_of_charP_two` | `[CharP K 2] → (orbit u).ncard = 1` | §193 `orbit_ncard_one_of_neg_one` + §175 `neg_one_eq_one_of_charP_two` |
+| `orbit_ncard_eq_two_iff` | `(orbit u).ncard = 2 ↔ p ≠ 2` | 正向 `subst hp` 降档后用 `1 ≠ 2` 反驳 |
+| `orbit_ncard_eq_one_iff` | `(orbit u).ncard = 1 ↔ p = 2` | 正向 `by_contra` + 上一条 |
+| `orbit_ncard_dichotomy` | `ncard = 1 ∨ ncard = 2` | `by_cases p = 2` |
+
+两条双向判据是本批的**结构增量**：此前 §192 与 §193 只有两个单向闭式，轨长与特征之间没有反向信息。
+
+### §194.3 稳定子与作用核的二分（5 定理）
+
+| 定理 | 陈述 |
+| --- | --- |
+| `stabilizer_eq_bot_of_charP_ne_two` | `p ≠ 2 → stabilizer u = ⊥` |
+| `stabilizer_eq_top_of_charP_two` | `[CharP K 2] → stabilizer u = ⊤` |
+| `ker_eq_bot_of_charP_ne_two` | `p ≠ 2 → (toSign K).ker = ⊥` |
+| `ker_eq_top_of_charP_two` | `[CharP K 2] → (toSign K).ker = ⊤` |
+| `ker_eq_bot_or_top` | `ker = ⊥ ∨ ker = ⊤` |
+
+稳定子与核的「`⊥`／`⊤` 对称翻转」在 §193 已出现，本批把它从「退化档事实」升成「`p` 的二分」：两者各自只有两个可能值，且由同一个 `p` 同时决定。
+
+### §194.4 读数的二分、单式与判别（4 定理）
+
+- `orbitCount_of_charP_ne_two (hp : p ≠ 2) : orbitCount K = 3 + (|K| − 1)/2`——§192 `orbit_quotient_ncard` 接 `orbitCount_eq_three_add_action_orbits`；
+- ★★★★ `orbitCount_single_formula : orbitCount K = if p = 2 then |K| + 2 else 3 + (|K| − 1)/2`——两档本节第一次写成**单条**表达式；
+- ★★★★★ `orbitCount_eq_card_add_two_iff : orbitCount K = |K| + 2 ↔ p = 2`；
+- `orbitCount_ne_card_add_two_iff : orbitCount K ≠ |K| + 2 ↔ p ≠ 2`（上条的 `Ne` 形态）。
+
+判别方向的证明只用三条事实：`p ≠ 2` 支的闭式、域上 `1 < |K|`（`Fintype.one_lt_card`）、以及 `(|K| − 1)/2 < |K| − 1`（`Nat.div_lt_self`，需 `0 < |K| − 1`），末步 `omega`。**不需要** `|K|` 的奇偶性或素幂结构。
+
+### §194.5 汇总判据
+
+`char_p_dichotomy_verdict (u) : (ncard = 2 ↔ p ≠ 2) ∧ (ncard = 1 ↔ p = 2) ∧ (p = 2 → stab u = ⊤) ∧ (p ≠ 2 → ker = ⊥) ∧ (orbitCount K = if p = 2 then |K|+2 else 3+(|K|−1)/2)`——五合取，轨长／稳定子／核／读数四条线在同一个 `p` 下并排。
+
+### §194.6 数值对照（`s222_num.py`，15 域五组 120 项）
+
+判据分组：A 轨长（每域 3：`⊆{1,2}`、全单点 ⟺ `p=2`、全二元 ⟺ `p≠2`）= 45；B 稳定子与核（每域 2）= 30；C 读数单式（每域 1）= 15；D 读数判别（每域 1）= 15；E 两式互证（每域 1）= 15。**TOTAL=120 PASS=120**。
+
+| GF(p^n) | p | q | 轨长集 | 稳定子集 | 核 | orbitCount | 判据值 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GF(2) | 2 | 2 | {1} | {2} | 2 | 4 | 4 |
+| GF(3) | 3 | 3 | {2} | {1} | 1 | 4 | 4 |
+| GF(4) | 2 | 4 | {1} | {2} | 2 | 6 | 6 |
+| GF(5) | 5 | 5 | {2} | {1} | 1 | 5 | 5 |
+| GF(7) | 7 | 7 | {2} | {1} | 1 | 6 | 6 |
+| GF(8) | 2 | 8 | {1} | {2} | 2 | 10 | 10 |
+| GF(9) | 3 | 9 | {2} | {1} | 1 | 7 | 7 |
+| GF(11) | 11 | 11 | {2} | {1} | 1 | 8 | 8 |
+| GF(13) | 13 | 13 | {2} | {1} | 1 | 9 | 9 |
+| GF(16) | 2 | 16 | {1} | {2} | 2 | 18 | 18 |
+| GF(17) | 17 | 17 | {2} | {1} | 1 | 11 | 11 |
+| GF(19) | 19 | 19 | {2} | {1} | 1 | 12 | 12 |
+| GF(23) | 23 | 23 | {2} | {1} | 1 | 14 | 14 |
+| GF(25) | 5 | 25 | {2} | {1} | 1 | 15 | 15 |
+| GF(27) | 3 | 27 | {2} | {1} | 1 | 16 | 16 |
+
+**关键观察（对判据形状的约束）**：`GF(2)` 与 `GF(3)` 的 `orbitCount` 都是 **4**，`GF(4)` 与 `GF(7)` 都是 **6**。所以 `orbitCount` 的**数值本身不判别特征**；判据必须是 `orbitCount = |K| + 2` 这个**配对**（`GF(2)`：`4 = 2 + 2` 成立；`GF(3)`：`4 ≠ 3 + 2`）。这与定理 `orbitCount_eq_card_add_two_iff` 的陈述形状严格一致——定理没有写成 `orbitCount = 4 ↔ p = 2` 这种「单值判别」的错误形态。
+
+与 §183 的关系：§183 的负结论是「`orbitCount` 不判别 `(p, n)`」（`2^n + 2` 与 `3 + (p^n − 1)/2` 会撞值），本批的正面结论是「`(orbitCount, |K|)` 判别 `p = 2`」。两者不矛盾：撞值发生在不同 `|K|` 之间，配对后消失；而 `n` 仍不被判别（`GF(4)` 与 `GF(16)` 同为特征 2，读数分别是 6 与 18，只能读出 `|K|`，读不出 `n` 的分解）。
+
+### §194.7 诚实边界（§194.7 六条）
+
+1. 判别只在「给定 `|K|` 的读数」层面：`orbitCount` 不给 `n`，也不给 `p` 的具体值（`p = 2` 之外无信息）；
+2. `p` 的素性仍来自 `CharP.char_is_prime_or_zero`（§176 已登记的外部件，只判素性、不作数值生成源）；
+3. 判别用到域上 `1 < |K|`（`Fintype.one_lt_card`），未显式处理 `|K| = 1` 的退化情形（域不存在，故只是口径说明）；
+4. 作用群仍固定 `Multiplicative (ZMod 2)`，未做任意阶 2 群的一般化（§192.5-1 同一条边界）；
+5. `Nat.card`／`Fintype.card` 混用照旧，`orbitCount` 仍非可计算；
+6. `CharP` 只经 §176 一条桥进入本模块，未证 `|K| = p ^ n`（沿用 §179／§186 的 `(p, n)` 输入口径）。
+
+### §194.8 踩坑（四条）
+
+1. **模块名 vs 命名空间**：`import` 必须写 `import MUFPFormalization.CharPDichotomy`；写成 `import MUFPF.CharPDichotomy` 会报 `unknown module prefix 'MUFPF'`（探针第一轮即踩）。
+2. **`if_pos`／`if_neg` 已弃用**（提示改用 `ite_eq_left`／`ite_eq_right`）：改 `split` + `rename_i hp`，两支直接拿到 `hp : p = 2` 与 `hp : ¬ p = 2`，且 0 warning。
+3. **`subst hp` 是唯一能把实例降档的写法**：`hp : p = 2` 时 `rw [hp]` 只改目标，不改 `[CharP K p]` 这个实例；`subst hp` 才会把实例变成 `[CharP K 2]`，从而能调用 §193 的 `[CharP K 2]` 版定理。
+4. **`Fintype.card_pos` 不够**：判别证明需要 `1 < |K|`，用 `Fintype.one_lt_card`（域是 `Nontrivial`）；用 `card_pos` 只能得 `0 < |K|`，`omega` 无法关掉 `(|K| − 1)/2 < |K| − 1` 的 `|K| = 1` 边界。
+
+### §194.9 机检与接口对照
+
+构建：单文件 `lake env lean` 0 输出（探针 `Scratch194.lean` 两轮：先修 import，再把 `if_pos`/`if_neg` 换 `split`）；单模块 `b247mod.log` = **3236 jobs / 0 error / 0 warning**（§193 基线 3235，Δ = +1）；全库 `b247lib.log` = **4096 jobs / 0 error / 10 warning**（10 条警告位置与基线逐条一致：`ICVerification` 82:8 / 86:10、`SignatureFiber` 342:48、`RAP4_silence_strictification` 123:2 / 124:2、`RAP5a_explicit_adjunction` 413:2、`SpectralBundle/Core` 69:2、`SpectralBundle/PinchTopology` 389:4 / 492:2、`HallEmergence` 1170:2）。库根 401 行 / 378 imports（末行 `import MUFPFormalization.CharPDichotomy`）。探针 `Scratch194.lean` 于提交前删除。
+
+| 命题 | §192／§193 形态（命题级） | §194 形态（类型级） |
+| --- | --- | --- |
+| 轨长 2 | `(2:K) ≠ 0 → ncard = 2` | `[CharP K p] → p ≠ 2 → ncard = 2`，且 `ncard = 2 ↔ p ≠ 2` |
+| 轨长 1 | `(-1:K) = 1 → ncard = 1` | `[CharP K 2] → ncard = 1`，且 `ncard = 1 ↔ p = 2` |
+| 稳定子 | `⊥`（带 `h2`）／`⊤`（带 `hneg`） | 同一 `p` 下 `⊥` 或 `⊤`，析取可判 |
+| 作用核 | 同上 | 同上 |
+| 读数 | 两个并列闭式 | 单条 `if` 式 + 反向判别 `orbitCount = |K| + 2 ↔ p = 2` |
+
+

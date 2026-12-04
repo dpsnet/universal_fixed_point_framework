@@ -398,3 +398,4 @@ import MUFPFormalization.DiscriminatorScope
 import MUFPFormalization.MulEquivUniqueness
 import MUFPFormalization.UnitSignAction
 import MUFPFormalization.CharTwoDegeneration
+import MUFPFormalization.CharPDichotomy
