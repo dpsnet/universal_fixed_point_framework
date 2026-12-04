@@ -399,3 +399,4 @@ import MUFPFormalization.MulEquivUniqueness
 import MUFPFormalization.UnitSignAction
 import MUFPFormalization.CharTwoDegeneration
 import MUFPFormalization.CharPDichotomy
+import MUFPFormalization.CharDegreeRecovery

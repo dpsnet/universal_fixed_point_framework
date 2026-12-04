@@ -16504,4 +16504,121 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
 | 作用核 | 同上 | 同上 |
 | 读数 | 两个并列闭式 | 单条 `if` 式 + 反向判别 `orbitCount = |K| + 2 ↔ p = 2` |
 
+## §195 特征-次数回读与计数统一商式（第 246 批）
 
+### §195.0 三处开口
+
+§193／§194 把 `p = 2` 与 `p ≠ 2` 两档都升到了 `[CharP K p]` 下的类型级，读数也写成单条 `if` 式。但三处仍开：
+
+1. 读数里的 `if` 是**分支**，不是一条代数式——「`3 + k`」里的 `k` 没有写成某个量除以某个量；
+2. `|K| = p^n` 从未在库内证明，`n` 从未升成函数：`CharP` 到「次数」之间只有 §176 一条桥（`-1 = 1 ↔ p = 2`），没有基数桥；
+3. §183 的负结论「`orbitCount` 不判别 `(p, n)`」只说「不判别」，没有给出**在什么条件下可以回读**、回读到什么程度。
+
+本批用 Mathlib `FiniteField.card`（`|K| = p ^ n`，外部域论事实，作桥不作生成源）把三处一起收口，并把 `3 + k` 落成**一条商式**。
+
+### §195.1 特征与次数：`|K| = p^n` 与 `n` 的函数化（8 定理 + 1 def）
+
+| 定理／定义 | 陈述 | 来源 |
+| --- | --- | --- |
+| `card_eq_prime_pow` | `∃ n, 0 < n ∧ p.Prime ∧ |K| = p^n` | `FiniteField.card` 的 `ℕ` 版 |
+| `charDegree`（def） | `charDegree K p := ((FiniteField.card K p).choose : ℕ)` | `Classical.choose` |
+| `charDegree_pos` | `0 < charDegree K p` | `choose.pos`（`ℕ+`） |
+| `charDegree_ne_zero` | `charDegree K p ≠ 0` | 上条 |
+| ★★★★★ `card_eq_pow_charDegree` | `|K| = p ^ charDegree K p` | `choose_spec.2` |
+| ★★★★★ `charDegree_unique` | `|K| = p^n → n = charDegree K p` | `Nat.pow_right_injective`（`2 ≤ p`） |
+| ★★★★ `char_eq_of_card_eq` | `|K| = |L| → p = p'` | 素幂唯一 `Nat.Prime.pow_inj'` |
+| ★★★★ `charDegree_eq_of_card_eq` | `|K| = |L| → charDegree K p = charDegree L p'` | 上条 + `pow_right_injective` |
+
+**结构意义**：`n` 从「输入参数」变成「函数 + 唯一性」。`charDegree_unique` 的证明不需要 `0 < n`——`p ≥ 2` 时 `p ^ ·` 单射对 `n = 0` 也成立，所以唯一性比 `FiniteField.card` 的 `ℕ+` 口径更强。`char_eq_of_card_eq` 是一个此前没有的**反向**结论：域上基数唯一决定特征（外部数论支撑）。
+
+### §195.2 计数单式：`3 + (|K| − 1)/ℓ(p)`（3 定理 + 2 def）
+
+`orbitLength p := if p = 2 then 1 else 2`——即 §194 轨长二分的读数侧（`p = 2` 时轨长 1，否则 2）。`orbitLength_pos`、`orbitLength_two : orbitLength 2 = 1`（`rfl`）。
+
+- ★★★★★ `orbitCount_unified : orbitCount K = 3 + (|K| − 1) / orbitLength p`——**两档合成一条商式**，不再有 `if` 在读数位置上；
+- ★★★★★ `orbitCount_units_div : orbitCount K = 3 + Nat.card Kˣ / orbitLength p`——「三 + 单位数模轨长」，用 §165 `card_units_nat_eq`（`|Kˣ| = |K| − 1`）把基数换成单位群阶；
+- ★★★★★ `orbitCount_prime_pow : orbitCount K = 3 + (p ^ charDegree K p − 1) / orbitLength p`——用 §195.1 的基数桥换成 `(p, n)` 形态。
+
+`orbitCount_unified` 的证明要点：`p = 2` 档用 `orbitCount_charP_two`（读数 `= |K| + 2`）与 `Nat.div_one`，`omega` 收尾（需 `1 < |K|`）；`p ≠ 2` 档用 §194 单式 + `orbitLength p = 2`（`simp [orbitLength, hp]`）。**两档的差别整体被压进分母 `ℓ(p)` 一个数**——这是本批对「`3 + k`」的形态改进：`k` 不再是分档写的两个闭式，而是 `|Kˣ| / ℓ`。
+
+### §195.3 逐档反演：从读数回基数（4 定理）
+
+| 定理 | 陈述 |
+| --- | --- |
+| ★★★★★ `orbitCount_eq_of_card_eq` | `|K| = |L| → orbitCount K = orbitCount L` |
+| ★★★★ `card_eq_orbitCount_sub_two_of_char_two` | `[CharP K 2] → |K| = orbitCount K − 2` |
+| ★★★★ `card_eq_of_orbitCount_eq_char_two` | `[CharP K 2] [CharP L 2] → oc 相等 → |K| = |L|` |
+| ★★★★ `card_eq_two_mul_orbitCount_sub_three_of_charP_ne_two` | `p ≠ 2 → |K| = 2(oc − 3) + 1` |
+
+奇特征档反演的证明链：`p` 素数且 `≠ 2` ⟹ `p` 奇（`Nat.Prime.eq_two_or_odd` 给 `p % 2 = 1`，经 `Nat.odd_iff.mpr` 转 `Odd`）→ `|K| = p^n` 奇（`Odd.pow`）→ `|K| − 1` 偶（`Nat.Odd.sub_odd`）→ `2·((|K|−1)/2) = |K| − 1`（`Nat.two_mul_div_two_of_even`）→ 读数式代回。**这条链第一次把「绝对值的奇偶」真正用进读数回读**：§194 只用到 `(|K|−1)/2 < |K|−1` 的不等式，不需要奇偶；反演需要整除复原，才必须知道 `|K|` 是奇数。
+
+### §195.4 逐档回读：`(读数, 特征档) → (p, n)`（3 定理）
+
+- ★★★★ `card_eq_of_orbitCount_eq_of_charP_ne_two`：两域均 `p ≠ 2` 且读数相等 ⟹ 基数相等；
+- ★★★★★ `card_eq_of_orbitCount_eq_of_branch : (hbr : p = 2 ↔ p' = 2) → oc 相等 → |K| = |L|`——「特征档」这一位是**输入**；
+- ★★★★ `charDegree_eq_of_orbitCount_eq_of_branch`：同上再加基数 ⟹ `charDegree` 相等，即 `(p, n)` 被决定；
+- ★★★★ `charDegree_eq_of_orbitCount_eq_char_two`：特征 2 档内读数**单独**决定 `n`。
+
+这是 §183 负结论的精确形态：`orbitCount` 的数值不能单独回读 `|K|`，但**加一位「是否特征 2」**就能回读，且回读后基数经 §195.1 唯一决定 `(p, n)`。该位不能从读数内部取得——`GF(2)` 与 `GF(3)` 读数同为 4（§195.5 机检反例）。
+
+### §195.5 反例与判别极限（3 定理）
+
+- `orbitCount_zmod_two : orbitCount (ZMod 2) = 4`；
+- `orbitCount_zmod_three : orbitCount (ZMod 3) = 4`；
+- ★★★★ `orbitCount_not_injective : orbitCount (ZMod 2) = orbitCount (ZMod 3) ∧ |ZMod 2| ≠ |ZMod 3|`。
+
+前两条在库内**实数化**了 §183／§194 的「撞值」观察：`GF(2)` 与 `GF(3)` 的读数都是 4。这说明任何「`orbitCount = 4 ⟹ p = 2`」形态的判据都是错的；正确判据只能是 §194 的配对式 `orbitCount = |K| + 2 ↔ p = 2`。
+
+### §195.6 数值对照（`s223_num.py`，15 域七组 108 项）
+
+分组：A 统一商式（每域 1，15）；B 单位群商式（每域 1，15）；C 素幂与次数唯一（每域 2，30）；D 逐档反演（每域 1，15）；E `(档, 读数) → q` 唯一（每域 1，15）；F `q → (p, n)` 唯一（每域 1，15）；G 反例三条（3）。**TOTAL=108 PASS=108**。
+
+| GF(p^n) | p | n | q | \|Kˣ\| | orbits | oc | 统一商式 | 反演 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| GF(2) | 2 | 1 | 2 | 1 | 1 | 4 | 4 | 2 |
+| GF(3) | 3 | 1 | 3 | 2 | 1 | 4 | 4 | 3 |
+| GF(5) | 5 | 1 | 5 | 4 | 2 | 5 | 5 | 5 |
+| GF(7) | 7 | 1 | 7 | 6 | 3 | 6 | 6 | 7 |
+| GF(11) | 11 | 1 | 11 | 10 | 5 | 8 | 8 | 11 |
+| GF(13) | 13 | 1 | 13 | 12 | 6 | 9 | 9 | 13 |
+| GF(17) | 17 | 1 | 17 | 16 | 8 | 11 | 11 | 17 |
+| GF(19) | 19 | 1 | 19 | 18 | 9 | 12 | 12 | 19 |
+| GF(23) | 23 | 1 | 23 | 22 | 11 | 14 | 14 | 23 |
+| GF(4) | 2 | 2 | 4 | 3 | 3 | 6 | 6 | 4 |
+| GF(8) | 2 | 3 | 8 | 7 | 7 | 10 | 10 | 8 |
+| GF(9) | 3 | 2 | 9 | 8 | 4 | 7 | 7 | 9 |
+| GF(16) | 2 | 4 | 16 | 15 | 15 | 18 | 18 | 16 |
+| GF(25) | 5 | 2 | 25 | 24 | 12 | 15 | 15 | 25 |
+| GF(27) | 3 | 3 | 27 | 26 | 13 | 16 | 16 | 27 |
+
+**关键观察**：C2「指数唯一」在 15 域上全部落在 `[1, 30]` 的唯一解且等于 `n`——即 `q` 的素幂分解在本表内无歧义；E 组「(档, 读数) → q」每组只有唯一 `q`，与定理 `card_eq_of_orbitCount_eq_of_branch` 一致；G 组只有 **1** 对跨档撞值（`GF(2)`／`GF(3)`，读数 4），说明撞值稀有但存在，不能靠「换个域就消失」来回避。
+
+### §195.7 诚实边界（七条）
+
+1. `|K| = p^n` 来自 Mathlib `FiniteField.card`（外部域论），本库只作桥、不内生——这是本批最大的一处外部依赖；
+2. `charDegree` 用 `Classical.choose`，**非可计算**；唯一性用 `Nat.pow_right_injective`（需 `2 ≤ p`，由 `Nat.Prime.two_le` 取得）；
+3. 素幂唯一性（`|K| = p^n = p'^m ⟹ p = p'`）来自 `Nat.Prime.pow_inj'`（外部数论），本库未重证；
+4. 奇特征档反演需要「`|K|` 为奇」，用到 `Nat.Prime.eq_two_or_odd`／`Nat.odd_iff`／`Odd.pow`／`Nat.Odd.sub_odd`／`Nat.two_mul_div_two_of_even`——仍非可计算 `def`，是命题级等式；
+5. 回读必须附「特征档」一位（`hbr : p = 2 ↔ p' = 2` 是输入），读数本身不含该位；这正是 §183 负结论的类型级精确形态，不能误读为「读数已完全判别」；
+6. 未处理 `p = 0`（`CharP K 0` 只在零环出现，域上不出现），也未处理 `|K| = 1`；
+7. `ZMod 2`／`ZMod 3` 反例依赖 Mathlib 的 `ZMod` 域实例，属外部构造；`Nat.card`／`Fintype.card` 混用照旧。
+
+### §195.8 踩坑（四条）
+
+1. **无 `DecidableEq` 的 section 会污染实例签名**：`charDegree` 那批定理写在带 `[DecidableEq K]` 的 section 里时，`[DecidableEq K]` 会被自动收进定理的隐式实例参数（即使没用到），于是对 `L` 实例化时凭空要求 `[DecidableEq L]`。解法是拆 section：§195.1 用 `section NoDecEq`（只 `[Field K] [Fintype K]`），§195.2 起才进 `section WithDecEq`。
+2. **`Nat.Prime.eq_two_or_odd` 返回的是 `p % 2 = 1` 不是 `Odd p`**：要用 `Nat.odd_iff.mpr` 转一次，直接 `exact hodd` 报 `p % 2 = 1` 与 `Odd p` 不匹配。
+3. **`Odd.pow` 的指数是隐式**：`lemma Odd.pow {n : ℕ} (ha : Odd a) : Odd (a ^ n)`，写成 `hpodd.pow _` 会被当成把 `Odd (p^n)` 当函数再作用，报「Function expected」；直接 `exact hpodd.pow` 由目标定 `n`。
+4. **显式 `p` 参数与 `hp` 混淆**：`card_eq_two_mul_orbitCount_sub_three_of_charP_ne_two` 的第一个显式参数是 `p : ℕ`，调用 `(K := K) hp` 会把 `hp : p ≠ 2` 当 `p` 传，报 `Prop` 与 `ℕ` 类型不符；必须写 `(K := K) (p := p) hp` 或 `(K := K) p hp`。
+
+### §195.9 机检与接口对照
+
+构建：探针 `Scratch195.lean` 三轮（首轮 4 类错误、次轮 4 处修正，终轮 0 输出）；单模块 `b248mod.log` = **3237 jobs / 0 error / 0 warning**（§194 基线 3236，Δ = +1）；全库 `b248lib.log` = **4097 jobs / 0 error / 10 warning**（10 条警告位置与基线逐条一致：`ICVerification` 82:8 / 86:10、`SignatureFiber` 342:48、`RAP4_silence_strictification` 123:2 / 124:2、`RAP5a_explicit_adjunction` 413:2、`SpectralBundle/Core` 69:2、`SpectralBundle/PinchTopology` 389:4 / 492:2、`HallEmergence` 1170:2）。库根 402 行 / 379 imports（末行 `import MUFPFormalization.CharDegreeRecovery`）。模块 `CharDegreeRecovery.lean`：258 行 / 10795 字符 / 24 定理 / 2 def / 0 sorry / 0 warning。探针 `Scratch195.lean` 于提交前删除。
+
+| 命题 | §183–§194 形态 | §195 形态 |
+| --- | --- | --- |
+| 次数 `n` | 输入参数 `(p, n)` | `charDegree K p`（函数）+ 唯一性 + `|K| = p^n` |
+| 读数 | 分档两闭式／单条 `if` | `3 + (|K| − 1)/ℓ(p)`，`ℓ` 即轨长 |
+| 读数（单位群） | 无 | `3 + |Kˣ|/ℓ(p)` |
+| 读数（素幂） | 无 | `3 + (p^n − 1)/ℓ(p)` |
+| 回读 | 只 `p = 2 ↔ oc = |K| + 2` | 逐档反演：`|K| = oc − 2`（特征 2）／`2(oc − 3) + 1`（奇档） |
+| 判别极限 | 「不判别 `(p,n)`」 | `(oc, 特征档)` 判别 `(p, n)`；`oc` 单独不判别（`GF(2)`／`GF(3)` 机检反例） |
