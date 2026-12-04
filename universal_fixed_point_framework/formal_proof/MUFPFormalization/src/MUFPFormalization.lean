@@ -403,3 +403,4 @@ import MUFPFormalization.CharDegreeRecovery
 import MUFPFormalization.OrbitSizeDivision
 import MUFPFormalization.ZeroClassClosure
 import MUFPFormalization.ReadoutScreen
+import MUFPFormalization.AssemblyBlindness
