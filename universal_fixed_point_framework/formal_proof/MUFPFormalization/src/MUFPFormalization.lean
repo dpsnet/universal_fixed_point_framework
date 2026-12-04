@@ -400,3 +400,4 @@ import MUFPFormalization.UnitSignAction
 import MUFPFormalization.CharTwoDegeneration
 import MUFPFormalization.CharPDichotomy
 import MUFPFormalization.CharDegreeRecovery
+import MUFPFormalization.OrbitSizeDivision
