@@ -17150,3 +17150,108 @@ q = 1.00     0 实根
 - 独立数值路径 `s231_num.py`：六个符号恒等式残差**精确 0**（一般闭式、框架配对、换配对 `p↔r`、换配对 `q↔s`、耦合平移、整体平移）；120 随机点最大绝对残差 `1.106e-13`；层值区间外最小读数 `0.7926`（`t > 2`）与 `1.2823`（`t < 0`），均 > 0；框架与重配对在 `t = 0` 读数同为 `1.44`（差 0）。
 - 独立数值路径 `s232_num.py`：三临界点与三个 `q` 值全量复算（残差见 202.4）；根个数分档 `q ∈ {0, 0.05, 0.2073, 0.2074, 0.25, 0.2935, 0.2936, 0.3, 0.35, 0.5, 1.0}` 与 `q ∈ {−0.5, …, 0}` 双向扫描，得到 `4/2/0` 三档与两条阈值。
 - 库根：409 行 / **386 imports**，末行 `import MUFPFormalization.CarrierSwapMixedAudit`。
+
+## §203 换载体（三）：一般 2+2 载体上的纯转动因子化，及「三类耦合 ↔ 三种配对分割」
+
+§201 把纯标量耦合、§202 把混型耦合的因子化推到了一般层值。§47 的三分闭式里还剩第三类——**纯转动** `B = !![0,b;−b,0]`、`C = !![0,c;−c,0]`——此前只在框架层值 `p=0, q=2, r=1, s=1+Δλ_min` 上被机检过。本节把它推到任意层值，并顺带给出三分**为什么恰好是三分**的机制。至此「三类纯型耦合 × 一般 2+2 载体」的表格填满。
+
+### 203.1 主定理与证法链
+
+新模块 `CarrierSwapRotationAudit.lean`（267 行 / 10995 字符 / **15 定理 + 1 abbrev** / 0 sorry / 0 warning），命名空间 `MUFPF.CarrierSwapRotationAudit`，`import` 三条：`CarrierSwapAudit`、`CarrierSwapMixedAudit`、`PureTypeSpectrumAudit`。
+
+主定理 ★★★★★`rotation_char_general`（`hr : t ≠ r`、`hs : t ≠ s`）：
+
+```
+det (t•1₄ − blk (diag2 p q) (!![0,b;−b,0]) (!![0,c;−c,0]) (diag2 r s))
+    = ((t−p)(t−s) + b·c) · ((t−q)(t−r) + b·c)
+```
+
+证法链与 §201／§202 同骨架：`shift_blk_gen` → `shift_diag2` 两次 → `instDiagInv` → `det_blk_schur` → `neg_sandwich` → `rot_conj_diag` → `diag2_sub_diag2` → `det_diag2` → `field_simp` → `ring`。
+
+两条过程事实值得记下：
+
+1. **`neg_sandwich` 不可省**。`shift_blk_gen` 把耦合块写成 `(−B)`、`(−C)`，故 Schur 修正实际是 `(−B)·⅟D·(−C)`。第一版漏了这一步，`rot_conj_diag` 报 "Did not find an occurrence of the pattern"——不是配对写错，是符号没先归位。
+2. **`rw` 会顺带闭合目标**。`framework_rotation_char` 里 `rw [rotation_char_general …]` 之后两侧已逐字相同，`rw` 直接闭环，后面再加 `ring` 报 "No goals to be solved"。这与 §201「`field_simp` 已独立闭合、再加 `ring` 报 No goals」是同一类陷阱：**不要在可能已闭环的 `rw` 后面无条件追加 `ring`**。
+
+配套两条：`framework_rotation_char`（`A = diag2 0 2`、`D = diag2 1 (1+e)` 的特例）、`framework_rotation_recovers_batch_47`（`e = Δλ_min` 时与 §47 `rotation_pure_factorization` 逐字同式，`(t² − (1+Δλ_min)t + bc)(t² − 3t + 2 + bc)`，经一般因子化独立再得一次）。
+
+### 203.2 三分表：三类耦合 ↔ 三种配对分割
+
+把四条闭式按**层值如何配对**排开，得到本节最硬的组织性事实：
+
+| 耦合形态 | `B` | `C` | Schur 修正的形状 | 配对分割 |
+|---|---|---|---|---|
+| 纯标量（§201） | `diag2 g g` | `diag2 k k` | 同序对角 | `{p,r}` ／ `{q,s}` |
+| 纯转动（本节） | `antidiag b` | `antidiag c` | 换序对角 | `{p,s}` ／ `{q,r}` |
+| 混型（§202） | `diag2 b b` | `antidiag c` | 非对角 | `{p,q}` ／ `{r,s}` |
+
+三种分割**互不相同**，且把四点分两对的全部方式恰为 `4!/(2²·2!) = 3`（`pair_split_count` 已机检）。三条闭式并列一次由 ★★★★★`coupling_pairing_trichotomy` 打包。
+
+**三类不可互相替代**：框架层值、`b=c=g=k=1`、`t=0` 处三条读数为
+
+```
+纯标量  −(2+√3)/3 ≈ −1.244017   纯混型  1   纯转动  3
+```
+
+`three_readings_distinct` 机检三者对任意 `e > 0` 两两不等。这同时把 §41 的「五个读数」定位清楚：它们是**三条不同闭式的切片**，不能归并成一式。本节新登记的闭式：标量框架读数 `−(1+2e)|_{e=Δλ_min} = −(2+√3)/3`（此前只有 §47 的浮点记述 `−1.244`）。
+
+### 203.3 机制：配对由 Schur 修正矩阵的形状决定
+
+三分不是枚举出来的，是被 `B·⅟D·C` 的形状钉死的。三条修正矩阵已逐条机检：
+
+```
+标量：diag(g,g)·diag(x,y)·diag(k,k)     = diag(gxk, gyk)          同序对角
+转动：antidiag(b)·diag(x,y)·antidiag(c) = diag(−bcy, −bcx)        换序对角
+混型：diag(b,b)·diag(x,y)·antidiag(c)   = !![0, bxc; −byc, 0]     非对角
+```
+
+（`x = (t−r)⁻¹`、`y = (t−s)⁻¹`；即 `scalar_schur_correction`、`rotation_schur_correction`、`mixed_schur_correction`，汇总为 `pairing_mechanism`。本节自证 `antidiag_mul_diag2` 补上库内缺的左乘对角引理。）
+
+推理链是：`det (t•1−D)` 的对角是 `(t−r)`、`(t−s)`，修正矩阵的槽序决定谁与之相消——
+
+- **同序对角**：`(t−r)` 消掉第一槽的 `(t−r)⁻¹`，得 `(t−p)(t−r) − gk` ⟹ 配对 `{p,r}`／`{q,s}`；
+- **换序对角**：`(t−s)` 消的是第一槽，得 `(t−p)(t−s) + bc` ⟹ 配对 `{p,s}`／`{q,r}`；
+- **非对角**：两槽互通，没有可分离因子，只能整块算 ⟹ 混型的单个四次 + `(bc)²`。
+
+而 `B`、`C` 各只取「同类（对称）」或「转动型（反对称）」两类，去对称后组合恰 3 种——**这就是三分穷尽性的来源**。§47 的三分不是作者枚举到三种就停了，而是 `{对称,反对称}²` 只有三种不同组合。
+
+### 203.4 与 §201／§202 的对照：耦合幅度的作用在两类上相反
+
+★★★★`rotation_char_coupling_shift`：改耦合 `bc → b'c'`，转动型读数差为
+
+```
+(bc − b'c') · [(t−p)(t−s) + (t−q)(t−r) + bc + b'c']
+```
+
+**含 `t`**。而 §202 的混型差恒为 `(bc)² − (b'c')²`、与 `t` 无关（数值侧 `d/dt` 恒 `0`，见 203.5 D3）。
+
+后果是硬的：混型上「耦合是否内生」与「临界点是否成立」可以**解耦**（§202 第 2 条结构事实），在纯转动上**不可**解耦——耦合幅度直接进入 `t` 的系数，会**移动**临界点。这条差别必须写进裁决账本：若后续把耦合幅度视为内生量，混型的 `c₁/c₂/c₃` 不受其数值影响，转动型的会。
+
+另两条结构事实仍成立：`rotation_char_translation`（层值同加 `d`，读数等于原式在 `t−d` 处取值）、`rotation_char_zero_coupling`（`bc = 0` 时谱退化为四个层值，是三类的公共退化点，可作交叉校验）。
+
+### 203.5 数值复核（`s233_num.py`，不经 Lean、不经 §69 原推导）
+
+- **A 符号级**：三条闭式 `det − claim` 残差**精确 `0`**（转动／标量／混型各一）。
+- **B 框架**：纯转动框架式与 §47 `rotation_pure_factorization` 差 `0`；三读数 `−2/3 − √3/3`、`1`、`3`。
+- **C 互斥性（证伪向）**：把转动 det 减去混型配对式得 `bc(ps − pt + qr − qt − rt − st + 2t²) ≠ 0`；把标量 det 减去转动配对式得 `gk(−pr − ps + 2pt − qr − qs + 2qt + 2rt + 2st − 4t²) ≠ 0`。三种分割两两不同（`C4 = False`），总数 `3`。
+- **D 结构**：耦合差恒等式残差 `0`；转动差的 `t` 系数 `= −bc(p+q+r+s) + 4bct + b'c'(p+q+r+s) − 4b'c't`（**非零**，含 `t`）；混型差对 `t` 求导 `= 0`；平移恒等式残差 `0`。
+- **E 机制**：三条修正矩阵与断言形式逐条相等（`True`／`True`／`True`）。
+- **F 120 随机点**（30 位精度，`t ≠ r, t ≠ s` 过滤）：最大绝对残差 转动 `1.010e-28`、标量 `2.019e-28`、混型 `2.019e-28`、耦合差 `1.262e-28`、平移 `0`。
+
+即：**三条闭式在一般层值上成立；配对分割互不相同且穷尽 3 种；转动型的耦合幅度进入 `t` 的系数**。
+
+### 203.6 边界五条
+
+1. **只处理 2+2 分裂载体**（`Fin 2 ⊕ Fin 2`）。一般 `m+n`（`m ≠ n`）分块仍未推。§201.6-1、§202.6-1 与本节边界 1 是**同一个洞**，三次登记、三次未补——本节不再声称「补完了换载体」，只声称「2+2 上三类纯型齐了」。
+2. **只处理三种最纯形态**。若 `B`、`C` 各自既非纯对称也非纯反对称（例如 `B = diag2 b₁ b₂` 且 `b₁ ≠ b₂`），三张表都不适用，**未推**。本节不主张表格对一般 `B`、`C` 成立。
+3. **「不存在第四类纯型耦合」未机检**。机检到的只有两件：三条闭式各自按声明的配对分裂（`coupling_pairing_trichotomy`）；分割总数为 3（`pair_split_count`）。要断言「不存在第四类」须先给「纯型」一个定义，本节不给——所以 203.3 的「组合恰 3 种」是**关于 `{对称,反对称}²` 这一受限族的结论**，不是关于任意 `B`、`C` 的全称结论。
+4. 不含 σ_score，不含 `σ = 1/15`。本节不动 `c₁/c₂/c₃`、不动 `B = 15` 的判决、不新增常数、不新增公设。
+5. `b, c` 只作幅度见证，不主张内生来源（耦合幅度仍是 §26–§27 悬案）。
+
+### 203.7 验证与状态
+
+- 单模块：`lake build MUFPFormalization.CarrierSwapRotationAudit` → **3158 jobs / 0 error / 0 warning**（`b256mod.log`，34 s；§202 为 3157）。
+- 全库：`lake build MUFPFormalization` → **4105 jobs / 0 error / 10 warning**（`b256lib.log`），10 条警告位置与基线逐条一致（`ICVerification` 82:8／86:10、`SignatureFiber` 342:48、`RAP4_silence_strictification` 123:2／124:2、`RAP5a_explicit_adjunction` 413:2、`SpectralBundle/Core` 69:2、`SpectralBundle/PinchTopology` 389:4／492:2、`HallEmergence` 1170:2）。
+- 模块规模：267 行 / 10995 字符 / 15 定理 / 0 sorry。
+- 库根：410 行 / 387 imports，末行 `import MUFPFormalization.CarrierSwapRotationAudit`。
+- 数值脚本：`s233_num.py` + `s233_num_out.txt`。

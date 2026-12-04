@@ -407,3 +407,4 @@ import MUFPFormalization.AssemblyBlindness
 import MUFPFormalization.GeneratorInterfaceAudit
 import MUFPFormalization.CarrierSwapAudit
 import MUFPFormalization.CarrierSwapMixedAudit
+import MUFPFormalization.CarrierSwapRotationAudit
