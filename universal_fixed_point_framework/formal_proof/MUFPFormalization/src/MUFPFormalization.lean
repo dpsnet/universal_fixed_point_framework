@@ -410,3 +410,4 @@ import MUFPFormalization.CarrierSwapMixedAudit
 import MUFPFormalization.CarrierSwapRotationAudit
 import MUFPFormalization.MixedSplitAudit
 import MUFPFormalization.GeneralSplitAudit
+import MUFPFormalization.CharpolyBlindAudit
