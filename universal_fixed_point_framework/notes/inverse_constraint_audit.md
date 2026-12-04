@@ -16969,3 +16969,80 @@ F 特征 2 商平凡（4/4）。**TOTAL 67 / PASS 67 / FAIL 0**。
 - 单文件 `lake env lean src\\MUFPFormalization\\GeneratorInterfaceAudit.lean`：**0 error / 0 warning**（首轮报 `admissible_chain_criterion` 的 η-展开 type mismatch 与四处 `unusedVariables` 警告，均已就地修掉）。
 - 单模块 `lake build MUFPFormalization.GeneratorInterfaceAudit`：见构建日志 `$env:TEMP\\b253mod.log`；全库 `lake build MUFPFormalization`：见 `$env:TEMP\\b253lib.log`（口径记于 `RESEARCH_STATE.md` 第 252 批 bullet）。
 - 数值 `s229_num.py`（pyenv 3.11.8 / numpy / scipy / sympy）：`h = 0.12200846792814619`；`18h²+6h−1 = −2.220e-16`；二次式两根 `0.12200846792814622 / −0.45534180126147955`（正根即 `h`）；`sympy.minimal_polynomial` 给出 **`18x² + 6x − 1`，次数 2**（与 Lean 的无理性判决互为独立证据）；`brentq` 复得三临界点 `0.306771806712 / 1.060777215106 / 1.723957329130`、`q₁ = 0.293555927337`、`q₂ = 0.207384025003`、`discReadout(c₂) = 4.014996446838`，与 §66／§81／§85 记录逐位吻合；装配族 `|c + δ − h|` 在五个中心上最大 `6.287e-15`（命中是构造而非发现）；**有理数在分母 ≤ 1e6 内已能把 `h` 逼近到 2.101e-12**（`110771/907896`）——故数值吻合不能充当清偿证据，这一条反过来加强 §200.4 的验收判据。
+
+## §201 换载体：一般 2+2 对角载体的纯标量因子化（第 253 批）
+
+### 201.1 本批目标与边界
+
+按 §250 定下的顺序（外部对照 → ③ 清偿 → 换载体），前两项已分别落于 §250／§200，本批开工第三项：**换载体**（§23.7／§24.6 的第二出口，否决标准第 2 条的判别对象）。
+
+要判的具体问题：§46／§47 的纯标量因子化只在框架层值 `A = diag2 0 2`、`D = diag2 1 (1+Δλ_min)` 上机检过。若换一个 2+2 对角载体，「两个配对二次式之积」这条结构还在不在？`c₁/c₂/c₃` 这类临界点结构是不是载体的函数？
+
+本批给的是**结构层回答**（不是数值层回答）：结构保留、数值随配对改变，且三临界点结构**不可能**由纯标量耦合产生。
+
+边界（写死在模块文档串内）：
+
+1. 只处理 2+2 分裂载体；一般 `m+n`（`m ≠ n`）分块未推。
+2. 只处理 `B = C = diag2 g g`（纯标量耦合）；混型／纯转动在一般载体上的因子化未推。
+3. `pairChar p r u t := (t−p)(t−r) − u` 不是新常数，只是记号缩写。
+4. 本模块不含 σ_score 判定，也不涉及框架常数 `σ = 1/15`。
+
+### 201.2 主定理：一般层值上的因子化
+
+**`scalar_char_general`**（★★★★★，`hr : t ≠ r`、`hs : t ≠ s`）：
+
+```
+det (t•1₄ − blk (diag2 p q) (diag2 g g) (diag2 k k) (diag2 r s))
+  = pairChar p r (g·k) t · pairChar q s (g·k) t
+```
+
+证法与 §47 同路（Schur 分块 + 对角算术），但层值全部符号化：`shift_blk_gen` → `shift_diag2` → `instDiagInv` → `det_blk_schur` → `neg_sandwich` → `diag2_mul_diag2` 两次 → `diag2_sub_diag2` → `det_diag2` → `field_simp` 收尾（本批发现 `field_simp` 已能独立闭合，`ring` 反而报「No goals」）。
+
+配套两条纯代数引理：`pairChar_expand`（`= t² − (p+r)t + (p·r − u)`）与 `pairChar_disc`（`(p+r)² − 4(p·r−u) = (p−r)² + 4u`）。
+
+**读数**：这是一条**载体无关**的陈述——特征多项式恒为两个配对二次式之积。换载体不改这项结构。
+
+### 201.3 两个载体实例与 §47 重导
+
+| 载体 | 层值（A ／ D） | 因子化 | 盲对 |
+|---|---|---|---|
+| 框架配对 | `0, 2` ／ `1, 1+e` | `(t² − t − gk)(t² − (3+e)t + 2(1+e) − gk)` | 第一因子免 `e` |
+| 移位载体 | `1, 3` ／ `2, 2+e` | `((t−1)(t−2) − gk)((t−3)(t−(2+e)) − gk)` | 两因子都含 `e` |
+
+- `framework_layers_char`（★★★）：框架配对的一般形式，`e` 取 `Δλ_min` 即 §47 载体。
+- `framework_recovers_batch_46`（★★★）：把 `g = k = s`、`e = Δλ_min` 代入，**逐字重建** `TwoWaySpectrumAudit.scalar_coupling_spectrum_factorization`——同一命题经独立证明路径再得一次，可作一般定理的忠实性见证。
+- `shifted_layers_char`（★★★）：另一载体的闭式。两个因子都含 `e`，「盲对」在该载体上不存在。
+
+### 201.4 根的分裂性：配对独立贡献根
+
+- `pair_vanishes_left`／`pair_vanishes_right`（★★★）：任一配对二次式为零 ⟹ 特征多项式为零；另一层的层值不进结果。
+- `scalar_char_zero_iff`（★★★）：`det = 0 ↔ 两配对二次式至少一个为零`。
+- `pair_at_shift`／`pair_at_shift_neg`：显式根 `(p+r)/2 ± e`，`e² = (p−r)²/4 + u`。
+- `pair_two_distinct_roots`（★★★）：`u > 0` 时两根互异（`e ≠ 0`）。
+- `pair_ne_right`：配对根不可能落在 `r` 上（`u ≠ 0` 时 `−u ≠ 0`）。
+- `scalar_root_exists_of_pos`（★★★）：`gk > 0` 时存在**非奇异**实根（`t ≠ r`、`t ≠ s`）。两根互异 ⟹ 至多一根撞在 `s` 上，另一根可用。
+
+**判决**：纯标量耦合在任意层值、任意正耦合下都必有实根，**没有「零根档」**。§66／§71 的 4/2/0 分档、`q₁`／`q₂` 两窗阈值，只能来自混型耦合（§47 的 `t(t−1)(t−2)(t−(1+e)) + (gk)²` 形态），不是载体数据的效果——换载体**不能**把分档机制补出来。
+
+### 201.5 重配对改写读数：否决标准第 2 条的判别物
+
+**`repairing_changes_char_value`**（★★★★）：四个层值 `0, 1, 2, 1+e` 不动，只把配对由 `{0,1}／{2,1+e}` 改成 `{0,2}／{1,1+e}`，`t = 0` 处读数差为 `(−gk)(1+e)`，在 `gk ≠ 0`、`1+e ≠ 0` 时必不为零。
+
+数值见证（`s230_num.py`，`gk = 6/5`、`e = Δλ_min`）：框架配对读数 `−1.252820323027551`、重配对读数 `0.09358983848622454`、差 `−1.3464101615137753`，与 `(−gk)(1+e)` 逐位一致。
+
+**后果**：`c₁/c₂/c₃` 不是「四个层值这个集合」的函数，而是**配对**的函数。于是「换载体后能否复现三临界点结构」这一问必须限定在「同配对、改层值」上；「重排列层值」属于另一类操作，其数值证据不能混用。
+
+### 201.6 与裁决记录 v1／§200 的关系
+
+- 本批**不改任何既有数值**：`h`、`c₁/c₂/c₃`、`q₁`、`q₂`、`Δ`、`B = 15`、`g_p/2`、`44/23`、`225/32`、`14400` 的既有判定全部维持（四口径仍待 ③ 清偿落地后才可改判）。
+- **换载体不是清偿**：本批给的是「结构在、数值变」，未产出 `√3` 的任何内生来源；§200 的验收接口（解集 = `{h}`）仍是唯一合格标准。
+- 否决标准第 2 条（「换载体无法复现 `c₁/c₂/c₃` 临界点结构」）本批只推进了一半：已证**纯标量耦合在任何载体上都不给分档结构**，尚未证「混型耦合在换载体后是否保留三临界点」——后者需要一般载体上的混型因子化，未推，登记为下一步。
+
+### 201.7 验证
+
+- 单文件 `lake env lean`：0 error / 0 warning。
+- 单模块 `lake build MUFPFormalization.CarrierSwapAudit`：**3153 jobs**、0 error、0 warning（`b254mod.log`，66 s）。
+- 全库 `lake build MUFPFormalization`：**4103 jobs**、0 error、**10 warning**——10 条位置与基线逐条一致（`ICVerification` 82:8／86:10、`SignatureFiber` 342:48、`RAP4_silence_strictification` 123:2／124:2、`RAP5a_explicit_adjunction` 413:2、`SpectralBundle/Core` 69:2、`SpectralBundle/PinchTopology` 389:4／492:2、`HallEmergence` 1170:2）。
+- 模块规模：266 行 / 11002 字符 / **16 定理 + 1 def** / 0 sorry / LF 全文无 CR。
+- 独立数值路径（`s230_num.py`，pyenv 3.11.8 + sympy，直接逐条目算 4×4 行列式，不走 Schur）：符号残差**精确 0**；框架载体与移位载体的符号残差各 0；`3 组层值 × 4 组耦合 × 6 个 t` 共 **68 个数值点**最大绝对残差 `3.55e-15`；配对根处 `det` 为 `3.9e-16`／`−3.8e-15`（舍入）；重配对读数差与 `(−gk)(1+e)` 逐位相同。
+- 库根：408 行 / **385 imports**，末行 `import MUFPFormalization.CarrierSwapAudit`。

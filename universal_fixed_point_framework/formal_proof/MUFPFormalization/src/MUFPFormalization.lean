@@ -405,3 +405,4 @@ import MUFPFormalization.ZeroClassClosure
 import MUFPFormalization.ReadoutScreen
 import MUFPFormalization.AssemblyBlindness
 import MUFPFormalization.GeneratorInterfaceAudit
+import MUFPFormalization.CarrierSwapAudit
