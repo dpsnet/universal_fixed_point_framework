@@ -17365,7 +17365,7 @@ det (t•1₄ − blk (diag2 p q) (!![0,b;−b,0]) (!![0,c;−c,0]) (diag2 r s))
 
 ### 205.2 主定理：分块谱问题全部化归到 `m × m` 修正矩阵
 
-模块 `MUFPF.GeneralSplitAudit`（`src/MUFPFormalization/GeneralSplitAudit.lean`，12 定理 / 0 def / 0 sorry / 0 warning；**不 import 任何库内模块**，独立于 §201–§204 链）。
+模块 `MUFPF.GeneralSplitAudit`（`src/MUFPFormalization/GeneralSplitAudit.lean`，13 定理（勘误：初稿记 12，实测 13）/ 0 def / 0 sorry / 0 warning；**不 import 任何库内模块**，独立于 §201–§204 链）。
 
 ★★★★★ `det_shift_blocks`（`m`、`n` 任意）：
 
