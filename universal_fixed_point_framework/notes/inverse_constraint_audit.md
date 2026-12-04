@@ -17601,3 +17601,52 @@ D 段四格表（2+2 载体，`A = diag 0 2`、`D = diag 1 (1+h)`，`N = 4`，�
 ① 207.6：把「错开 ⟹ 差为常数」定理化。技术路线二选一——(a) 在 `FractionRing` 里做 `det_shift_blocks` 再做系数回读；(b) 直接对 `Matrix (Fin (m+n)) (Fin (m+n)) (Polynomial α)` 用 `Matrix.det` 的多项式乘法性。两条都需先核 Mathlib 现有引理（`det` 与 `Polynomial` 的交换、`map` 后的 `det`），本批未核。
 ② §206 的「前两阶盲」在 `[Nontrivial]` 之外是否还能推（零环情形），未查。
 ③ ③ 清偿本体（`√3` 生成链）——主线仍未动。
+
+## §208 读数的分辨率：刻度、相似不变、不完整
+
+**208.1 问题。** §206 只回答「前两阶盲」，§207 只回答「盲 ⟺ 读数差恒为常数」。
+两者都停在「盲不盲」，没回答读数**按什么刻度**分辨载体。本批换问法：
+把「读数」固定为 `charpoly`（= `det (t • 1 − M)` 的系数），问它能把载体分辨到什么程度。
+
+**208.2 刻度定理（`grading`）。** 记 `P = Q + R`（`P`、`Q` 是两载体的读数，
+`R` 是偏移多项式）。则：
+- `coeff_sub_coeff_eq`：`P.coeff k − Q.coeff k = R.coeff k`，故读数差在系数层就是 `R` 的逐项系数；
+- `coeff_eq_of_natDegree_lt`：`k > natDegree R ⟹ 第 k 阶必盲`；
+- `coeff_natDegree_ne`：`R ≠ 0 ⟹ 第 natDegree R 阶必不盲`（首项系数非零）；
+- ★★★★★ `grading`：把两条写成一句 `R ≠ 0` 时的双侧界 —— **界以上全盲，界上必见**。
+
+**208.3 盲集的精确刻画（`coeff_eq_iff`）。** ★★★★★
+`P.coeff k = Q.coeff k ↔ R.coeff k = 0`。于是「第 `k` 阶盲不盲」不再需要猜测，
+盲集 `{k | 盲}` 恰是偏移多项式系数支撑的补集。`grading` 的 `natDegree` 双侧界只是它的两端。
+**这一条把 §206／§207 的「盲」从定性判据变成逐阶可判定命题。**
+
+**208.4 洞（诚实登记）。** `deg Δ` 以内的阶可以仍盲（`R.coeff k = 0` 而 `k < deg`）。
+数值 `s238_num.py` 段 A/B 在 36 个 `Δ ≠ 0` 样本（2+2／1+3／2+3／3+3／2+4／1+4 六种分裂、
+各 6 例）中实测到 **1 例洞**：`3+3 #0` 在 `deg Δ` 以内的第 3 阶仍相等。
+故「刻度」给的不是盲集而是盲集的两个端点；洞的位置只能由具体 `Δ` 算。
+
+**208.5 相似不变（`charpoly_conj`）。** ★★★★★
+`(⅟P * M * P).charpoly = M.charpoly`（`[Invertible P]`，`[IsDomain] [Infinite]` 走点值 → 多项式）。
+证法链：`conj_shift`（`⅟P * (t • 1 − M) * P = t • 1 − ⅟P * M * P`，五步 `rw`）→
+`det_conj`（`det (⅟P*X*P) = det ⅟P · det X · det P = det X · (det ⅟P · det P) = det X`，
+用 `det_mul` 两次 + `invOf_mul_self` + `det_one`）→ `charpoly_conj`（`Polynomial.funext`）。
+**物理含义：换载体时只要换的是相似变换，读数一个字都不变 —— 读数对载体的分辨力从根上止于相似类。**
+
+**208.6 不完整（`nilp_charpoly_eq_zero`／`no_conj_zero_aux`／`no_conj_zero`／`readout_not_complete`）。**
+★★★★ `nilp_charpoly_eq_zero`：`!![0,1;0,0]` 与零矩阵读数相同（都是 `X²`）。
+★★★★ `no_conj_zero_aux`：只要 `P * Q = 1`（单向逆），`Q * !![0,1;0,0] * P ≠ 0`；
+证法是「夹送」：`P * (Q * M * P) * Q = M`（`noncomm_ring` 一步），若右侧为零则 `M = 0`，
+与 `M 0 1 = 1 ≠ 0` 冲突。★★★★★ `readout_not_complete`：同读数、不同载体、
+且任何单向逆配对都送不到一起 —— **读数不是载体的完全不变量**。
+数值段 D 用另一条更粗的判据交叉：两矩阵秩 1 vs 0，而相似必保秩。
+
+**208.7 诚实边界。**
+1. 本模块是「读数 ↔ 载体」结构定理，**不涉及 `√3` 清偿、不生产生成链**。
+2. 盲集由 `coeff_eq_iff` 精确给出，但**不预测洞的位置**；洞只能由具体 `Δ` 算（实测 1/36）。
+3. `charpoly_conj` 用 `[Invertible P]`（显式逆 `⅟P`）形式，未改写为 `IsUnit P.det`，两形式间无桥。
+4. 相似不变只对同一 `α` 上同尺寸 `n × n` 成立；跨尺寸不适用。
+5. 三个反例定理都在 `Fin 2` 上，且 `nilp_charpoly_eq_zero`／`readout_not_complete` 需
+   `[IsDomain] [Infinite]`（点值 ⟹ 多项式）。未给「哪些不变量可分离同读数类」的一般判据
+   （如秩判据须上 `Field` + `Matrix.rank`）。
+6. 「同读数 ⟹ 相似」的反方向（代数闭域上）**未证**；故只能说读数把相似类压成一点、
+   且压得比相似类更扁，不能说读数恰好等于相似类。
