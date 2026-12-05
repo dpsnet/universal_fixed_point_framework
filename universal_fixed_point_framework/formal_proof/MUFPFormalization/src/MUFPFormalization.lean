@@ -422,3 +422,4 @@ import MUFPFormalization.EmptyIndexBoundary
 import MUFPFormalization.ProdLiftAudit
 import MUFPFormalization.ZeroSetDegree
 import MUFPFormalization.FiniteFieldDegree
+import MUFPFormalization.IsUnitBridge
