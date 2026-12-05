@@ -18988,3 +18988,122 @@ A 分量求值 5 项；B 逃离点存在性 2 项（40 随机非零 `P` 全部�
 3. `tr(BC) = 12` 的内生来源：与 `√3` 生成链同址（§200 降阶后的唯一待产出数），
    属物理层而非本链；在 `√3` 落地前不作数值断言。
 4. 特征 2 的平凡化登记（§221.6 第 6 条）：`F₂` 上 `2·` 形式恒真，需另立判据才有内容。
+
+## §222 系数槽对应的可用域：一般 `k` 的充要判据
+
+### §222.1 定位：从「加细」到「充要」
+
+§220 把「混合块 `e₂` 无闭式」归约为通用 Newton k=2，并判定其前提「紧在 `2 ≤ N`」；§221 把该判定加细为「紧的不是恒等式，而是 `charpoly.coeff (N − 2)` 这一系数槽」。§221 只做了 `k = 2`。本节把同一句话对**一般 `k`** 说完，形式是 `↔` 而非单侧蕴含：
+
+$$\texttt{charpoly.coeff}(N-k) \;=\; (-1)^k\, e_k(M) \quad\Longleftrightarrow\quad \bigl(k \le N \;\lor\; \det M = 0\bigr)$$
+
+之所以必须写成 `∨ det = 0` 而不是「`k ≤ N` 是充要」，根子在一处 `ℕ` 运算上：`N − k` 在 `k > N` 时**下溢为 `0`**，于是全部超尺寸 `k` 都塌到同一个槽 `coeff 0`。而 `e_k = 0`（`k` 元子集为空），故超尺寸时两侧退化为「`coeff 0 = 0`」——它成立与否只取决于 `det`，与 `k` 具体取多少无关。这条塌缩正是 `oversized_slots_collapse` 与 `oversized_identity_iff_same` 两句机检的内容：超尺寸的**读数盲性**不是缺陷描述，而是 `coeff 0` 只有一格的算术后果。
+
+### §222.2 主定理与证明骨架
+
+把 §221 的 `e2sum`（只到 `k = 2`）抬到一般 `k`：`esymmSum M k s := ∑_{t ∈ s.powersetCard k} det (M|_t)`，不除 `k!`，故在任意 `CommRing` 上可陈述。
+
+| 步 | 内容 | 机检名 | 依赖 |
+|---|---|---|---|
+| 一 | `k` 元子集为空 ⟹ 和为零 | `esymmSum_eq_zero_of_card_lt` | `Finset.powersetCard_eq_empty` |
+| 二 | 取 `s = univ`：`k > N ⟹ e_k = 0` | `esymmSum_univ_eq_zero_of_lt` | 一 ＋ `Finset.card_univ` |
+| 三 | `k ≤ N` 时槽 ↔ 主子式和 | `slot_of_le` | Mathlib `charpoly_coeff_eq_sum_minors` |
+| 四 | `coeff 0 = (−1)^N det` | `coeff_zero_eq_sign_det` | `det_eq_sign_charpoly_coeff` ＋ `(−1)^N` 自逆 |
+| 五 | `coeff 0 = 0 ⟺ det = 0` | `coeff_zero_eq_zero_iff` | 四 ＋ 按 `N` 奇偶分拆 |
+| 六 | 超尺寸槽塌缩与塌缩后的等价 | `slot_of_lt`、`oversized_slots_collapse`、`oversized_identity_iff_same` | 二 ＋ 五 |
+| 七 | **主定理** | `slot_identity_iff` | 三（`k ≤ N`）／六（`k > N`） |
+
+第四步的代数账值得单列：`det_eq_sign_charpoly_coeff` 给的是 `det = (−1)^N · coeff 0`，要反解出 `coeff 0 = (−1)^N · det`，靠的是 `(−1)^N` 自逆（`neg_one_pow_sq`）。这里**不能**用 `mul_eq_zero` 或「乘可逆元」的现成引理——一般 `CommRing` 里 `(−1)^N` 未必是单位（`ℤ/1` 是平凡环，`ℤ/12` 有零因子）。分奇偶把 `(−1)^N` 归约为 `1` 或 `−1` 之后，`1 · d = 0`、`−1 · d = 0` 都能直接消，不需要任何可逆性假设。
+
+### §222.3 二十一件机检与三档构建
+
+模块 `SlotDomain.lean`：232 行 / 1 def + 21 theorem / 0 sorry / 0 warning / 11195 字节（LF、无 BOM、末尾单换行）。命名空间 `MUFPF.SlotDomain`；`import` `Matrix.Charpoly.Coeff`／`Matrix.Determinant.Basic`／`Matrix.Trace`／`Data.Matrix.Block`／`Mathlib.Tactic` ＋ 库内 `NewtonTwo`（交叉验证段要用 §221 的系数版）。
+
+| # | 声明 | 内容 |
+|---|---|---|
+| 1 | `esymmSum` | 一般 `k` 的主子式和（§221 `e2sum` 的抬升） |
+| 2 | `esymmSum_eq_zero_of_card_lt` | `s.card < k ⟹ 0`（`omit [Fintype n]`） |
+| 3 | `esymmSum_univ_eq_zero_of_lt` | `N < k ⟹ e_k(univ) = 0` |
+| 4 | `esymmSum_univ_eq_sum_minors` | 与 Mathlib 口径的 `rfl` 桥 |
+| 5 | `slot_of_le` | `k ≤ N ⟹ coeff (N−k) = (−1)^k e_k` |
+| 6 | `neg_one_pow_sq` | `(−1)^N · (−1)^N = 1`（奇偶两分） |
+| 7 | `coeff_zero_eq_sign_det` | `coeff 0 = (−1)^N det` |
+| 8 | `coeff_zero_eq_zero_iff` | `coeff 0 = 0 ⟺ det = 0` |
+| 9 | `slot_of_lt` | `N < k ⟹ (coeff (N−k) = 0 ⟺ det = 0)` |
+| 10 | `slot_identity_iff` | **主定理**（`↔`，全 `k`、全 `N`、任意 `CommRing`） |
+| 11 | `slot_identity_fails` | `N < k ∧ det ≠ 0 ⟹` 两侧不等 |
+| 12 | `newton_three_fin_two_form` | `N = 2`：`tr·det − tr·tr(M²) + tr(M³) = 0` |
+| 13 | `esymmSum_three_fin_two` | `N = 2`：`e₃ = 0` |
+| 14 | `two_mul_not_cancelable_zmod_four` | `ℤ/4` 上 `2x = 2y` 而 `x ≠ y` |
+| 15 | `slot_fails_fin_zero` | `Fin 0`、`k = 1`：失败（`det = 1 ≠ 0`） |
+| 16 | `slot_fails_fin_one` | `Fin 1`、`k = 2`：失败（`det = 1 ≠ 0`） |
+| 17 | `slot_holds_fin_two` | `Fin 2`、`k = 2`：成立 |
+| 18 | `esymmSum_zero` | `e₀ = 1` |
+| 19 | `esymmSum_top` | `e_N = det` |
+| 20 | `oversized_slots_collapse` | `k₁, k₂ > N ⟹` 两槽相等 |
+| 21 | `oversized_identity_iff_same` | 超尺寸 `k₁` 成立 ⟺ 超尺寸 `k₂` 成立 |
+| 22 | `two_esymmSum_eq` | `2 e₂ = (tr)² − tr(M²)`，**不经支撑集归纳**的第二条独立证明 |
+
+三档构建：模块 `✔ [3053/3053] (20s)`；库根 `✔ [4123/4124] Built MUFPFormalization (25s)`；全库 `Build completed successfully (7094 jobs)`。三档 0 error；库根日志 10 条警告全部为基线（`ICVerification` 82:8 / 86:10、`SignatureFiber` 342:48、`RAP4_silence_strictification` 123:2 / 124:2、`RAP5a_explicit_adjunction` 413:2、`SpectralBundle/Core` 69:2、`SpectralBundle/PinchTopology` 389:4 / 492:2、`HallEmergence` 1170:2），新模块零命中（`SlotDomain` 在库根日志中 0 次）。
+
+### §222.4 边界（本批自陈，四条）
+
+① `slot_identity_iff` 是 `↔`，但**不**声称「`k > N` 时两侧恒不等」——只在 `det ≠ 0` 时不等（`slot_identity_fails`）。`det = 0` 时超尺寸的等号成立，这是 `∨` 分支的实际内容，也是 `ℤ/12` 组能通过的原因之一。
+
+② 一般 `k` 的 Newton 递推 `k e_k = ∑_{i=1}^k (−1)^{i−1} e_{k−i} p_i` **未**做。`k = 3` 只做到 `N = 2` 那一档（`e₃ = 0` 强制）。缺口不是算术而是组合：见 §222.7。
+
+③ `newton_three_fin_two_form` 以 `trace`／`det` 表述，未走 `esymmSum`；两者一致性经 `esymmSum_top`（`e_N = det`）间接成立，**未单独机检**。
+
+④ `Nontrivial R` 只在三条尺寸见证（15–17）中出现，因为「`det = 1 ≠ 0`」需要；主定理与其余各条均只需 `CommRing`。
+
+### §222.5 数值复核：1073 项
+
+`s252_num.py`（精确算术：`Fraction`／`int`／`ℤ/12`；Leibniz 行列式 ＋ 多项式行列式求 `charpoly`），七组：
+
+| 组 | 内容 | 项数 | 结果 |
+|---|---|---|---|
+| A | 主定理 `iff` 全扫（3 环 × `N = 0…4` × 5 矩阵 × `k = 0…6`） | 525 | 全 PASS |
+| B | `coeff 0 = (−1)^N det` | 60 | 全 PASS |
+| C | `e₀ = 1`、`e_N = det` | 120 | 全 PASS |
+| D | `N = 2`：`tr·det − tr·tr(M²) + tr(M³) = 0`（3 环 × 20 矩阵） | 60 | 全 PASS |
+| E | 交叉验证 `2 e₂ = (tr)² − tr(M²)`（`N = 2…4`） | 90 | 全 PASS |
+| F | `2` 不可消去（`ℤ/4`、`ℤ/12`） | 2 | 全 PASS |
+| G | 超尺寸槽塌缩（`k₁, k₂ > N` 两两配对） | 216 | 全 PASS |
+
+合计 **1073 / 1073**。A 组同时覆盖三条分支：`k ≤ N` 成立、`k > N ∧ det ≠ 0` 失败（单位阵）、`k > N ∧ det = 0` 成立（零阵、全一阵）。
+
+### §222.6 与 §221 的独立交叉验证
+
+§221 证 `2 e₂ = (tr)² − tr(M²)` 走的是**支撑集归纳**（`e2term_pair` → `e2sum_insert` → `sqsum_insert` → `sum_pair_diff` → `two_e2sum`），全程只用 `Finset` 运算与 `det_fin_two`。本节的 `two_esymmSum_eq` 走的是**系数桥**：`slot_of_le (k = 2)` 给 `coeff (N−2) = e₂`，§221 的 `two_coeff_card_sub_two` 给 `2 coeff (N−2) = (tr)² − tr(M²)`，两式相接即得。它依赖 Mathlib 的 `charpoly_coeff_eq_sum_minors`（本身经 `charpolyRev` 与 `Vandermonde` 型展开证成），与归纳路线**无共同前提**。
+
+两路同结论，是一条真正的交叉验证。附带一个方法论副产品：§221 的归纳**并非**为 `univ` 上的恒等式所必需——`k ≤ N` 时该恒等式可由系数桥直接得到。归纳真正买到的只是**任意支撑集** `s` 上的形式（`two_e2sum`），而那个形式是 §222.7 的入口。
+
+### §222.7 `k = 3` 的现状与缺口（诚实登记）
+
+已得：`N = 2` 的定论形态（`newton_three_fin_two_form`），即 `e₃ = 0` 时 `3e₃ = p₁e₂ − p₁p₂ + p₃` 退化为 `p₁e₂ − p₁p₂ + p₃ = 0`，后者由 `ring` 直接可证（任意 `CommRing`）。
+
+未得：一般 `N` 的 `3 e₃ = p₁e₂ − p₁p₂ + p₃`。阻碍是一个**求和结构**问题，逐层拆开如下。
+
+对支撑集归纳、插入 `x` 时，`Δe₃ = ∑_{u ∈ s.powersetCard 2} det (M|_{x ∪ u})`。把 `det` 按 `x` 行展开（`det_fin_three`）：
+
+$$F(j,l) \;=\; a\,(M_{jj}M_{ll}-M_{jl}M_{lj}) \;-\; M_{xj}(M_{jx}M_{ll}-M_{jl}M_{lx}) \;+\; M_{xl}(M_{jx}M_{lj}-M_{jj}M_{lx}),\qquad a := M_{xx}$$
+
+`F` 在 `j ↔ l` 下**整体**对称，但它拆出的四项**各自不对称**。于是不能像 §221 那样「逐项求和再合并」：`T₃ = T₂`、`T₄ = T₁` 这类重标在无序对上不成立，直接拆会给出 `Δe₃ = a e₂ − 2Xp₁ + 2A₁` 而正确值是 `a e₂ + A₁ − p₁X`（数值反例：`a = 0`、`X = 1`、`p₁ = 2`、`A₁ = 1` 时左边 `−2`、右边 `−1`）。正确的分解必须先**对称化**：
+
+$$F \;=\; a\,m(j,l) \;-\; \bigl(M_{xj}M_{jx}M_{ll} + M_{xl}M_{lx}M_{jj}\bigr) \;+\; \bigl(M_{xj}M_{jl}M_{lx} + M_{xl}M_{lj}M_{jx}\bigr)$$
+
+两块括号在 `j ↔ l` 下各自不变，故可安全地在无序对上求和，且两个括号的求和都等于**有序对偶和减对角项**（`∑_{j≠l}`），对角项在减法中相消。§221 绕开这一步的技巧（「含 `x` 的二元子集 ↔ 单点」，`powersetCard_succ_insert` ＋ `powersetCard_one` ＋ `sum_map`）在 `k = 3` 处失效：插入 `x` 之后剩的是 `s` 的**二元**子集，不能再降为单点。
+
+需要的两条引理（`§223` 的目标，尚未机检）：
+
+1. `pair_offdiag`：对任意 `f : n → n → R`，`∑_{u ∈ s.powersetCard 2} (f j l + f l j) = ∑_{j∈s}∑_{l∈s} f j l − ∑_{j∈s} f j j`——其中左侧求和号的被加项必须以 `u` 自身可表述的**内蕴形式**写出（如 `∑_{p∈u}∑_{q∈u.erase p} …`），否则无法在 `Finset` 层陈述；
+2. `pair_prod`：`f` 为乘积型（`f j l = g j · h l`）时上式化为 `(∑g)(∑h) − ∑ g_j h_j`，用于把 `A₁`、`X`、`D` 三量对齐。
+
+为什么不能走「除以 2」：`2x = 2y ⟹ x = y` 在一般 `CommRing` 不成立，`ℤ/4` 有显式反例（`two_mul_not_cancelable_zmod_four`，取 `x = 0`、`y = 2`）。故双计数得到的 `2P = 2Q` 不能反推 `P = Q`，工具包必须给出**不带因子 2**的等式。这也是 §221 与本节一律只发布「整数倍形式」的同一条理由。
+
+### §222.8 下一步开口
+
+1. `§223` 无序子集求和工具包（上列两条引理 ＋ 三元版），目标是把 `k = 3` 的归纳步打通；这是 `k = 3` 的唯一前置。
+2. `k = 3` 主定理：`3 e₃ = p₁e₂ − p₁p₂ + p₃`（任意 `CommRing`、任意有限 `n`），随后按 §221 的方式桥到 `charpoly.coeff (N−3)` 槽（前提 `3 ≤ N`）。
+3. 与物理层的接点：`N = 4` 载体的 `e₃` 一旦可算，四根（`q₁`、`q₂`、`c_i`）的闭式就有 Lean 侧入口；但 `tr(BC) = 12` 与 `√3` 的生成链仍缺（§200 的清偿义务未变）。
+4. 超尺寸盲性可再推一步：`coeff 0` 是**唯一**对 `k > N` 有读数的槽，故「读数分级」中 `coeff 0` 承担了全部超尺寸信息——这一点可与 §208 的 `readout_not_complete` 并读，判是否要把「`coeff 0` 单列」写进读数的类型级设计。
