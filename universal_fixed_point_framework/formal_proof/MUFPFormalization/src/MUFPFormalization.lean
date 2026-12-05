@@ -428,3 +428,4 @@ import MUFPFormalization.MixedBlockE2
 import MUFPFormalization.NewtonTwo
 import MUFPFormalization.SlotDomain
 import MUFPFormalization.NewtonThree
+import MUFPFormalization.NewtonFour
