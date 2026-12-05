@@ -17876,3 +17876,146 @@ F 段的一个附带观察：该非错位例的**常数项** `−157/630 − √
   用 `simp` 接 `try ring`，`try` 用于吸收 `simp` 已关闭目标的情形。
 - sympy 侧：`sp.BlockMatrix` 拼 4×4 后 `det(method='berkowitz')` 取符号多项式稳定；
   `charpoly` 与 `det(λI − M)` 相差 `(−1)^4 = +1`，数值口径须显式写明，否则会在对比时错符号。
+
+## §211 抬升的边界：为什么必须是「无限整环」（第 263 批）
+
+### 211.1 开口来源与判定目标
+
+§210 的 `poly_eq_zero_of_vanishes_off` 同时挂两条前提：`[Infinite]` 与 `[IsDomain]`
+（前者由 `Polynomial.funext` 提供，后者由「零点计数 × 非零多项式最多 deg 个根」提供）。
+§210.6-1 与 §207.6-2 把「这两条能否各自去掉」登记为边界，并明确写「有限域、含零因子环上的
+反例本模块不构造、不查证」。本批把这条边界判成定理：
+
+- 判定目标一：`[IsDomain]` 单独不够 —— 需给出**是域**但抬升引理为假的对象。
+- 判定目标二：`ZMod 4` 这种**有零因子**的对象上，反例的最小次数远小于点数。
+- 判定目标三：一般有限域上是否存在统一形式的反例（不是「碰巧 `ZMod 2` 太小」）。
+
+判定标准：每条前提各配一个机检见证，且见证的**非零性**与**处处归零**都要机检，
+不接受「以『已登记为边界』收尾」。新模块 `LiftBoundaryAudit.lean`（171 行 / 16 定理 /
+2 def / 0 sorry / 0 warning；`import` `Mathlib.FieldTheory.Finite.Basic` ＋
+`Mathlib.Data.ZMod.Basic` ＋ `Mathlib.Algebra.Polynomial.Roots` ＋ `Mathlib.Tactic`
+＋ 库内 `CharpolyStaggerLift`；命名空间 `MUFPF.LiftBoundaryAudit`）。
+
+### 211.2 零因子方向：`ZMod 4` 上 `2 · (X² − X)`
+
+两个 `noncomputable def`：`witnessZ4 = C 2 * (X ^ 2 - X) : Polynomial (ZMod 4)`、
+`witnessZ2 = X ^ 2 - X : Polynomial (ZMod 2)`。
+
+零因子一侧的五步：
+
+1. `two_ne_zero_zmod4 : (2 : ZMod 4) ≠ 0`（`decide`）；
+2. `two_mul_two_zmod4 : (2 : ZMod 4) * 2 = 0`（`decide`）—— 这是「为什么能非零」的机制：
+   `2` 是零因子；
+3. `witnessZ4_coeff_two : coeff witnessZ4 2 = 2`；
+4. ★★★★`witnessZ4_ne_zero`：由 `congrArg (fun p => coeff p 2) h` 反设取非零证据；
+5. ★★★★`witnessZ4_eval_zero (t) : witnessZ4.eval t = 0` —— 先 `simp [witnessZ4]` 把
+   `eval` 折成 `2 * (t ^ 2 - t)`，再 `fin_cases t` 四点 + `decide`。
+
+由此 ★★★★★`lift_fails_zmod4`：`ZMod 4` 上「除 `0`、`1` 两点外处处取零 ⟹ 恒零」为假
+（`witnessZ4` 在**全部四点**取零，前提被平凡满足，结论为假）。注意前提并不空洞：
+`2`、`3` 两点确实存在（数值 A3 项）。
+
+### 211.3 有限域方向：`ZMod 2` 上 `X² − X`
+
+`ZMod 2` 是**域**（无零因子），被去掉的只是无限性：
+
+- ★★★★`zmod2_two_points_exhaust (t) : t = 0 ∨ t = 1` —— `ZMod 2` 只有两点，
+  所以 §210 的前提「除两点外处处取零」在这个域上**退化为「处处取零」**；
+- `witnessZ2_coeff_two : coeff witnessZ2 2 = 1`、★★★★`witnessZ2_ne_zero`、
+  ★★★★`witnessZ2_eval_zero`（证法：`rcases zmod2_two_points_exhaust t with rfl | rfl
+  <;> simp [witnessZ2]`）；
+- ★★★★★`lift_fails_zmod2`；
+- ★★★★★`lift_needs_infinite_strictly : ∃ (K : Type) (_ : Field K) (_ : Fintype K),
+  ¬ (∀ P : Polynomial K, (∀ t, t ≠ 0 → t ≠ 1 → P.eval t = 0) → P = 0)`
+  —— 见证取 `ZMod 2`。**`[IsDomain]` 单独不够**这条判据到此机检。
+
+诚实处：`ZMod 2` 上「除两点外」= 「处处」，所以这条见证同时说明「点太少」也能造出反例，
+不足以单独证明「无限性」是必要门槛——补强见 211.4。
+
+### 211.4 一般有限域：`X^|K| − X`
+
+- ★★★★`finite_field_witness_ne_zero (K) [Field K] [Fintype K] (h2 : 2 ≤ |K|)`：
+  最高次系数 `coeff |K| = 1`（`simp [Polynomial.coeff_X]` 后 `omega` 关掉 `¬1 = |K|` 残余）；
+- ★★★★`finite_field_witness_eval_zero (t)`：`t ^ |K| = t` 由 `FiniteField.pow_card`
+  （`simpa [Nat.card_eq_fintype_card]` 换口径）给出，`simp` 折 `eval` 即得；
+- ★★★★★`lift_fails_finite_field (K) h2`：任意有限域上抬升引理为假，
+  反例是 `X^|K| − X`，其次数恰为 `|K|`（不是「碰巧只有两点」）。
+
+结论：被真正使用的门槛是**无限性**；「域结构」在有限侧反而自动满足
+（有限整环必为域），所以 `[IsDomain]` 在有限反例里不是可去掉的独立条件，
+而是被有限性**蕴含**。
+
+### 211.5 三向边界表
+
+★★★★★`lift_boundary_three_way`：
+`ℝ` 上为真（直接调 §210 `poly_eq_zero_of_vanishes_off 0 1`）∧ `ZMod 4` 上为假
+∧ `ZMod 2` 上为假。三行的差别恰好落在两条前提的四种取法上：
+
+| 载体 | `Infinite` | `IsDomain` | 抬升引理 | 见证 |
+|---|---|---|---|---|
+| `ℝ` | 是 | 是 | 真 | §210 |
+| `ZMod 2` | 否 | 是 | 假 | `X² − X` |
+| `ZMod 4` | 否 | 否 | 假 | `2 · (X² − X)` |
+
+表里缺的第四格（`Infinite` 是、`IsDomain` 否）本批**未构造**，见 211.7-1。
+
+### 211.6 数值对账（`s241_num.py`，48/48 PASS）
+
+六段，全部精确整数／分数运算（无浮点）：
+
+- **A 段（5 项）**：`2X² − 2X` 系数表 `[0, 2, 2]` 非零、四点取值 `[0,0,0,0]`、
+  「除 0、1 外」前提非空、`2·2 ≡ 0 (mod 4)`、`coeff 2 = 2`。
+- **B 段（3 项）**：`X² − X` 系数表 `[0, 1, 1]`、两点取值 `[0, 0]`、`ZMod 2` 恰两点。
+- **C 段（p = 2, 3, 5 各 3 项）**：穷举得「处处归零的最小次数 = p」，该次数解个数 = `p − 1`，
+  且全部为 `X^p − X` 的非零标量倍（维数 1 的实测印证）。
+- **C 段（p = 7, 11, 13 各 2 项）**：不枚举，改为两条合成——`p` 点 Vandermonde 行列式
+  `det V = 24883200 ≡ 6`、`6658606584104736522240000000 ≡ 1`、
+  `127313963299399416749559771247411200000000000 ≡ 8`（均在 `mod p` 下非零 ⟹
+  `deg < p` 无解）+ `X^p − X` 归零且次数 `= p`。
+- **D 段（12 项）**：`det V` 与 `∏(x_j − x_i)` 逐值相等（`n = 2,3,4,5,7,11`）；
+  域上 `≢ 0`；`n = 4` 时 `∏ = 12 ≡ 0 (mod 4)`；`ZMod 4` 上最小次数反例 `= 2`，
+  系数表 `[0, 2, 2]` 与 Lean 见证**同一张表**。
+- **E 段（8 项）**：`ℚ` 上 `k = 2..5` 的 Vandermonde det `= 1, 2, 12, 288`，
+  与 `∏(x_j − x_i)` 逐值相等 ⟹ `deg < k` 恒零（`ℝ` 侧的算术影子）。
+- **F 段（3 项）**：`ZMod 4` 上 `X² − X` 的零化乘子集 `= {0, 2}`（即理想 `2·(Z/4)`）；
+  `ZMod 2` 上 `= {0, 1}`（域，零化子平凡）。
+
+一条机制读数：零因子使「点数 ⟹ 次数下界」失效的**算术根源**是 `∏(x_j − x_i) = 12`
+被 `4` 整除（`ZMod 4` 上 Vandermonde 退化），而这一乘积在域上恒非零。
+
+### 211.7 诚实边界（五条）
+
+1. **第四格未构造**：「`Infinite` 是、`IsDomain` 否」的反例（无限环含零因子，如
+   `ℝ × ℝ` 上取 `(1,0)` 投影作系数）本批**未写成分**，仍登记为开口。
+2. `ZMod 4` 见证只说明「有零因子时可以失败」，**不是**「零因子环必然失败」的充要判据；
+   反方向与按 `n` 的分类均未做。
+3. 一般有限域结论只给**一个**统一反例 `X^|K| − X`（次数 `= |K|`），不给「最小次数反例」
+   在一般有限域上的闭式（`ZMod 4` 的最小次数 `= 2` 只有实测值）。
+4. 「除 `k` 点外为零」的最优 `k` 未论：本批只固定 `k = 2`（与 §210 口径一致）。
+5. `ZMod 2` 的域结构直接取库内实例，未复证 `2` 是素数；模块头注释已声明。
+
+### 211.8 过程教训（toolchain 实测）
+
+- `decide` 在 `(C 2 * (X^2 − X) : Polynomial (ZMod 4)) ≠ 0`、`eval` 各点求值、
+  `∀ t : ZMod 4, eval t … = 0` 上**全部卡死**：`Polynomial` 的 `DecidableEq` 走
+  `AddMonoidAlgebra`／Finsupp 路径被 `Eq.rec` 卡住，`ZMod.decidableEq` 卡在 `beq` 分支。
+- **`norm_num` 不化简 `(4 : ZMod 4) = 0`**（实测 `unsolved goals`, 目标原样显示 `⊢ 4 = 0`），
+  但 `decide`／`rfl` 可证**纯数值** ZMod 等式。可行分割线：先用 `simp` 把 `eval` 折成
+  数值表达式，再 `decide`。
+- `simp` 对**变量** `t` 能把 `eval t (C 2 * (X^2 - X))` 折成 `2 * (t ^ 2 - t)`；一旦
+  `fin_cases` 把 `t` 换成 `⟨k, ⋯⟩` 字面量，`simp` 反而折不动 —— 故 `simp` 必须在
+  `fin_cases` **之前**（本条是本批首次探针全败的真因）。
+- `simp [witnessZ2]` 在 `ZMod 2` 上**一步闭合**「`t² = t` 对全部 `t`」，因此其后不能写
+  `fin_cases t <;> decide`（报 `No goals to be solved` / `unusedTactic`）；改为
+  `rcases zmod2_two_points_exhaust t with rfl | rfl <;> simp [witnessZ2]`。
+- `tac1 <;> tac2` 在 `tac1` 已关闭目标时是 no-op，但**分行**写时 `tac2` 会报
+  `No goals to be solved`；分行前须确认上一行确实留下目标，否则整体用 `<;>` 链。
+- `Field K` 是 `Type` 级结构，不能放进 `∧`（`And (Field K) …` 报
+  `of sort Type 1 but expected Prop`）；要并列表述须用 `∃ K, ∃ _ : Field K, …`。
+- `rw [h] at hn` 后 `Polynomial.coeff_zero` 会把等式**翻向**：本批实测 `ZMod 2` 得
+  `1 = 0`、一般域得 `0 = 1`，`one_ne_zero`／`zero_ne_one` 须按实测方向选。
+- `def` 体内用 `Polynomial.C`／`X ^ 2 - X` 需 `noncomputable`（`instMul`／`instSub`
+  标 noncomputable）。
+- 数值侧自证一处错误：Bareiss 无分数整数消元在带行交换时本批实现有误
+  （`n = 3` 实测 det `= −1`，正确值为 `2`，5 项 FAIL 由此暴露）；改为 `Fraction`
+  高斯消元后与 `∏(x_j − x_i)` 逐值相等，48/48 通过。

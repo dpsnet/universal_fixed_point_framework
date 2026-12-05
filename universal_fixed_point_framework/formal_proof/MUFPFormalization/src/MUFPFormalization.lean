@@ -415,3 +415,4 @@ import MUFPFormalization.ConstantOffsetBlindAudit
 import MUFPFormalization.ReadoutGrading
 import MUFPFormalization.SupportStaggerAudit
 import MUFPFormalization.CharpolyStaggerLift
+import MUFPFormalization.LiftBoundaryAudit
