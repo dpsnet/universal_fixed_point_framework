@@ -20000,3 +20000,104 @@ F 组 30/30 是**一般 `n` 的第一份数值证据**：`e₃` 增量在 `n = 4
 2. 不改任何已提交定理的陈述；§198–§228 的机检结论原样有效。
 3. 不替用户裁决 §7 的八组（①–⑧）：主干八条在任何裁决下都可推进，故不阻塞。
 4. 本批落盘位置：`notes/open_items_ledger_2026-12-06.md`（三栏账本全文），本节的职责只是与笔记链对齐。
+
+## §230 M7 清偿：`N = 4` 上 `e₃` 两定义同一（第 282 批）
+
+### §230.1 为什么先做 M7
+
+§229 把 27 条重排为 8 主干 / 3 支撑 / 16 冻结，并给出无循环依赖的推进次序
+`M7 → M8 → M4 → M5 → M6 → M1 → M2 → M3`。先做 M7 的理由不是它最重要，而是它不产生新数学、却卡住所有下游引用：
+`e₃` 在库里有两套写法——`SlotDomain.esymmSum M 3 univ`（§222 L63，走 `Finset.powersetCard` ＋ 子类型下标）
+与 `NewtonFour.esymm3FinFour`（§224 L78，走四个 `succAbove` 主子式）。§224 模块头明写两者「同一性未机检」。
+在两者未被证明相等之前，任何引用 `e₃` 的定理都有「用的是哪一套」的口径风险；
+§226 的 `six_esymm3_aug_fin_three`、§228 的 `six_e3_slope_fin_three` 与 `e3_carrier_indep` 都建立在 `NewtonFour` 版本上，
+而 §222 的槽对应定理建立在 `esymmSum` 版本上——两套口径在同一段推理里被交叉引用过，风险是实的。
+
+### §230.2 工具缺口与路线选择
+
+本 toolchain 两条本来最省事的通道都不通：`Finset.sum_bij` 全局 0 命中；
+`Finset.sdiff` 报 `invalidField: environment does not contain Finset.sdiff`（须写 `\` 记号的 `SDiff.sdiff`）。
+故改走 `Finset.sum_image`，五步：
+
+| 步 | 命题 | 落点 |
+| --- | --- | --- |
+| 1 | `univ.powersetCard 3 = univ.image (fun j => univ.erase j)` | `powersetCard_three_eq_image_erase`（L47） |
+| 2 | `univ.erase` 在 `univ` 上单射 | `erase_inj_on_univ`（L81） |
+| 3 | 按子集求和 → 按被删点求和 | `Finset.sum_image` |
+| 4 | `univ.erase j` 主子式 = `succAbove j` 主子式 | `det_submatrix_erase_eq`（L92） |
+| 5 | 右侧展开四项，`ring` 收口 | `esymm3FinFour_eq_esymmSum`（L116） |
+
+第 1 步的实质是基数算术：三元子集 `t` 的补集基数为 1（`card_sdiff_of_subset` ＋ `card_univ` ＋ `hcard`），
+再用 `Finset.card_eq_one` 取补集唯一元素 `a`，证 `t = univ.erase a`（两个方向都要 `by_contra`）。
+第 4 步不用 `Finset.sum_bij` 也能做：`Equiv.ofBijective` 造 `↥(univ.erase j) ≃ Fin 3`（正向 `tau i = ⟨succAbove j i, ·⟩`，
+单射由 `Fin.succAbove_right_injective`，双射由 `Fintype.bijective_iff_injective_and_card`），
+关键等式 `hkey : succAbove j (e x) = ↑x` 由 `Equiv.apply_symm_apply` ＋ `congrArg Subtype.val` 给出，
+再 `ext x y; simp only [Matrix.submatrix_apply]; rw [← hkey x, ← hkey y]` 把两侧化成同一矩阵，
+最后 `Matrix.det_submatrix_equiv_self` 消去重标。
+
+### §230.3 四个定理与边界
+
+新模块 `E3SlotIdentity.lean`（`src/MUFPFormalization/`，5831 字节 / 124 行 / 4 theorem / 0 def / 0 sorry / 0 warning / 无 BOM / LF），
+命名空间 `MUFPF.E3SlotIdentity`，import 三条 Mathlib ＋ `NewtonFour`、`SlotDomain` 两条库内。
+
+| 定理 | 陈述 | 作用 |
+| --- | --- | --- |
+| `powersetCard_three_eq_image_erase` | `Fin 4` 三元子集 = 删一个点 | 换指标集 |
+| `erase_inj_on_univ` | `univ.erase` 单射 | 供 `sum_image` |
+| `det_submatrix_erase_eq` | 子类型主子式 = `succAbove` 主子式 | 两套下标对接 |
+| `esymm3FinFour_eq_esymmSum` | 两定义相等 | **M7 清偿** |
+
+边界三条：只给 `N = 4`、`k = 3`；一般 `N` 的 `e₃` 同一性与一般 `k` 的「`esymmSum` ↔ 迹多项式系数」不在本模块；
+`n ≥ 5` 的显式 `e₃` 展开没有对象（`esymm3FinFour` 只吃 4×4）。同时订正 `NewtonFour.lean` 模块头第 1 条：
+「同一性未机检」改为指向 §230 的机检结论，否则库内注释与实际相反。
+
+### §230.4 三条工具事实（均为本轮踩过的坑）
+
+1. `Finset.sum_image` 的注入性参数要 `Set.InjOn g ↑Finset.univ`；写成 `Set.univ` 报类型不符（`↑Finset.univ` 与 `Set.univ` 不按 defeq 匹配），
+   且 `intro x _ y h` 少一个 `_` 会让 `h` 绑成成员证明。
+2. `Finset.sum_univ` 不存在；`∑ x ∈ univ` 与 `∑ x` 本就是同一个，`simp` 直接收敛，不需额外桥引理。
+3. `(Finset.univ.erase j : Finset (Fin 4)) -> Fin 4` 会被 Lean 解析成 binder 名（`invalid binder name`），必须写 `(↥(Finset.univ.erase j) → Fin 4)`。
+   另一条老坑重演：`h : (fun j => univ.erase j) x = (fun j => univ.erase j) y` 不能直接 `rw`（未 β 归约），须先 `have h' : univ.erase x = univ.erase y := h`。
+
+### §230.5 数值锚与判别力（`s282_num.py`，三通道）
+
+| 通道 | 设计 | 结果 |
+| --- | --- | --- |
+| 精确随机 | `Fraction` 算术，120 个 4×4 整数矩阵（元素 ∈ [−3,3]） | 同一性 120/120；其中 117 例读数非零 |
+| 判别力 | 三种写错版本对 30 例样本 | 漏一项 29/30、列错位 30/30、2 元子集 30/30 被抓 |
+| 符号化 | sympy，两个框架载体的 LHS − RHS | 均化简为 `0` |
+
+两个载体的 `e₃` 读数（4×4）：
+
+| 载体 | 构造 | `e₃` 精确 | 数值 |
+| --- | --- | --- | --- |
+| 2+2 | `A = diag(0,2)`、`D = diag(1,1+h)`、`B = 3·J`、`C = J` | `−64/3 − 2√3/3` | −22.488033871712584 |
+| 1+3 | `[1+h] ⊕ [2] ⊕ [[0,1],[1,1]]` | `−7/6 + √3/6` | −0.877991532071854 |
+
+交叉核对（独立通道，防「两侧同错」）：两载体的 `charpoly` 系数与主子式读数一致——
+`e₃ + [λ¹] = 0`、`det − [λ⁰] = 0`，均化简为 `0`。2+2 载体的 `charpoly` 为
+`λ⁴ − (23/6 + √3/6)λ³ + (−15/2 + √3/2)λ² + (2√3/3 + 64/3)λ − 11 − √3`，`tr = 4 + h`、`e₂ = 3h − 7`、`det = −11 − √3`，
+均与手算的块公式（§219 的 `e₂(M) = e₂(A) + e₂(D) + trA·trD − tr(BC)`，此处 `tr(BC) = 12`）一致。
+
+一个必须写明的对照：2+2 载体（4×4）上 `e₃` 的 `√3` 系数是 `−2/3 ≠ 0`，而 §228 的 2+1 载体（3×3 增广）上 `e₃ = −6`、`√3` 系数为 `0`。
+两者尺寸不同、不可直接比较，但合起来说明一件事：**`e₃` 是否含 `√3` 由载体决定，不由 `e₃` 这个函数决定**；
+2+1 载体之所以盲，正是因为 `e₂(A) = 0` 抹掉了 `e₃` 对 `d` 的斜率（§228 `carrier_blind`）。
+
+这条对照立刻影响支撑条目 S2。S2 的表述是「`√3` 只进迹、不进行列式」，证伪条件要求「取 `detA ≠ 0` 的 4×4 载体使 `√3` 进入 `e₃`」。
+本批的 2+2 载体 `detA = 0`，严格说没触发 S2 的证伪条件；但它的四个读数——`tr = 4 + h`、`e₂ = 3h − 7`、
+`e₃ = −64/3 − 2√3/3`、`det = −11 − √3`——全部含 `√3`，所以「`√3` 只进迹」这句话在 4×4 上已经为假，
+且不依赖 `detA ≠ 0` 这个前提。故 S2 应改写为「`√3` 在 4×4 上的分布是否受 `detA` 控制」。
+改写属账本结构调整，已在账本 S2 行留注记，待裁决；本批不动 S2 的档位。
+
+### §230.6 账本更新与下一步
+
+`open_items_ledger_2026-12-06.md` 的 M7 标记为已清偿（2026-12-06，§230，模块 `E3SlotIdentity`），
+主干由 8 条降为 7 条，其余 3 支撑 / 16 冻结不动。M7 的证伪条件（「在 `n+1 = 4` 上两边数值不等」）未被触发：
+120 例随机 ＋ 2 个框架载体 ＋ 独立 charpoly 通道三方一致。
+
+下一步是 M8（载体两零条件独立性）。§229 建账时已查明：`Fin 2` 上 `det A = e₂(A)`，两个零条件不可能独立，
+故 M8 必须在 `Fin 3` 以上取两个反例载体。本批给出的可判构造（**未机检**，仅作下一批入口）：
+载体 P ＝ `diag(0,1,1)`（`det = 0`、`e₂ = 1 ≠ 0`）；载体 Q ＝ `diag(1,1,−1/2)`（`e₂ = 1 − 1/2 − 1/2 = 0`、`det = −1/2 ≠ 0`）。
+若两者在 4×4 增广上分别给出「`e₃` 仍冻结」与「`e₃` 随 `d` 动」的读数，M8 的证伪条件即被判定为真；反之 M8 作废。
+
+本批不做的事：不改任何已提交定理的陈述；不推进 M1–M6、S1–S3；不裁决 §7 的八组；不对两条本体缺口（`√3` 内生链、`tr(BC) = 12`）表态。

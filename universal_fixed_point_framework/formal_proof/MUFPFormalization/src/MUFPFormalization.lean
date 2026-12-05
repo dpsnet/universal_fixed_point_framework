@@ -432,3 +432,4 @@ import MUFPFormalization.NewtonFour
 import MUFPFormalization.AugmentTrace
 import MUFPFormalization.AugmentDetE3
 import MUFPFormalization.AugmentSensitivity
+import MUFPFormalization.E3SlotIdentity

@@ -34,8 +34,9 @@
 ## 4. 边界自陈（五条）
 
 1. `esymm3FinFour` 是**按定义**写出的「四个主子式之和」，与 §222 `SlotDomain.esymmSum M 3 univ`
-   的同一性**未机检**（后者以 `Finset.powersetCard` ＋ 子类型下标定义，桥接需另做重标）。
-   本批保证的是组合对象本身满足 `k = 3` 恒等式，不是命名同一性。
+   的同一性已由 §230 `MUFPF.E3SlotIdentity.esymm3FinFour_eq_esymmSum` **机检**
+   （桥接：`univ.powersetCard 3 = univ.image (erase ·)` ＋ `Finset.sum_image` ＋ 重标到 `succAbove`）。
+   本批保证的是组合对象本身满足 `k = 3` 恒等式。
 2. `k = 3` 的一般 `N` 仍未机检。本批只补 `N = 4` 这一个尺寸；一般 `N` 需要「增广一维」的
    `p` 差分 ＋ `e₃` 增广闭式（见笔记 §224.7 的代数闭合，未 Lean 化）。
 3. `det_fin_four` 沿第 0 行展开，依赖 `Fin.succAbove` 的具体归一；不涉及转置／列展开等其它口径。
