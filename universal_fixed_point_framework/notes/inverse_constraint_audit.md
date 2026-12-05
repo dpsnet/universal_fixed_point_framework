@@ -20190,3 +20190,95 @@ M4 的实质是把 `univ × univ` 上的「有序对且分量不同」重排成�
 
 本批不做的事：不改 §228 已入库的任何定理陈述；不推进 M1–M6、S1、S3；不裁决 §7 的八组；
 不对两条本体缺口（`√3` 内生链、`tr(BC) = 12`）表态；不对 §231.5 的两条副作用读数给出判据。
+
+## §232 M4 / M5 清偿：非对角对求和重排（第 284 批）
+
+### §232.1 M4 的真实缺口不是「有没有 `offDiag`」
+
+`Finset.offDiag` 一直在：`Mathlib/Data/Finset/Prod.lean:254` 是定义，`mem_offDiag`（L266）、
+`offDiag_card`（L298）、`diag_union_offDiag`（L319）、`product_sdiff_diag`（L325）都在。
+缺的是**集合层面的两条定义**到**求和层面的等式**之间的那一步。本库既无 `Finset.sum_powersetCard`
+（§231 已实测），也无 `Finset.sum_bij`，所以凡是以「造一个双射再重排」为形态的写法，双射得自己焊。
+M4 的原陈述（无序二元子集和 = 有序非对角对和）正是这种形态，因此它卡住的不是数学，而是工具。
+
+换一个目标就不需要双射：`offDiag` 可以写成 `s ×ˢ s` 去掉 `diag`，而 `s ×ˢ s` 上的二重和天然按行分裂，
+每行再擦掉一个点即可。于是 M4 的可用形态取「非对角和 = 逐行全和减对角项」，
+它比原陈述弱一点（不直接给子集 ↔ 对的双射），但对 M1、M2、M6 三处用途已经够用。
+
+### §232.2 证明链：四步，每步一个既有引理
+
+1. `s.offDiag = (s ×ˢ s).filter (fun p => p.1 ≠ p.2)`：由 `mem_offDiag`、`mem_product` 逐点化简，
+   `and_assoc` 收尾。
+2. `Finset.sum_filter`：filter 上的求和变成条件求和 `if p.1 ≠ p.2 then F p else 0`。
+3. `Finset.sum_product`：`s ×ˢ s` 的二重和拆成逐行。行内 `(i, y).1 ≠ (i, y).2` 不会自动 β-归约成
+   `i ≠ y`，必须 `by_cases h : i = y` 分两支 `simp`；这是本批第一个卡点。
+4. `Finset.sum_erase_eq_sub`（要 `hi : i ∈ s`）给出「整行和 − 对角项 = 擦除行和」，
+   再用 `Finset.sum_subset` 把 `if` 求和限制到 `s.erase i`。`sum_subset` 的 `f` 必须显式写出，
+   否则报 `AddCommMonoid ?m` 实例卡住（第二个卡点）。
+
+全程只用 `AddCommGroup`：不除法，也不乘法。这一条决定了 M4 的证伪条件为何不触发（§232.4）。
+
+### §232.3 六条定理
+
+`src/MUFPFormalization/PairOffDiag.lean`，99 行 / 3991 字节 / 6 theorem / 0 def / 0 sorry / 0 warning /
+无 BOM / LF，命名空间 `MUFPF.PairOffDiag`，不 import 任何库内前序模块（纯组合层）。
+
+| 定理 | 行 | 内容 |
+| --- | --- | --- |
+| `offDiag_eq_product_filter` | 30 | `s.offDiag = (s ×ˢ s).filter (p.1 ≠ p.2)` |
+| `pair_offdiag`（**M4**） | 36 | `∑ p ∈ s.offDiag, F p = ∑ i ∈ s, ((∑ j ∈ s, F (i, j)) − F (i, i))` |
+| `pair_offdiag_erase` | 61 | 同上，右端写成 `∑ i ∈ s, ∑ j ∈ s.erase i, F (i, j)` |
+| `diag_offdiag_split` | 68 | 反向：`∑ i ∑ j F = ∑ offDiag F + ∑ i F (i, i)` |
+| `pair_prod`（**M5**） | 81 | `∑ p ∈ offDiag, f p.1 · g p.2 = (∑ f)(∑ g) − ∑ f i · g i` |
+| `pair_prod_erase` | 91 | 同上，外层因子提到内层和之外 |
+
+`pair_offdiag`、`pair_offdiag_erase`、`diag_offdiag_split` 在 `AddCommGroup` 段；
+`pair_prod`、`pair_prod_erase` 在 `CommRing` 段。分段不是洁癖：`ZMod 4` 的乘法有问题、加法没问题，
+M4 只要加法，就不该被乘法条件绑住。
+
+### §232.4 四通道数值：正确式全过，错误式只在结构重合处放过
+
+数值脚本 `s284_num.py`（输出 `s284_num_out.txt` 与 `s284b_out.txt`）：
+
+* **A（Fraction 精确随机）**：`n ∈ [1,5]`、元素 `∈ [−9,9]` 的整数矩阵 120 例，`pair_offdiag` 120/120。
+* **B（sympy 符号）**：`3×3` 全符号矩阵上 `pair_offdiag` 的差为零多项式；`f_i g_j` 形态上 `pair_prod` 的差亦为零多项式，2/2。
+* **C（判别力）**：正确式 120/120 通过。三条错误式分别被否决 114/120、114/120、116/120——
+  不是 120/120，但也不是判别失败。
+* **C2（符号定位重合来源）**：三条错误式与正确式之差分别是 `F0_0 + F1_1 + F2_2`、
+  `F0_0 + F1_1 + F2_2`、`−F2_0 − F2_1`。于是数值上「放过」的样本恰是对角和为零（前两条）
+  与末行非对角和为零（第三条）的样本，属结构必然，不是随机噪声。3/3 在符号上被否决。
+* **D（框架 2+2 载体 `A = diag(0,2)`、`b = 3`、`c = 1`）**：`cut = 6`、`cross = 6`、`tr A = 2`、
+  `X = 6`、`Y = 0`，`X − Y = 6 = 2·6 − 6`。另两个 3×3 核 `diag(1,1,1)` 与零核分别给出 `14 = 14`、`0 = 0`。
+
+这一条同时解释了 M4 的证伪条件：原条件是「在 `ℤ/4` 上取反例（该环上 `2x = 2y ⇏ x = y`）」。
+`pair_offdiag` 不含乘法、也不除 2，`ZMod 4` 的加法群结构足以承载它，所以反例构造不出来不是运气，
+而是定理根本没用到那条被怀疑的性质。M5 虽要 `CommRing`，`ZMod 4` 仍是 `CommRing`，同样不构成反例。
+
+### §232.5 副作用：`X − Y` 可以整块消去——M6 出现第二条路（待裁决）
+
+§224.7 结尾写「装配只需 `X − Y = p₁(A)·s − t`」。M5 一落地，这两半都成了推论：
+
+* `X = Σ_{i≠j} A_ii b_j c_j`，取 `f i = A i i`、`g j = b_j c_j`，`pair_prod` 给
+  `X = tr A · cut − Σ_i A_ii b_i c_i`；
+* 取 `F (i,j) = A_ij b_j c_i`，`diag_offdiag_split` 给 `cross = Y + Σ_i A_ii b_i c_i`；
+* 两式相减，对角项抵消：`X − Y = tr A · cut − cross`。
+
+数值已在四处核对（§232.4 通道 D）。这意味着 M6 的原目标（`X`、`Y` **各自**分拆）不是必需的：
+`e₃` 四式里的第三、四项只要以 `X − Y` 的整体形式出现，一条 `pair_prod` 即可算出。
+是否据此把 M6 改写成「`X − Y` 的整体恒等式」，属路线级裁决——账本 M6 行已登记，
+本批**不关闭 M6，也不改其标的物**，等裁决。
+
+### §232.6 账本更新与下一步
+
+M4、M5 划掉：主干已清偿 4 / 8（M4、M5、M7、M8），余 M1、M2、M3、M6。3 支撑 / 16 冻结不动。
+次序改为 **M6 → M1 → M2 → M3**：M6 现在有两条路（原分拆 / §232.5 整块消去），先把「哪条路进定理」
+定下来，M1、M2 的写法才不至于定型后再返工。
+
+构建三档：模块 3048 jobs / 库根 4132 jobs（10 warning 基线）/ 全库 7094 jobs，均 0 error；
+新模块在库根日志中零 warning 命中。库根 436 → 437 行、413 → 414 imports，
+末行 `import MUFPFormalization.PairOffDiag`。
+审计刷新：`MODULES=618 / CLOSURE=453 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0`，
+`BROAD_SORRY_HITS=0`，声明量 theorem 7518 / lemma 618 / def 905。
+
+本批不做的事：不推进 M1、M2、M3、M6 与 S1、S3；不裁决 §7 八组；不改 S2 的证伪条件表述；
+不对两条本体缺口（`√3` 内生链、`tr(BC) = 12`）表态；不动 §231.5 登记的 `det(aug)` 副作用读数。
