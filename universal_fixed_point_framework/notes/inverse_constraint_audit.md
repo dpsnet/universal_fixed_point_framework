@@ -18610,3 +18610,138 @@ A 分量求值 5 项；B 逃离点存在性 2 项（40 随机非零 `P` 全部�
 3. 四格闸门只证 `det ≠ 0`，**不复算 §209 的 `κ`**，也不主张「闸门开 ⟺ 该格非盲」。两者独立：`det` 判的是读数变换能否做，`κ` 判的是读数是否含 `B`。
 4. 反例只到 `ℤ`（`Fin 2`）与 `ZMod 4`（数值）；一般环上「`det` 何时非单位」没有分类（`ℤ`、`ZMod 4`、`ℝ[X]`、`ℤ/6` 各是不同现象）。
 5. 不触及 `charpoly` 的结构定理、耦合块 `B` 的取值、`√3` 清偿；本批只清一条**形态性**边界，不产生新的物理量。
+
+## §219 一般 `m+n` 块矩阵 `charpoly` 的 `N−1` / `N−2` 次系数
+
+### §219.1 开口来源与目标
+
+§218 关掉的是可逆口径桥（`[Invertible P]` ⟷ `IsUnit P.det`）。§205／§209 留下的开口是
+「一般 `m+n` 块矩阵 `charpoly` 的 `N−2` 次系数没有闭式」：现有机检只覆盖 2+2（`§209`
+`char_2x2_closed`）与 1+3（`§204` `char13_general`），`2+3`／`3+3`／`2+4`／`1+4`／`2+1`／`1+2`
+的展开式没有任何机检。本节的判定对象就是这个 `N−2` 槽。
+
+判定口径（承 §208／§209 不变）：一笔读数写在 `charpoly` 系数上，`N−1` 槽是迹，`N−2` 槽是
+二次基本对称式 `e₂`。问题不是「能不能算出这个数」，而是「这个数是否由两块各自的数据闭式给出」。
+
+### §219.2 载体与记号
+
+`M = fromBlocks A B C D`，`A : m×m`、`B : m×n`、`C : n×m`、`D : n×n`，`N = |m| + |n|`。
+`e₂(X)` 指 `X.charpoly.coeff (|X| − 2)`。框架 2+2 实例：`A = diag(0,2)`、`D = diag(1, 1+h)`、
+`B = [[3,3],[3,3]]`、`C = 全 1`，`h = (√3−1)/6`。
+
+### §219.3 数值先证（`s249_num.py`，13/13 PASS）
+
+先算后证，避免把错的闭式写进 Lean。域抽象 `Field` 两实例：ℚ 与 ℚ(√3)（元素 `(a,b)` 表 `a+b√3`），
+`charpoly` 用 Newton 恒等式 `c_k = −(s_k + Σ_{i<k} c_i s_{k−i})/k`（`s_k = tr(M^k)`），全部精确分数。
+
+- **正确闭式**：`e₂(M) = e₂(A) + e₂(D) + trA·trD − tr(BC)`。ℚ 上 275 组全命中，ℚ(√3) 上 110 组全命中。
+- **旧猜想**（漏 `e₂(A)+e₂(D)`）：ℚ 上仅 30/275，ℚ(√3) 上仅 14/110 —— 只在「两块 `e₂` 和恰为零」的巧合下成立。
+- **三角块 `C = 0`**：闭式 `e₂(A)+e₂(D)+trA·trD` 全命中；全零耦合（`B = C = 0`）同。
+- **迹恒等式**：`tr(M) = trA + trD`；`tr(M²) = tr(A²) + 2tr(BC) + tr(D²)`；`tr(BC) = tr(CB)`。
+- **Newton 整数形式**：`2·e₂ = (tr M)² − tr(M²)` 全命中（不除 2，绕开一般 `CommRing` 里 2 不可逆）。
+- **框架 2+2 精确值**（ℚ(√3)）：`e₂ = −15/2 + √3/2`，`tr(BC) = 12`，
+  `charpoly` 系数表 `[1, −23/6 − √3/6, −15/2 + √3/2, 64/3 + 2√3/3, −11 − √3]`。
+
+### §219.4 Lean 结构：四条独立可机检的层
+
+`BlockE2Split.lean`（184 行 / 9 定理 / 0 def / 0 sorry / 0 warning），四节：
+
+一、**迹与迹平方**（`B`、`C` 完全自由）
+- `trace_fromBlocks : (fromBlocks A B C D).trace = A.trace + D.trace`
+  （Mathlib 无 `Matrix.trace_fromBlocks`，`simp [Matrix.trace, Fintype.sum_sum_type]` 一次打通）
+- `trace_sq_fromBlocks : ((fromBlocks A B C D) * (fromBlocks A B C D)).trace
+   = (A * A).trace + 2 * (B * C).trace + (D * D).trace`
+  （交叉项只有 `BC` 一条通路，与 §209 在 2+2 上的结论同形）
+- `trace_BC_comm : (B * C).trace = (C * B).trace`
+
+二、**三槽引擎**（纯代数，无矩阵）
+- `coeff_mul_card_sub_two`：`p`、`q` 首一，次数 `m`、`n`（`2 ≤ m`、`2 ≤ n`），则
+  `(p*q).coeff (m+n−2) = p.coeff (m−2) + q.coeff (n−2) + p.coeff (m−1) * q.coeff (n−1)`。
+  证法：`coeff_mul` → `Finset.Nat.sum_antidiagonal_eq_sum_range_succ` 把对 `antidiagonal` 的求和
+  压成对 `range (N+1)` 的一维求和；两次 `Finset.sum_subset`：先砍 `i ≥ m+1`（`p` 的次数给零），
+  再砍到三点 `{m−2, m−1, m}`（`i ≤ m−3` 时 `q` 的次数给零）；最后三点展开 + 首一定值 + `ring`。
+- `coeff_mul_char_A_D`：同上引擎喂 `A.charpoly`、`D.charpoly`（首一定理由 `charpoly_monic`，
+  次数由 `charpoly_natDegree_eq_dim`，`coeff (card−1)` 两条换成 `−trace`）。
+
+三、**`N−1` 槽（迹口径）对任意块矩阵成立**
+- `charpoly_coeff_card_sub_one_blocks : −(fromBlocks A B C D).charpoly.coeff (card (m⊕n) − 1) = A.trace + D.trace`
+- `charpoly_coeff_card_sub_one_blocks'`：同一结论，`card (m⊕n)` 展开为 `card m + card n`。
+  即 `B`、`C` 不进入 `N−1` 槽 —— §206「顶两系数由迹决定」在一般 `m+n` 上成立。
+
+四、**`N−2` 槽（`C = 0`，块上三角）成闭式**
+- `charpoly_e2_triangular`：`C = 0` 时
+  `(fromBlocks A B 0 D).charpoly.coeff (card m + card n − 2)`
+  `= A.charpoly.coeff (card m − 2) + D.charpoly.coeff (card n − 2) + A.trace * D.trace`。
+  证法：`charpoly_fromBlocks_zero₂₁` 把 `charpoly` 拆成两块之积，接 §219.4 二的三槽引擎。
+  ★ 这是「一般 `m+n` 的 `N−2` 闭式」在 `C = 0` 口径下的机检落地。
+
+五、**证伪：旧闭式只在巧合下成立**
+- `old_formula_iff_zero_sum`：旧式 `(p*q).coeff (m+n−2) = p.coeff (m−1) * q.coeff (n−1)`
+  成立 **⟺** `p.coeff (m−2) + q.coeff (n−2) = 0`。
+  即漏掉两块 `e₂` 的旧公式不是近似，而是「零测度巧合条件」；与 §219.3 的 30/275、14/110 命中率同源。
+
+### §219.5 关键踩坑（供后续批次复用）
+
+- `Matrix.trace_fromBlocks` **不存在**；`simp [Matrix.trace, Fintype.sum_sum_type]` 可一次过
+  （`trace` 的定义面经 `Matrix.of`，`fromBlocks_apply₁₁/₂₂` 都是 `@[simp]`）。
+- `Finset.sum_eq_add_sum_diff_singleton` **不存在**（旧口径里的这个名字是凭记忆写错的）；
+  正确工具是 `Finset.sum_subset`，**注意它的结论方向是 `∑s₁ = ∑s₂`（`s₁ ⊆ s₂`）**，
+  朝反方向用时必须 `.symm`，否则 `omega` 会去证一个假命题（本轮因此白跑一轮）。
+- `Finset.range_subset_range` 是 `↔`（`range m ⊆ range n ↔ m ≤ n`），不能当函数直接作用。
+- `Finset.Nat.sum_antidiagonal_eq_sum_range_succ` 的 `f` 是**两参**形式 `ℕ → ℕ → M`，
+  而 `Polynomial.coeff_mul` 右端是 `∑ x ∈ antidiagonal n, f x`（对偶的**一参**形式），
+  二者不可直接 `rw`；本轮换路线：不在 `coeff_mul` 之后拆 `antidiagonal`，而是先 `rw` 成本轮已验证的
+  `sum_antidiagonal_eq_sum_range_succ_mk` 语义（探针里 `change` 可行），最终实际走的是
+  `sum_antidiagonal_eq_sum_range_succ` 直接匹配 `Polynomial.coeff_mul` 的一参形式（Lean 的
+  `∑ x ∈ s, f x.1 x.2` 与 `f : ℕ → ℕ → M` 在 `rw` 里能对上，只要显式给 `(fun i j => …)`）。
+- `Matrix.charpoly_fromBlocks_zero₁₂` 的零在**右上**（`fromBlocks M₁₁ 0 M₂₁ M₂₂`）；
+  `C = 0`（左下为零）必须用 `charpoly_fromBlocks_zero₂₁`。本轮先写错一次。
+- `charpoly`／`charpoly_natDegree_eq_dim` 需要 `[DecidableEq m]`；`trace_eq_neg_charpoly_coeff`
+  需要 `[Nonempty n]`。块口径下这些前提要显式补，`[Nonempty m]` 不会自动给出 `Nonempty (m ⊕ n)`
+  （须 `⟨Sum.inl (Classical.choice ‹Nonempty m›)⟩`）。
+- `trace_eq_neg_charpoly_coeff` 的形状是 `M.trace = −M.charpoly.coeff (card − 1)`（**迹在左**），
+  想反用必须先 `rw` 再用 `simp`，不能 `.symm` 后当 `coeff = −trace` 用（符号层数不同）。
+- `set_option linter.style.haveILetI false in` 不能塞在 docstring 与 `theorem` 之间（解析器报
+  「expected 'lemma'」）；改为文件级：在 `variable` 之前放一行 `set_option linter.style.haveILetI false`。
+- 具体多项式系数的求值（`(X − C 1)*(X − C 2)` 的 `coeff 1`）在 `simp [Polynomial.coeff_mul]` 下
+  会卡在 `∑ x ∈ antidiagonal 1, …`，未打通；本轮因此把「旧式为假」改写成**抽象等价式**
+  `old_formula_iff_zero_sum`，不依赖任何具体系数求值 —— 这比硬求值更强（它给出充要条件）。
+
+### §219.6 判定结论
+
+1. `N−1` 槽：**任意 `m+n` 块矩阵**都由迹闭式决定，`B`、`C` 不可见（`§219.4` 三）。
+2. `N−2` 槽：**块上三角（`C = 0`）**由 `e₂(A) + e₂(D) + trA·trD` 闭式决定（`§219.4` 四）。
+3. 漏项版本在一般情形**必假**：其成立条件被压成 `e₂(A) + e₂(D) = 0` 的巧合（`§219.4` 五）。
+4. 一般情形（`B ≠ 0` 且 `C ≠ 0`）的另一支：数值已定论为多出 `− tr(BC)` 一项
+   （`§219.3`），Lean 侧**尚未机检**（见 §219.7 边界一）。
+
+### §219.7 边界（六条，原样记账，不作断言）
+
+1. **混合块未机检**：`B ≠ 0 且 C ≠ 0` 的 `N−2` 闭式没有 Lean 定理。数值（385 组）已定论含 `− tr(BC)`，
+   但 Lean 侧需要 `Matrix.charpoly_coeff_eq_sum_minors` 取 `k = 2` 后，对 `powersetCard 2 univ` 在
+   `m ⊕ n` 上做「两左／两右／混合」三分裂；本轮的 `Finset.sum_subset` 技巧只对一维 `range` 有效，
+   对 `powersetCard` 需要 `Finset.powersetCard` 的双射拆分，代价评估未做。
+   本轮只走到「混合项的通路形态已在 2+2（`§209`）与迹平方（`§219.4` 一）两处被机检」。
+2. 三槽引擎要求 `p`、`q` 首一（`Monic`）且 `2 ≤ m`、`2 ≤ n`；`m = 1` 或 `n = 1`（单通道）未覆盖
+   （§204 的 1+3 是另走的路）；`m = 0`／`n = 0` 空块未论（`§214` 只判 `Fin 0` 的迹与 `charpoly`）。
+3. 三角闭式要求 `[Nonempty m]`、`[Nonempty n]`、`[Nontrivial R]`；`[Nonempty]` 能否削弱为
+   `card ≠ 0` 未机检（与 `§214` 边界五同一问题）。
+4. 三角闭式只给 `N−2` 槽，不主张更高槽（`N−3`、`N−4`）有对应的「四槽／五槽」结构；
+   §205 已证「第 `j` 阶项次数恰为 `m+n−2j`」只成立为上界，本节的槽数结论不与其冲突，但也不改进它。
+5. 本节不触及 `B` 的取值与 `√3`（§200 的唯一待产出数）；框架 2+2 的 `e₂ = −15/2 + √3/2` 只是数值侧
+   对照值，Lean 侧无对应定理。
+6. `old_formula_iff_zero_sum` 是「旧式 ⟺ 零和」的等价式，**不是**「旧式恒假」；在 `e₂(A)+e₂(D)=0` 的
+   具体载体上旧式仍真。这正解释数值侧 30/275 与 14/110 的非零命中数。
+
+### §219.8 验收与下一开口
+
+- 单模块 `lake build MUFPFormalization.BlockE2Split`：3050 jobs，0 error / 0 warning（`b272mod.log`）。
+- 库根 `lake build MUFPFormalization`：4121 jobs，0 error / 10 条基线警告（`b272root.log`，位置与 §218 批一致）。
+- 全库 `lake build`：7094 jobs，0 error / 0 warning（`b272lib.log`）。
+- 库根 `src/MUFPFormalization.lean` 现 426 行 / 403 imports（LF、无 BOM），末行为
+  `import MUFPFormalization.BlockE2Split`。
+
+下一开口（§219.7 边界一）：混合块 `B ≠ 0 ∧ C ≠ 0` 的 `N−2` 闭式机检。两条候选路线：
+① `charpoly_coeff_eq_sum_minors` ＋ `powersetCard 2` 三分裂（一般 `m+n`，代价高）；
+② 先在 `m = n = 2`（即 4×4）把含 `−tr(BC)` 的完整式机检，再尝试 `m = 2, n = 3` 的具体形状，
+   以「具体形状 → 一般形状」的顺序压低失败面。
