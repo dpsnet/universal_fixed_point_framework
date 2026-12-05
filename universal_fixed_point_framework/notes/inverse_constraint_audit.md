@@ -19832,3 +19832,112 @@ F 组 30/30 是**一般 `n` 的第一份数值证据**：`e₃` 增量在 `n = 4
    故不影响结论；但这条限制如实记下。
 5. 关于「孤立」的正面价值未评估：165 个孤立模块里有多少是可复用的工具引理（如 §221–§226 的工具链是否已入根）
    ——本批不做，留作后续。
+
+## §228 增广末槽灵敏度谱：`∂e_k(aug)/∂d = e_{k−1}(A)`（第 280 批）
+
+### §228.1 问题：`aug` 只加一个槽，灵敏度由谁决定
+
+`aug A b c d`（§225）把 `n × n` 撑到 `(n+1) × (n+1)`：只在右下角多一个标量槽 `d`，
+其余新增位置是两个向量 `b`、`c`。于是「末槽 `d` 挪动 `t` 时，第 `k` 阶对称函数读数挪多少」
+不是新公设，而是 `aug` 代数结构的直接推论。本批把它机检成定理族，并回答一个此前只有实测的问题：
+为什么框架 2+1 载体上 `√3`（只出现在 `d = 1 + h`）进不了 `det` 读数。
+
+结论的形状：`e_k(aug)` 对 `d` 是**一次**的，系数恰是 `A` 的下一阶对称函数 `e_{k−1}(A)`。
+故 `e_{k−1}(A) = 0` 的载体上，第 `k` 个读数对末槽完全冻结；反之 `e_{k−1}(A) ≠ 0` 时必动。
+
+### §228.2 模块与定理清单
+
+新模块 `AugmentSensitivity.lean`：167 行 / 8422 字节 / 14 theorem / 3 def / 0 sorry / 0 warning（无 BOM、LF）；
+命名空间 `MUFPF.AugmentSensitivity`；`import` 三条 Mathlib（`Matrix.Determinant.Basic`、`Matrix.Trace`、`Mathlib.Tactic`）
+＋ 库内五条（`NewtonTwo`、`NewtonFour`、`AugmentTrace`、`AugmentDetE3`、`SlotDomain`）；`open` 五个命名空间。
+
+| # | 定理 | 内容 | 域 |
+|---|---|---|---|
+| 1 | `trace_slope` | `tr(aug)(d+t) = tr(aug)(d) + t` | 任意 `CommRing`／任意 `n`（`k=1`，斜率 `1 = e₀(A)`） |
+| 2 | `two_e2sum_aug_closed` | `2·e₂(aug) = 2·e₂(A) + 2·(d·trA − cut)` | 任意 `CommRing`／任意 `n`（`k=2`，两倍形式，不除法） |
+| 3 | `e2sum_aug_closed` | `e₂(aug) = e₂(A) + d·trA − cut` | `ℚ`／任意 `n`（同上，除 2 形式） |
+| 4 | `e2sum_slope` | `e₂(aug)(d+t) = e₂(aug)(d) + trA·t` | `ℚ`／任意 `n` |
+| 5 | `six_e3_slope_fin_three` | `e₃(aug)(d+t) = e₃(aug)(d) + e₂(A)·t` | `ℚ`／`Fin 3`（经 §226 `esymm3_aug_fin_three_rat`） |
+| 6 | `det_slope_fin_two` | `det(aug)(d+t) = det(aug)(d) + detA·t` | 任意 `CommRing`／`Fin 2`（经 §226 九项闭式） |
+| 7 | `det_indep_of_det_zero_fin_two` | `detA = 0 ⟹ det(aug)` 冻结 | 任意 `CommRing`／`Fin 2` |
+| 8 | `det_moves_of_det_ne_zero` | `detA ≠ 0 ∧ t ≠ 0 ⟹ det(aug)` 必动 | `ℚ`／`Fin 2` |
+| 9 | `not_det_blind_general` | 证伪「`det` 恒对末槽不灵敏」 | `ℚ`（取 `A = 1`、`b = c = 0`） |
+| 10 | `e2sum_carrierA` | 载体 `e₂(A) = 0`（`e₂ = det` on `Fin 2`） | `ℚ` |
+| 11 | `det_carrier_indep` | 载体 `det(aug) = −6`，任意 `d` | `ℚ` |
+| 12 | `e3_carrier_indep` | 载体 `esymmSum(aug) 3 univ = −6`（3×3 上 `e₃ = det`） | `ℚ` |
+| 13 | `trace_carrier` | 载体 `tr(aug) = 2 + d` | `ℚ` |
+| 14 | `carrier_blind` | 三条读数的灵敏度分工（合取） | `ℚ` |
+
+三个 `def` 定型载体：`carrierA = diag(0, 2)`、`carrierB = 3`、`carrierC = 1`
+（写成 `def` 而非裸 lambda 是必要的一步——裸 lambda 在 `cut`/`cross` 处推不出隐式 `n`）。
+
+### §228.3 主结果：四条斜率覆盖 `k ≤ n + 1` 的全部槽
+
+| `k` | 读数 | 斜率 | 定理 | 尺寸范围 |
+|---|---|---|---|---|
+| 1 | 迹 | `1 = e₀(A)` | `trace_slope` | 任意 `n` |
+| 2 | `e₂` | `trA` | `two_e2sum_aug_closed`／`e2sum_slope` | 任意 `n` |
+| 3 | `e₃` | `e₂(A)` | `six_e3_slope_fin_three` | `n = 3`（`Fin 3`） |
+| `n+1` | `det` | `detA` | `det_slope_fin_two` | `n = 2`（`Fin 2`） |
+
+其中 `k = 2` 是新拿到的关键一格，证明术值得单记：**`newton_two` 双用**。
+对 `A` 写一次 §221 `newton_two` 得 `2 e₂(A) = trA² − tr₂A`；对 `aug` 再写一次得
+`2 e₂(aug) = (trA + d)² − (tr₂A + d² + 2·cut)`（后两项由 §225 `trace_aug`、`trace_aug_sq` 给出）。
+两式相减，`tr₂` 在两边同时消掉，只剩 `2·(d·trA − cut)`——**不需要 `e₂` 的任何新支撑集归纳**，
+也不经过除法（故 `two_e2sum_aug_closed` 在任意 `CommRing` 成立）。这是 §221 从「用一次」变成
+「用两次、让二阶迹项互相抵消」的首次用法。
+
+载体上的读数（`A = diag(0,2)`、`b = 3`、`c = 1`，`d` 任意）：
+
+| 读数 | 值 | 斜率 | `√3` 是否进入 |
+|---|---|---|---|
+| `det(aug)` | `−6` | `detA = 0` | 否 |
+| `e₃(aug)`（3×3） | `−6` | `e₂(A) = 0` | 否 |
+| `tr(aug)` | `2 + d` | `1` | 是（经 `d = 1 + h`） |
+
+这张表就是 §226 实测 `det(aug) = −6`（`√3` 系数 0）的**原因**：不是数值巧合，而是斜率恒为 0。
+`√3` 在 2+1 载体上只有一个入口——迹；`det` 与 `e₃` 两路的 `√3` 系数为 0 由 `e_{k−1}(A) = 0` 强制。
+
+### §228.4 反面：全域盲为假，载体冻结是局部的
+
+`det_moves_of_det_ne_zero`（`detA ≠ 0 ∧ t ≠ 0 ⟹ det` 必动）与 `not_det_blind_general`
+（取 `A = 1`、`b = c = 0`、`d = 0`、`t = 1` 直接证伪全称命题）两条一起给出边界：
+**载体冻结由 `detA = 0` 触发，不是 `aug` 结构本身的性质。** 换一个 `detA ≠ 0` 的载体，
+`√3` 就会进入 `det` 读数。故「`√3` 进不了 det」只在框架 2+1 这一具体载体上成立，
+不能升格为普适规律；§228.3 的表不能挪用为其他载体的结论。
+
+### §228.5 与既有开口的接口
+
+- **开口第 7 条**（`esymm3FinFour` 与 `SlotDomain.esymmSum M 3 univ` 的同一性未机检）：本批首次落在实地上。
+  `e3_carrier_indep` 走 `SlotDomain.esymmSum_top`（`esymmSum M (Fintype.card n) univ = M.det`）
+  得到 3×3 上的 `e₃`；与 §226 的 `esymm3FinFour`（4×4 对象）分工明确：前者在 `n+1 = 3`、后者在 `n+1 = 4`。
+  同一性本身**仍未证**（两个对象只在 `n+1 = 3` 处重合），但桥的用法与尺寸边界已机检。
+- **开口第 9 条**（`N = 4` 的 `√3` 读数未做）：本批给出结构性的一半——4×4 上 `e₃` 的斜率是 `e₂(A)`，
+  故 `e₂(A) = 0` 的载体上 `√3` 同样进不了 `e₃`；`n = 3` 的具体载体未取，留给后续。
+- **开口第 10 条**（`det(aug)` 一般闭式已判不可行）：不变。`det_slope_fin_two` 反而加强那个读法：
+  即便在唯一可用点 `n = 2` 上，斜率也已确定（恰为 `detA`）。§226 的「不是待做而是已判不可行」有了定量注脚。
+- **§226 `carrier_fin_two_rat`**（`d = 1` 时 `6·det = −36`）：本批给它的**原因**（斜率 0），
+  并说明 `d = 1` 只是一个切片——载体冻结与 `d` 取何值无关，故 §226 用有理切片做的结论对 `d = 1 + h` 同样成立。
+
+### §228.6 边界与未做
+
+1. **`k = 4` 未做**：在 `n = 3`（4×4 `aug`）上 `e₄` 就是 `det`，故其斜率是 `detA`——与 `k = n+1` 同一个事实，
+   只是尺寸换成 `n = 3`；而 `det` 侧的一般 `n` 闭式 §226 已判不可行，故本批不追这一格。
+2. **`k = 2` 的除 2 形式只在 `ℚ`**：一般 `CommRing` 只给两倍形式（`newton_two` 本身也不除法）。
+3. **只有两个具体尺寸**：`Fin 2`（载体）与 `Fin 3`（`e₃` 斜率）。`n ≥ 4` 的 `e₃` 斜率式需 `e₃` 的一般增量
+   （开口第 5 条），本批不涉。
+4. **数值是抽样**：`s258_num.py` 三组共 174 项（①斜率谱 `n = 1..4` × 8 组 × `(n+1)` 个 `k` = 112 项；
+   ②载体 12 组 × 5 项 = 60 项；③有理切片 2 项），全过；但「任意 `n`」的依据是定理，不是抽样。
+5. **两个零条件的独立性未证**：载体上 `detA = 0` 与 `e₂(A) = 0` 同时成立（`diag(0,2)`）。
+   单独 `detA = 0` 只冻结 `det`，不冻结 4×4 上的 `e₃`（其斜率是 `e₂(A)`，与 `detA` 无关）；
+   这条独立性只有载体实例，未写成定理。
+6. **教训登记（本批三次返工的结构原因）**：初稿把载体的 `e₃` 写成 `esymm3FinFour (aug carrierA …)`，
+   报 `Fin 2 → ℚ` 与 `Fin 3 → ℚ` 类型不匹配——`esymm3FinFour` 吃 4×4，而载体的 `aug` 是 3×3。
+   **这不是证明技巧问题，而是对象尺寸问题**：`e₃` 在不同 `n` 上不是同一个函数（Mathlib 与库内都没有通用 `e_k`）。
+   改走 `esymmSum` ＋ `esymmSum_top` 后一处即通。与 §223.4、§224 两次伪命题同属一类变体：
+   把一个只在特定尺寸成立的对象当成通用对象。
+7. **构建口径**：模块 `lake build MUFPFormalization.AugmentSensitivity` = **3058 jobs / 0 error / 0 warning**；
+   库根 = **4129 jobs / 0 error / 10 warning**（既存基线，本批未增减）；全库 = **7094 jobs / 0 error / 0 warning**。
+   库根 `src/MUFPFormalization.lean` 由此 433 行 / 410 imports → **434 行 / 411 imports**；
+   模块集 613 → **614**（含库根 615 个 `.lean`）。
+
