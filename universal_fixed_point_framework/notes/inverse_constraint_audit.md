@@ -18846,3 +18846,145 @@ A 分量求值 5 项；B 逃离点存在性 2 项（40 随机非零 `P` 全部�
     混合块闭式  ⟺  Newton k=2（通用矩阵恒等式）
 
 于是边界一不再是"块结构的边界"，而是"通用恒等式的边界"。这条改写本身是可机检的（`e2_iff_newton` 已机检），所以即使 Newton 本体仍未证，缺口的位置已经从"一片"收敛到"一条"。下一批若证成 Newton，则 §219 边界一与本节第 1 条边界同时清偿，且 `m`、`n` 任意，无需分情形。
+
+## §221 Newton k=2 的通用机检：§219.7 边界一清偿
+
+### §221.1 定位：从「归约」到「清偿」
+
+§220 的结论是**定位**而非清偿：混合块 `B ≠ 0 ∧ C ≠ 0` 的 `e₂` 无闭式（§219.7 边界一）这件事，
+与「`M` 自身满足 Newton k=2」等价（`e2_iff_newton`），而后者在 Lean 侧只有 `Fin 2` 见证与
+`Fin 0`／`Fin 1` 证伪，本体未证。故 §220 之后唯一压着的实质开口是：
+
+```
+2 · M.charpoly.coeff (N − 2) = (tr M)² − tr(M²)          … (N k=2)
+```
+
+本批把它证掉，且**不引入除法**（对任意 `CommRing R` 成立），代价是左侧写成主子式和而非
+「系数除二」。这不是退让：主子式和形式对 `N = 0`、`N = 1` 也成立（两边皆 `0`），
+而系数形式在 `N < 2` 失效——两者之别正是 §221.4 的边界加细。
+
+关键判断：`(N k=2)` 是**单条通用矩阵恒等式**，与 `m`、`n`、`B`、`C` 的取值全无关，
+故证一次即覆盖 §219 遗留的「一般 `m+n`」全部情形；不存在按块尺寸分族的必要。
+§220.7 登记的两条路线中，本批取 (a) 的变体：不走 `powersetCard` 在 `m ⊕ n` 上的三分裂，
+而走**支撑集归纳**——把 `powersetCard 2` 的二元子集和用 `Finset.induction` 递推，
+插入步只需 `powersetCard 2 (insert x s)` 的两类分解，与块结构、指标集类型均无关。
+
+### §221.2 证明骨架（六步）
+
+| 步 | 内容 | 关键工具 |
+|---|---|---|
+| 1 | `e2term M t := det (M.submatrix ↑t ↑t)`；`e2sum M s := ∑_{t ∈ s.powersetCard 2} e2term M t` | 定义（不再内联 `Subtype.val`，见踩坑 1） |
+| 2 | `e2term_pair`：`e2term M {a,b} = M a a * M b b − M a b * M b a`（`a ≠ b`） | `Equiv.ofBijective` ＋ `det_submatrix_equiv_self` ＋ `det_fin_two` |
+| 3 | `e2sum_insert`：`e2sum M (insert x s) = e2sum M s + ∑_{j∈s} (M x x M j j − M x j M j x)` | `powersetCard_succ_insert` ＋ 互斥性 ＋ `sum_image` ＋ `powersetCard_one` ＋ `sum_map` |
+| 4 | `sqsum_insert`：`∑_{i,j ∈ insert} M i j M j i = ∑_{i,j∈s} … + 2∑_{j∈s} M x j M j x + (M x x)²` | `sum_insert`（内外两层）＋ `sum_add_distrib` ＋ `mul_comm` 换向 |
+| 5 | `sum_pair_diff`：`∑_{j∈s} (M x x M j j − M x j M j x) = M x x (∑_{j∈s} M j j) − ∑_{j∈s} M x j M j x` | `sum_sub_distrib` ＋ `mul_sum`（`ring` 不能跨 `∑`，必须先证） |
+| 6 | `two_e2sum`：对 `s` 归纳得 `2 e2sum = (∑_{i∈s} M i i)² − ∑_{i,j∈s} M i j M j i`；取 `s = univ` 即 `newton_two` | `Finset.induction` ＋ `linear_combination ih` ＋ `Matrix.trace`／`mul_apply` |
+
+归纳步的代数账（供复核）：记 `T = ∑_{i∈s} M i i`、`S = ∑_{i,j∈s} M i j M j i`、
+`X = ∑_{j∈s} M x j M j x`、`p = M x x`。插入后
+`T' = T + p`、`S' = S + 2X + p²`、`e2sum' = e2sum + ∑_j (p M j j − M x j M j x) = e2sum + pT − X`。
+设 `2 e2sum = T² − S`，则 `2 e2sum' = T² − S + 2pT − 2X`，而
+`T'² − S' = T² + 2Tp + p² − S − 2X − p² = T² − S + 2pT − 2X`。两式相同，故归纳成立。
+
+### §221.3 十一件机检（`NewtonTwo.lean`，280 行）
+
+| # | 名称 | 类型 | 内容 |
+|---|---|---|---|
+| 1 | `e2term` | def | 支撑集上的主子式 |
+| 2 | `e2sum` | def | 二元主子式和 |
+| 3 | `e2term_pair` | lemma | 二元支撑主子式 = `M a a M b b − M a b M b a` |
+| 4 | `e2sum_insert` | lemma | 插入指标的 `e2sum` 增量 |
+| 5 | `sqsum_insert` | lemma | 二次型双和增量 `2X + p²` |
+| 6 | `sum_pair_diff` | lemma | 枢轴 `M x x` 提出配对差之和 |
+| 7 | `two_e2sum` | lemma | 支撑集形式的 Newton k=2 |
+| 8 | `newton_two` | theorem | `univ` 形式：`2 ∑_{|t|=2} det M\|t = (tr M)² − tr(M²)` |
+| 9 | `two_coeff_card_sub_two` | theorem | `2 ≤ N` 时桥到 `charpoly.coeff (N − 2)` |
+| 10 | `newton_two_coeff_one_iff` | theorem | `N = 1` 失效的充要条件：`2 tr M = 0` |
+| 11 | `newton_two_coeff_rat` | theorem | `ℚ` 上 `e₂ = ((tr M)² − tr(M²))/2` |
+
+外加两条推论（同模块）：`e2_fromBlocks_closed`（混合块闭式无条件成立，`2·` 形式）、
+`e2_fromBlocks_rat`（`ℚ` 上去二，即 `s249_num.py` 命中的闭式本体）。
+
+桥接（第 9 件）用 `Matrix.charpoly_coeff_eq_sum_minors M 2 h2`（`Coeff.lean` L457）
+与 `(−1)² = 1`：`coeff (N−2) = (−1)² · ∑_{|s|=2} det M|s`。注意该引理要求 `2 ≤ Fintype.card n`，
+这正是系数槽不下溢的**唯一**条件——即 §221.4 的紧性所在。
+
+三档构建：模块 **3052 jobs**、库根 **4123 jobs**、全库 **7094 jobs**，均 `0 error`；
+警告仅基线 10 条（`ICVerification` 82:8／86:10、`SignatureFiber` 342:48、
+`RAP4_silence_strictification` 123:2／124:2、`RAP5a_explicit_adjunction` 413:2、
+`SpectralBundle/Core` 69:2、`SpectralBundle/PinchTopology` 389:4／492:2、`HallEmergence` 1170:2），
+新模块不加警告（`omit` 三处已就地加上）。
+
+### §221.4 边界加细：**订正** §220 的紧性裁定
+
+§220 以 `newton_two_fails_fin_zero`、`newton_two_fails_fin_one` 两条证伪判定
+「Newton k=2 的前提域紧在 `2 ≤ N`」。本批机检给出更强的读数，须把该判定加细为两条：
+
+1. **恒等式本身不紧**：`newton_two` 对全部 `n` 成立，`N = 0`、`N = 1` 时两边皆 `0`。
+   数值侧同址复核：`s251_num.py` 的 B 组在 `N = 0`、`N = 1` 上给出 `2 e2 = 0 = tr² − tr(M²)`。
+2. **紧的是「系数槽 ↔ 子集和」的对应**：`N − 2` 在 `ℕ` 上于 `N < 2` 时下溢为 `0`，
+   把「空子集和」错接到 `0` 次系数；`N = 1` 时 `charpoly.coeff 0 = −tr M`，
+   于是错位量恰为 `−2 tr M`，充要条件为 `2 tr M = 0`（`newton_two_coeff_one_iff`，机检成立）。
+
+因此 §220 的两条证伪仍然为真（它们证伪的是**系数形式**在 `N < 2` 的取值），
+但不得再读作「恒等式在 `N < 2` 失效」；`2 ≤ N` 是 `charpoly.coeff (N−2)` 的可用域，
+不是 Newton 恒等式的可用域。此为对 §220 结论的加细（非推翻），已在状态与本节并列登记。
+
+### §221.5 六十项数值对证（`s251_num.py`，精确算术）
+
+| 组 | 内容 | 规模 | 结果 |
+|---|---|---|---|
+| A | `2 e2 = tr² − tr(M²)`，环 `ℚ`、`ℤ`、`ℤ/12`，`N = 0…5` 各 6 随机样本 | 18 | 18/18 |
+| A′ | 同式在零矩阵、单位阵、移位幂零阵上，三环 × `N = 0…5` | 18 | 18/18 |
+| B | 支撑和形式在 `N = 0, 1` 仍真（两边皆 0） | 4 | 4/4 |
+| C | `N = 1` 充要条件：`tr ∈ {0, 1, 3, −2, 6}` × 环 `ℚ`、`ℤ` | 10 | 10/10 |
+| D | 混合块闭式无条件成立（`(m,n) ∈ {(2,2),(2,3),(3,2),(3,3)}`，各 8 例，精确 `ℚ`） | 32 | 32/32 |
+| D′ | 旧式（缺 `−tr(BC)`）在同一批样本上的失败率 | 32 | 32/32 全失败 |
+| E | 等 `tr(BC) = 4` 而 `det(B)det(C) = 4` vs `3` ⟹ 同 `e₂ = 54` | 1 | 命中 |
+| F | 桥引理自检 `charpoly.coeff (N−k) = (−1)^k ∑_{|s|=k} det M\|s`，`k = 1,2,3`，`N = 3,4` | 6 | 6/6 |
+
+合计 **60 项，PASS 60 / FAIL 0**。
+
+`ℤ/12` 组是本批最要紧的对照：它**有零因子**（`2·6 = 0`、`3·4 = 0`），
+既非域也非整环，`2` 不可逆。恒等式仍逐例成立，与 Lean 侧「只假设 `CommRing R`、
+全程不除法」完全一致；若证明里偷用了除二或整环性，该组必然爆掉。
+`E` 组把 `e₂` 对 `(B, C)` 的依赖压到**只经 `tr(BC)`**：与 `det(B)·det(C)` 无关，
+故 §209／§220 反复出现的「`e₂` 盲于 `det(B)det(C)`」在闭式层面有了代数解释
+（闭式里只出现 `tr(BC)`），不再是逐格观测。
+
+### §221.6 七条边界（未做，不作断言）
+
+1. 只做 `N − 2` 槽；`N − 3`、`N − 4` 仍未机检（与 §219.7 边界四同址，`newton_k` 一般形式未做）。
+2. `e2_fromBlocks_closed` 需 `2 ≤ card m`、`2 ≤ card n`；`m`、`n` 为 `0` 或 `1` 的退化混合块未覆盖
+   （此时 `charpoly.coeff (m+n−2)` 仍可用，但 `A`、`D` 的 `card − 2` 槽会下溢）。
+3. 不做「除以二」的环一般形式：`ℚ` 版（`newton_two_coeff_rat`）之外，`2` 非单位的环上只有 `2·` 形式。
+4. 不触及 `B` 取值与 `√3`：`tr(BC) = 12`（§207 搬运常数）在 Lean 侧仍无对应定理，
+   §200 把清偿义务降为单一数 `√3` 的生成链本体**仍未产出**。
+5. `N = 0` 的证伪（§220）依赖 `charpoly = 1`；本批只把它重读为「槽错位」，未给 `N = 0` 的错位量公式
+   （`N = 1` 已给，`N = 0` 需 `coeff (−2)` 的下溢语义，`ℕ` 上是 `0`，错位量恒为 `2`）。
+6. 特征 2 未单列：`ℤ/12` 不是特征 2；`F₂` 上 `2 = 0` 使 `2·` 形式退化为平凡等式，
+   该退化未写成定理（`2 e2 = 0` 与 `tr² − tr(M²) = 0` 的等价成为「两边恒零」）。
+7. `charpoly_coeff_eq_sum_minors` 的 `(−1)^k` 符号未在库内重证（属 Mathlib），
+   本批只做 `k = 2` 的桥接与数值自检（F 组）。
+
+### §221.7 与 §219.7／§220 的对应：边界一关闭
+
+| 项 | §219.7 原状 | 本批后 |
+|---|---|---|
+| 混合块 `e₂` 闭式 | 数值侧定论（275 + 110 例），Lean 侧缺 | `e2_fromBlocks_rat`：`ℚ` 上无条件定理 |
+| 归约假设 | §220 `e2_fromBlocks_of_newton` 以 Newton 为假设 | 假设由 `two_coeff_card_sub_two` 兑现，得 `e2_fromBlocks_closed` |
+| 紧性 | §220 `e2_iff_newton`：闭式 ⟺ Newton 实例 | 保持，且 Newton 实例本身已无条件可得 |
+| 前提域 | §220 判「紧在 `2 ≤ N`」 | 加细为「紧在系数槽 `charpoly.coeff (N−2)`」，恒等式对全部 `N` 成立 |
+
+据此 §219.7 边界一（混合块 `B ≠ 0 ∧ C ≠ 0` 的 `N−2` 槽）在 `2 ≤ card m`、`2 ≤ card n` 下**关闭**；
+其残余仅 §221.6 第 2 条的退化尺寸，不属 `B`、`C` 的取值问题。
+
+### §221.8 下一步开口（按序，不请求裁决）
+
+1. `N − 3` 槽的一般 `newton_k`：`k · e_k = ∑_{i=1}^{k} (−1)^{i−1} e_{k−i} p_i`（`p_i = tr(M^i)`），
+   支撑集归纳骨架可直接复用（插入步的 `e_k` 增量是 `k−1` 元子集和），但 `k = 3` 的 `powersetCard` 三层分解
+   需要新的互斥性引理。
+2. `m`／`n` 退化的三角闭式：`Fin 0`／`Fin 1` 上与 `charpoly.coeff` 的槽对应须单列（§221.6 第 2、5 条）。
+3. `tr(BC) = 12` 的内生来源：与 `√3` 生成链同址（§200 降阶后的唯一待产出数），
+   属物理层而非本链；在 `√3` 落地前不作数值断言。
+4. 特征 2 的平凡化登记（§221.6 第 6 条）：`F₂` 上 `2·` 形式恒真，需另立判据才有内容。

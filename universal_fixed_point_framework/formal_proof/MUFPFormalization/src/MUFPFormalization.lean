@@ -425,3 +425,4 @@ import MUFPFormalization.FiniteFieldDegree
 import MUFPFormalization.IsUnitBridge
 import MUFPFormalization.BlockE2Split
 import MUFPFormalization.MixedBlockE2
+import MUFPFormalization.NewtonTwo
