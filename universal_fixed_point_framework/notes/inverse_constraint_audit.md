@@ -18107,3 +18107,96 @@ A–G 七段，全精确整数／模运算：
 6. 数值侧（第二处自证错误）：系数表 `[0,2]` 是 **`2X`**，不是常数 `2`；乘出来度数整体偏移一格（得 `[0,0,2,2]` 而非 `[0,2,2]`）。常数必须写 `[2]`。
 7. 同类低级错：`[0,-1]` 是 `−X` 而非 `X − 1`（后者 `[-1,1]`）。两处都是靠「断言比对 + FAIL 明细」抓住的，说明断言要写**具体数值**而非「非空即过」。
 8. `#check` 实测：`Infinite (ZMod 4 × ℤ)` 由实例自动给出（`inferInstance` 即过），**不存在** `Infinite.prod`／`Prod.infinite`；`Polynomial.map_eval` 不存在，`Polynomial.eval_map` 存在。
+
+## §213 零环边界：`[Nontrivial]` 用在哪儿
+
+### 213.1 问题
+
+§206 诚实边界第 2 条原文：「`top_two_coeff_trace_determined` 需要 `[Nontrivial α]`（首一性用 `charpoly_natDegree_eq_dim`）；零环上 `natDegree` 退化，**未经检查**」。§207 边界第 1 条同族（`[IsDomain α] [Infinite α]`）。§211／§212 已把「无限／整环」那一侧判完（构造了 `ZMod 2`、`ZMod 4`、`ZMod 4 × ℤ` 三种反例）。剩下的**零环**一侧一直挂着。本节判掉它。
+
+问题必须拆成三层，混说就会得出错误结论：
+
+1. **陈述层**：零环上，§206 那几条定理的**命题**还成立吗？
+2. **路线层**：`charpoly_monic → charpoly_natDegree_eq_dim → coeff_card_eq_one → top_two` 这条证明链，零环上还走得通吗？
+3. **门槛层**：`[Nontrivial]` 是陈述层的门槛（即去掉就有反例），还是仅仅路线层的门槛（陈述真但证明技术依赖它）？
+
+### 213.2 判定载体
+
+零环取 `ZMod 1`（同构意义下零环唯一）。本 toolchain 实测：`ZMod 1` 同时具备 `CommRing`、`Fintype`、`DecidableEq`、`Subsingleton` 实例，而**不**具备 `Nontrivial`——正好是不带 §206 前提的载体。另取 `ℚ`（域，路线完好）与 `ZMod 4`（非零环、含零因子、路线完好）作两个对照。
+
+### 213.3 结果（`ZeroRingAudit.lean`，11 定理 / 0 def / 0 sorry / 0 warning）
+
+| 定理 | 陈述 | 零环命运 |
+| --- | --- | --- |
+| `one_eq_zero` | `(1 : ZMod 1) = 0` | 塌缩起点 |
+| `charpoly_eq_zero` | 任何 2×2 矩阵 `M.charpoly = 0` | ★★★★ 真（`Polynomial (ZMod 1)` 单点） |
+| `natDegree_charpoly_eq_zero` | `M.charpoly.natDegree = 0` | ★★★★ 真 |
+| `card_fin_two` | `card (Fin 2) = 2` | 真 |
+| `natDegree_dim_eq_fails_zero_ring` | `¬ ∀ M, M.charpoly.natDegree = card (Fin 2)` | ★★★★★ **路线断裂** |
+| `monic_charpoly_eq_zero` | `Polynomial.Monic (0 : Polynomial (ZMod 1))` | ★★★★ 真（`leadingCoeff 0 = 0 = 1`） |
+| `trace_eq_zero` | `M.trace = 0` | 真 |
+| `coeff_card_eq_one_zero_ring` | `M.charpoly.coeff 2 = 1` | ★★★★ 真（只因 `1 = 0`） |
+| `top_two_coeff_trace_determined_zero_ring` | 同迹 ⟹ 前两阶系数相等 | ★★★★★ 真，且**不需要** `[Nontrivial]` |
+| `nontrivial_needed_only_for_route` | 三者并列（前两阶真 ∧ 首项 `=1` 真 ∧ `natDegree` 断层成立） | ★★★★★ 判决定理 |
+| `natDegree_dim_eq_rat` | `ℚ` 上 `natDegree = card` | 对照：路线在非零环完好 |
+
+`lake build MUFPFormalization.ZeroRingAudit` = **3048 jobs / 0 error / 0 warning**；库根 4115 jobs（10 条基线警告）；全库 7094 jobs / 0 error / 0 warning。
+
+### 213.4 机制：塌缩是「一条链」，不是零散巧合
+
+`1 = 0`（零环）⟹ `Polynomial (ZMod 1)` 是单点集 ⟹ 一切多项式互等，`charpoly = 0` ⟹ `natDegree 0 = 0`（Lean 约定）而 `card (Fin 2) = 2` ⟹ **`natDegree = card` 为假**。同一条塌缩链又把三个东西同时变成「真而空」：
+
+- `coeff 2 = 1`：左边 `0`，右边 `1 = 0`，等式真但不表达「首项系数为 1」；
+- `Monic 0`：`leadingCoeff 0 = 0`，而 `0 = 1`，故 `Monic` 这个**谓词**对零多项式也成立；
+- 同迹 ⟹ 前两阶系数相等：两个矩阵只有一种，结论平凡真。
+
+所以零环上**没有任何等式型陈述被推翻**，被推翻的是「用一个自然数（`natDegree`）去指认次数」这种**元数型**说话方式。这正是 `[Nontrivial]` 在 §206 里的真实位置。
+
+### 213.5 三层前提对照表（§206–§213 汇总）
+
+| 前提 | 首次用于 | 在哪批被处理 | 性质 |
+| --- | --- | --- | --- |
+| `[IsDomain] [Infinite]` | §207 常值偏移盲 | §211（`ZMod 4`）、§212（`ZMod 4 × ℤ`） | **命题真假门槛**：去掉即出真反例 |
+| `Infinite`（抬升引理） | §210 点值→多项式 | §211（有限域 `X^|K| − X`） | **命题真假门槛** |
+| `[Nontrivial]` | §206 系数盲 | 本节 §213 | **仅证明路线门槛**：陈述全真，`natDegree` 说话失效 |
+| `[Nonempty m]` | §206 `coeff_card_sub_one` | 本节未判（见 213.8 边界 5） | 待判 |
+
+结论一句话：`[Nontrivial]` 与另两条**不同类**。它不是「命题成立的范围」，而是「用 `natDegree` 这条技术路线成立的范围」；因此不能因为「零环上还成立」就声称可以去掉该前提去证明定理——去掉后陈述真但**证不出来**（本模块证明用的是 `Subsingleton.elim`，不是 §206 的链条）。
+
+### 213.6 对 §206 的处置
+
+1. **不撤回** §206 任何定理：前提仍带 `[Nontrivial] [Nonempty m]`，原证明与引用关系不变，`coupled_top_two_blind` 等结论继续可用。
+2. §206 边界第 2 条由「未经检查」改判为：「**已判**——陈述在零环上平凡成立，`natDegree` 路线不可零环化；`[Nontrivial]` 是路线门槛而非真假门槛」。
+3. 转述禁令（延续）：仍然**不得**说「§206 的系数盲在任意交换环上成立」。合法表述只有两种：`[Nontrivial]` 下的原定理，或「零环上平凡真、不携带判别信息」。
+4. 前瞻：若后续要把 §206 推广到「含零因子的非零环」，需要的不是 `Nontrivial`，而是「环非退化 ⟹ 首一多项式 `natDegree` 可判」这一类**非塌缩**条件；本模块未做。
+
+### 213.7 数值复核（`s243_num.py`，25 项全 PASS）
+
+以 `Z/n` 上 2×2 矩阵、`charpoly = [det, −trace, 1]`（低次在前）、`natDegree` 按 Lean 约定（零多项式记 0）建模：
+
+- **A（4 项）**：`Z/1` 算术塌缩——`1 ≡ 0`、`0+0 ≡ 0`、`0·0 ≡ 0`、枚举 `{0,…,4} mod 1 = {0}`。
+- **B（5 项）**：`Z/1` 上 2×2 矩阵全空间只有 **1** 个元素；该矩阵 `charpoly = [0,0,0]`、`coeff 2 ≡ 1`、`natDegree = 0`、`trace = 0`。
+- **C（3 项）**：`card = 2`；「所有 `M` 都 `natDegree = 2`」在 `Z/1` 上为**假**；断层 `0 ≠ 2`。
+- **D（2 项）**：`leadingCoeff 0` 在 `Z/1` 上 `= 0`，且 `0 − 1 ≡ 0` ⟹ `Monic 0` 成立。
+- **E（1 项）**：`Z/1` 上同迹 ⟹ 前两阶系数相等（穷举，1×1 对）。
+- **F（3 项）**：对照 `ℚ`，`charpoly [[0,1],[1,2]] = [−1,−2,1]`、`natDegree = 2`、首项 `= 1`。
+- **G（5 项）**：对照 `Z/4`（非零环、有零因子）——`coeff 2 ≡ 1`、`natDegree = 2`、`trace(2,2) ≡ 0`、`det(2,1;3,2) ≡ 1`，且**全部 256 个矩阵** `natDegree` 均为 2。
+- **H（2 项）**：`Z/1` 上 `charpoly` 取值集合大小 `= 1`（塌缩），`Z/4` 上 `> 1`（未塌缩）。
+
+G 段是本节的关键对照：`Z/4` 既有零因子又非整环，`natDegree` 路线却完全完好。故 213.4 的失败**只由环退化（`1 = 0`）触发**，与「存在零因子」无关——这与 §211／§212 的失败机制（零因子让逐点归零的见证非零）是**两件不同的事**，不可混为一谈。
+
+### 213.8 踩坑与诚实边界
+
+踩坑：
+1. 裸写 `Monic` 报 `unknown identifier`，并被 `autoImplicit` 误判为「隐式绑定变量被当函数应用」（探针原文：`Function expected at Monic but this term has type ?m.1`）；须写 `Polynomial.Monic`，或先 `open Polynomial`。
+2. `Subsingleton (Polynomial (ZMod 1))` 实例**存在**，故 `Subsingleton.elim _ _` 一步得 `charpoly = 0`，无须展开 `det (X • 1 − M)` 定义链（代价见边界 3）。
+3. `rw [natDegree_charpoly_eq_zero 0, card_fin_two] at h0` 后目标化为 `0 = 2`，用 `absurd h0 (by norm_num)` 收口最稳（`norm_num at h0` 亦可，但前者的失败信息更清楚）。
+4. `trace_eq_zero` 的参数写成显式 `M`（不用 `_`），否则 `nontrivial_needed_only_for_route` 里引用时会出现「变量未被引用」类警告语境差异；本模块 0 warning 即以此为准。
+5. `ZMod 1` 的 `Nontrivial` 实例**不存在**（这是本节能立住的前提），因此任何沿用 §206 证明（需 `[Nontrivial]`）的尝试都会在实例搜索处直接失败，而不是在结论处失败——这正是 213.5 所说「路线门槛」的机检表现。
+
+诚实边界（五条）：
+1. 只审 `ZMod 1` 一个载体（零环同构唯一，故覆盖零环全体；但**未**枚举其他退化环，如退化到非单点的伪环结构——本 toolchain 中不存在此类对象）。
+2. 只做 `Fin 2`。`n` 维零环结论同型（`charpoly = 0`、`natDegree = 0 ≠ n`），但**未机检推广**。
+3. `charpoly_eq_zero` 走 `Subsingleton` 直取，**未复核** `Matrix.charpoly` 的定义链（`det (X • 1 − M)`）在零环上的展开；故本模块不构成「charpoly 定义在零环上正确」的审计。
+4. 本模块只判 §206 的三条（`coeff_card_eq_one`、`top_two_coeff_trace_determined`、`coupled_top_two_blind` 的零环化），**不**主张 §207 及其后各定理都有「陈述稳、路线断」的同现象。
+5. `[Nonempty m]`（`coeff_card_sub_one` 的前提）**未判**：它在零环上是否也属「路线门槛」是另一个问题（`Fin 0` 上空矩阵的 `trace`／`charpoly` 行为未测），登记为开口。
