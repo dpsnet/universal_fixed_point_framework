@@ -18454,3 +18454,82 @@ A 分量求值 5 项；B 逃离点存在性 2 项（40 随机非零 `P` 全部�
 3. `minimal_degree_lower` 走 `roots` 基数路线，要求整环；零环（§213）、`Fin 0`（§214）等退化载体不在覆盖内，本批不主张这些载体上「最小次数」概念仍有意义。
 4. `p = 2` 只判「除点集为空」与「约束真空成立」两条，未主张此时最小次数仍有区分力（真空约束下最小次数是 0，但任何多项式都满足，`p − 2 = 0` 只是形式自洽）。
 5. 不触及 `charpoly`、耦合块 `B`、`√3` 清偿；本批只清 §211 的「最小次数闭式」这一条，与物理层断裂主线无新增接口。
+
+## §217 任意有限域、任意除点集：次数闭式 `|K| − |s|`（第 269 批，模块 `FiniteFieldDegree`）
+
+### 217.1 问题与定位
+
+§216 在素数域 `ZMod p`、两个互异点上把「除两点外消失」的最小次数钉成 `p − 2`，并留下两条边界：一般有限域未机检（216.8-1）、`k` 点闭式未证（§211 边界第 4 条）。两条其实是同一件事的两个方向——**约束集大小**。§217 把除点集 `s` 换成任意 `Finset K`、把域换成任意有限域，问：
+
+> 给定有限域 `K` 与非空（可空）点集 `s ⊆ K`，若非零 `P : Polynomial K` 满足 `∀ t ∉ s, P.eval t = 0`，则 `P.natDegree` 的最小可能值是多少？
+
+答案是一条与 `K` 的具体结构无关的闭式：`|K| − |s|`。§216 的 `p − 2` 只是 `|K| = p`、`|s| = 2` 的切片。
+
+### 217.2 载体：一个 `sdiff` 与它的基数
+
+- `offSet s := Finset.univ \ s`（`s` 之外的全部点）。
+- `mem_offSet_iff : t ∈ offSet s ↔ t ∉ s`（一条 `simp`）。
+- `card_offSet (s) : (offSet s).card = |K| − s.card`：`Finset.card_sdiff` ＋ `Finset.card_univ` ＋ `Finset.inter_univ`。
+
+`card_offSet` 是本批的全部地基：约束集基数只由 `s` 的基数决定，与域的加法／乘法结构无关。这一点比 §216 的 `ZMod.card` 更强——后者靠「元素 = `Fin p` 剩余类」的枚举，前者只用 `Fintype` 的基数。
+
+### 217.3 主结果与三个角
+
+主定理 `minimal_degree_is_card_sub (s)`：
+
+- 存在支：`vanisher s := Finset.prod (offSet s) (fun x => X − C x)`，`vanisher_ne_zero`（逐项 `monic_X_sub_C`）、`vanisher_natDegree`（`natDegree_prod` ＋ 逐项 1 ＋ `sum_const` ＋ `card_offSet`）、`vanisher_eval_off`（`eval_prod` ＋ `prod_eq_zero`）。
+- 全称支：`minimal_degree_lower`，`(offSet s).val ⊆ P.roots` ＋ `card_le_degree_of_subset_roots` ＋ `card_offSet` 的对称式。
+
+三个角把「统一反例／最优值／真空」串成一条线：
+
+1. **`s = ∅`（约束最松）**：`uniform_lower` 给 `|K| ≤ P.natDegree`；`uniform_sharp` 给上界，见证是 `X^|K| − X`——`uniform_witness_degree`（次数 `|K|`）＋ `eval_uniform_witness`（`FiniteField.pow_card`：`t^|K| = t`）＋ 非零性（由次数 `|K| ≥ 2` 反证）。这正是 §211 的统一反例，现在成了 `k = 0` 角。
+2. **`k = 2`（§216 角）**：`two_point_minimal_degree` 在 `ZMod p` 上取 `s = {a, b}`（`a ≠ b`），把闭式落回 `p − 2`；`card_offSet_two_points` 独立复证 `|offSet| = p − 2`，不复用 §216 模块。
+3. **`s = univ`（约束真空）**：`vacuous_off_univ` 承认「无点可取零」时约束恒真，闭式给 0，与 `vanisher` 退化成常数一致。
+
+另加一条跨角不变量 ★★★★`gap_eq_card (s)`：`(X^|K| − X).natDegree − (vanisher s).natDegree = s.card`——**统一反例比最优值恰好贵 `|s|` 次**。`k = 2` 时即 §216 的「间隙 2」，`k = 0` 时间隙 0（两者重合）。
+
+### 217.4 机制
+
+一句话：**次数 = 约束数**。
+
+- 有限域让「除 `s` 外」只剩 `|K| − |s|` 个点，每个点给一条独立线性条件。独立性由 `roots` 基数路线间接确认（`card_le_degree_of_subset_roots`）；数值侧由 Vandermonde 秩满（见 217.6 的 D 组）直接确认。
+- 解空间维数 `= (|K| − |s| + 1) − (|K| − |s|) = 1`，故最小次数顶在 `|K| − |s|`，不能更低。
+- 统一反例 `X^|K| − X` 是 `s = ∅` 的解（约束最松），次数 `|K|`；每挖掉一个点就省一次，挖完 `|K|` 个点（`s = univ`）省到 0。
+- 与 §215 的对照：无限域上「除有限点外取零 ⟹ 恒零」，故 `|K| − |s|` 在无限域上无意义（无见证）；有限域上恰好相反，闭式存在且**与域的具体乘法结构无关**——`GF(4)`、`GF(9)` 与素域同式。
+
+### 217.5 前提账本
+
+| 前提 | 形态 | 作用 | 能否削弱 |
+| --- | --- | --- | --- |
+| `[Fintype K]` ＋ `[DecidableEq K]` | 类型类 | `Finset.univ`、`sdiff`、`card_univ` | 不可去（`offSet` 的定义面） |
+| `[Field K]` | 类型类 | 整环（`roots` 路线）、`Nontrivial`（`one_lt_card`） | 可削到 `[CommRing K] [IsDomain K] [Fintype K]`；`Field` 只用于取整环与 `Nontrivial`，本批未削 |
+| `[Semiring K]`（`vacuous_off_univ` 单独 section） | 类型类 | 让 `Polynomial K` 可写 | 已按最小需要分节，无多余前提 |
+| `[Fact p.Prime]`（`ZModCase` section） | 类型类 | `ZMod p` 成域 | §216 已论证不可去（有零因子时命题失败） |
+
+账本里没有新增公设；`Field` 略强于所需，是本批唯一的「前提富余」，已登记。
+
+### 217.6 数值核对（`s247_num.py`，47/47 PASS）
+
+自建有限域算术（`GF(p^f)` 多项式基，`GF(4) = F₂[x]/(x²+x+1)`、`GF(9) = F₃[x]/(x²+1)`）：
+
+- **A 基数**：`GF(2/3/5/7/4/9)` 全部抽样 `s`（`k = 0..4`，每 `k` 取 6 组）均 `|offSet| = q − k`。
+- **B 见证**：六域 × `k = 0..3`，`vanisher` 次数 `= q − k`、`s` 外全零、首项非零，24 项全过。
+- **C 统一反例**：六域 `deg(X^q − X) = q`、全域零化、且 `deg − deg(vanisher_k) = k`（`k = 0,1,2`）。
+- **D 秩判据**：六域 `k = 0..3` 约束矩阵秩 `= q − k`（Vandermonde 满秩），即最小次数恰为约束数。
+- **E 退化角**：`GF(5)` 上 `s = ∅` 见证次数 `= 5`；`s = univ` 见证退化为常数、约束真空成立。
+- **F 与 §216 对账**：`p = 5/7/11` 上 `s = {0,1}` 次数 `= p − 2`。
+
+### 217.7 与 §216／§211 的清偿关系
+
+- **§216 边界第 1 条**（一般有限域未机检）：清偿。`minimal_degree_is_card_sub` 对任意 `[Field K] [Fintype K]` 成立，闭式 `|K| − |s|`，`GF(4)`／`GF(9)` 已数值核对。
+- **§211 边界第 4 条**（「除 `k` 点外」最优 `k` 未论）：清偿。`k` 由 `s.card` 承载，闭式 `|K| − k` 即 `minimal_degree_is_card_sub`；`gap_eq_card` 进一步给出统一反例与最优值的次数差 `= k`。
+- **§216 的全部结论**：`two_point_minimal_degree` 在 `ZMod p` 上独立复证 `p − 2`（不 import §216 模块），两批互为交叉验证；`p = 2` 真空支由 §216 提供，本批以 `s = univ` 的一般真空形式覆盖。
+- **§215 的方向**：§215 判「无限整环积上抬升成立」，本批判「有限域上局部约束的次数闭式」；两者共同框定「有限 vs 无限」这条主轴，机制表述从「周期零点集」彻底换成「约束集基数 = 次数」。
+
+### 217.8 边界五条
+
+1. 只判「点值恒零」一种约束形式。若再加「在 `s` 外的一阶导数为零」等条件，约束数不再等于点数，闭式需重算（Hermite 型插值），本批未做。
+2. `Field` 略强于所需（只需整环）；`[CommRing K] [IsDomain K] [Fintype K]` 版本未机检，属可削前提，已记账。
+3. 下界走 `roots` 基数路线，要求无零因子；`|K| = 1`（无 `Field` 实例）与零环（§213）不在覆盖内。
+4. `ZModCase` 只复证 `s = {a, b}` 一点，未逐点重跑 §216 的 `p = 2` 真空分支与 `uniform_witness_degree` 的 `p` 版本（后者由本批一般式覆盖，但未做「两式相等」的显式桥）。
+5. 不触及 `charpoly`、耦合块 `B`、`√3` 清偿；本批只把「约束数 = 次数」这条机制从素域抬到任意有限域，并补齐 `k` 点闭式。
