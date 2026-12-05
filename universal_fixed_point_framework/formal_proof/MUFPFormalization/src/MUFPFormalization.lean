@@ -418,3 +418,4 @@ import MUFPFormalization.CharpolyStaggerLift
 import MUFPFormalization.LiftBoundaryAudit
 import MUFPFormalization.LiftBoundaryFourthCell
 import MUFPFormalization.ZeroRingAudit
+import MUFPFormalization.EmptyIndexBoundary

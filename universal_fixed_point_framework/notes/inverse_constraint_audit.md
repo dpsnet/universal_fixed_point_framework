@@ -18200,3 +18200,97 @@ G 段是本节的关键对照：`Z/4` 既有零因子又非整环，`natDegree` 
 3. `charpoly_eq_zero` 走 `Subsingleton` 直取，**未复核** `Matrix.charpoly` 的定义链（`det (X • 1 − M)`）在零环上的展开；故本模块不构成「charpoly 定义在零环上正确」的审计。
 4. 本模块只判 §206 的三条（`coeff_card_eq_one`、`top_two_coeff_trace_determined`、`coupled_top_two_blind` 的零环化），**不**主张 §207 及其后各定理都有「陈述稳、路线断」的同现象。
 5. `[Nonempty m]`（`coeff_card_sub_one` 的前提）**未判**：它在零环上是否也属「路线门槛」是另一个问题（`Fin 0` 上空矩阵的 `trace`／`charpoly` 行为未测），登记为开口。
+
+## §214 空指标边界：`[Nonempty m]` 是命题门槛
+
+### 214.1 问题
+
+§213.8 诚实边界第 5 条原文：「`[Nonempty m]`（`coeff_card_sub_one` 的前提）**未判**：它在零环上是否也属『路线门槛』是另一个问题（`Fin 0` 上空矩阵的 `trace`／`charpoly` 行为未测），登记为开口」。本节判它。
+
+§213 已判 `[Nontrivial]` 只是**证明路线**门槛（零环上陈述仍真）。那么同样是「技术性前提」的 `[Nonempty m]`，是不是也只挡证明？本节的答案是：**不是**。它是**命题真假**门槛——去掉它，命题本身为假。
+
+判定载体：空指标 `Fin 0`。三件基本事实（本 toolchain 实测，`simp` 可闭）：
+`Matrix (Fin 0) (Fin 0) α` 只有一个元素（空矩阵）、`trace = 0`（空和）、`charpoly = 1`（空矩阵的行列式为 `1`）。而 `card (Fin 0) = 0`，`ℕ` 截断给 `0 − 1 = 0`。
+
+### 214.2 撞车机制
+
+`coeff_card_sub_one` 说 `charpoly.coeff (card − 1) = −trace`。它的语义是「**次高次**系数 = `−trace`」，前提是「次高次位置」与「首项位置」**不是同一个位置**。
+
+- 非空（`card ≥ 1`）：首项位置 `card`，次高位置 `card − 1`，两者分开（`Fin 1` 时是 `1` 与 `0`，仍分开），等式说的是两件不同的事。
+- 空（`card = 0`）：首项位置 `0`，次高位置也被截断成 `0`——**同一个位置**。于是同一条等式被迫同时承担「首项系数 `= 1`」和「`= −trace = 0`」，而不可能两者都真。
+
+故失败不是 `ℕ` 截断的写法怪癖，而是**两条口径在空指标上撞车**：位置合并 + `trace` 为空和。这正是 `[Nonempty m]` 的真实作用——它保证「次高」这个词有意义。
+
+### 214.3 结果（`EmptyIndexBoundary.lean`，9 定理 / 0 def / 0 sorry / 0 warning）
+
+| 定理 | 陈述 | 角色 |
+| --- | --- | --- |
+| `matrix_fin_zero_eq_zero` | 空指标上 `M = 0` | 单点性 |
+| `trace_fin_zero` | `M.trace = 0` | 空和 |
+| `charpoly_fin_zero` | `M.charpoly = 1` | 空行列式 |
+| `coeff_zero_eq_one` | `M.charpoly.coeff 0 = 1` | 首项口径 |
+| `card_sub_one_fin_zero` | `card (Fin 0) − 1 = 0` | 截断 |
+| `coeff_card_sub_one_fails_fin_zero` | `¬ ∀ M, coeff (card−1) = −trace` | ★★★★★ **命题门槛** |
+| `coeff_card_eq_one_holds_fin_zero` | `∀ M, coeff (card) = 1` | 首项条不需 `[Nonempty]` |
+| `top_two_still_holds_fin_zero` | 同迹 ⟹ 前两阶系数相等（空指标） | ★★★★★ 成对形式仍真 |
+| `premise_taxonomy` | 三类前提并列机检 | ★★★★★ 分类定理 |
+
+`lake build MUFPFormalization.EmptyIndexBoundary` = **3165 jobs / 0 error / 0 warning**；库根 4116 jobs（10 条基线警告）；全库 7094 jobs / 0 error / 0 warning。
+
+### 214.4 与 §213 的分工：塌缩的是环，还是指标集
+
+两条边界的失败**机制相似而对象不同**，必须分清，否则会误推「所有技术前提都只是路线门槛」：
+
+| 边界 | 塌缩对象 | 表现 | 前提性质 |
+| --- | --- | --- | --- |
+| §213 零环 | **环**（`ZMod 1`） | 所有等式塌缩为真（`Polynomial` 单点） | `[Nontrivial]` = 路线门槛 |
+| §214 空指标 | **指标集**（`Fin 0`） | 位置合并，等式被迫自相矛盾 | `[Nonempty m]` = 命题门槛 |
+
+共同的表相是「只有唯一对象」（唯一的多项式／唯一的矩阵），但后果相反：环塌缩把所有比较变成 `0 = 0`，指标塌缩把两个不同位置压成同一个位置。前者让命题**平凡真**，后者让命题**必假**。
+
+### 214.5 分类定理论：三类前提的机检汇总
+
+`premise_taxonomy` 把三个批次的结果并列成一条机检命题：
+
+1. `[Nonempty m]`——**命题门槛**：空指标上 `coeff_card_sub_one` 假（本节）。
+2. `[Nontrivial α]`——**路线门槛**：零环上 `coeff 2 = 1` 与「同迹 ⟹ 前两阶系数相等」皆真（§213）。
+3. `[IsDomain] [Infinite]`——**命题门槛**：存在无限非整环使抬升为假（§212 `fourth_cell_exists`）。
+
+这条并列表述有一处**必须写清的限度**：三者并列只说明「它们不是同一类前提」，**不**说明「凡是真命题前提都可去掉」。要判断某条前提属哪类，唯一可靠办法是对该命题本身做退化实例化——本三批各自用了自己的载体（`Fin 0`／`ZMod 1`／`ZMod 4 × ℤ`），没有一般判据。
+
+### 214.6 对既有结论的处置
+
+1. §206／§207 各定理**不撤回**：前提原样保留，原证明不变。
+2. §213.8 边界第 5 条由「未判」改判为：「**已判**——`[Nonempty m]` 是命题门槛，`Fin 0` 上 `coeff_card_sub_one` 为假；首项条（`coeff card = 1`）与成对形式（同迹 ⟹ 前两阶）在空指标上仍真」。
+3. 新增可引用条目：若要把 §206 的系数盲推广到**可能为空的指标**，必须把 `coeff_card_sub_one` 一类单矩阵恒等式改写成成对形式（`top_two_still_holds_fin_zero` 所示），否则空指标上直接假。
+4. 转述禁令（延续）：仍不得说「§206 的系数盲在任意指标、任意交换环上成立」。
+
+### 214.7 数值复核（`s244_num.py`，28 项全 PASS）
+
+以「空和 `= 0`、空积 `= 1`、`ℕ` 截断 `0 − 1 = 0`」建模：
+
+- **A（5 项）**：空和 `trace = 0`、空积 `det = 1`、`0×0` 的 `charpoly = [1]`、`card (Fin 0) = 0`、截断 `0 − 1 = 0`。
+- **B（4 项）**：`coeff (card−1) = coeff 0 = 1`、`−trace = 0`、二者**不等**（命题门槛证据）、差值 `= 1`（「强行声称相等」即推出 `1 = 0`）。
+- **C（2 项）**：`coeff (card) = coeff 0 = 1`，首项口径在空矩阵上成立。
+- **D（2 项）**：`0×0` 矩阵个数 `= 1`；成对形式退化真。
+- **E（8 项）**：**边界 5 的数值预检**——`Fin 1` 上 `a ∈ {3/7, 0, −2, 5}`，`coeff (card−1) = −a = −trace` 与 `coeff (card) = 1` 全成立。即 `[Nonempty]` 的真正边界是 `card = 0`，`Fin 1` 已安全。
+- **F（3 项）**：`Fin 2` 上 `coeff 1 = −trace`（三组矩阵）。
+- **G（4 项）**：位置重合判定——`card = 0` 时首项位置与次高位置**重合**（`True`），`card = 1, 2, 3` 时**分开**（`False`）。这是 214.2 机制的直接数值核对。
+
+E 段与 214.8 边界 5 的关系要说清：`Fin 1` 上等式为真**只经数值**核对，**未**写成 Lean 定理；它登记的开口（「`[Nonempty m]` 能否削弱为 `card ≠ 0`」）仍然开着。
+
+### 214.8 踩坑与诚实边界
+
+踩坑：
+1. `charpoly_fin_zero` 不能只靠 `simp`：须先 `rw [matrix_fin_zero_eq_zero M]` 把矩阵换成 `0`，再 `simp`（直接 `simp` 不展开 `charpoly` 的 `det` 形式）。
+2. `matrix_fin_zero_eq_zero` 的证法是 `ext i; exact i.elim0`——对 `Fin 0` 作 `ext` 后目标索引变量为空类型，`elim0` 直接消掉；不能用 `Subsingleton.elim`（矩阵型未必有该实例路径）。
+3. `coeff_card_sub_one_fails_fin_zero` 收口：`rw [card_sub_one_fin_zero, coeff_zero_eq_one, trace_fin_zero] at h0` 后目标为 `1 = -0`，`norm_num at h0` 关掉；注意 `-M.trace` 在 `trace = 0` 后是 `-0` 而非字面 `0`，`norm_num` 能处理，`simp` 亦可但会顺手改形状。
+4. 数值侧自证错误（本轮唯一一次 FAIL）：G 段把「`card = 1` 时位置重合」预期写错（写成 `card ≤ 1`）。实际 `card = 1` 时首项 `1`、次高 `0` 是**分开**的。这条正好把 214.2 的机制说清：重合只发生在 `card = 0`。
+5. `premise_taxonomy` 引用 `MUFPF.ZeroRingAudit.coeff_card_eq_one_zero_ring` 与 `MUFPF.LiftBoundaryFourthCell.fourth_cell_exists` 时须写全命名空间（`import` 不传递 `open`）；`fourth_cell_exists` 的 `∃ (_ : CommRing K) (_ : Infinite K)` 形式要求目标命题逐字同形，改写顺序即失败。
+
+诚实边界（五条）：
+1. 只做 `Fin 0`（唯一的空指标型，至多与它等势）；`n` 维无「空」可言。
+2. 失败只在 `ℚ` 上机检（需要 `1 ≠ 0`）；一般 `[Nontrivial α]` 上同型，**未推广**。
+3. `top_two_still_holds_fin_zero` 成立的机制是「空指标只有一个矩阵」，与 §213 零环「只有一个多项式」同机制不同对象（214.4 已分），但本模块**未**给出统一表述。
+4. 未复核 `charpoly` 在空指标上的定义链（只取 `simp` 可得的形式）；不构成 `Matrix.charpoly` 在退化指标上的正确性审计。
+5. `[Nonempty m]` 能否削弱为 `card ≠ 0`（即 `Fin 1` 起是否都安全）——**未机检**，只有 214.7 段 E 的 `Fin 1` 数值预检；登记为开口。
