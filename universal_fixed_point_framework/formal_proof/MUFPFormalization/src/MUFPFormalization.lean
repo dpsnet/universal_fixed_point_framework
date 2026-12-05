@@ -430,3 +430,4 @@ import MUFPFormalization.SlotDomain
 import MUFPFormalization.NewtonThree
 import MUFPFormalization.NewtonFour
 import MUFPFormalization.AugmentTrace
+import MUFPFormalization.AugmentDetE3
