@@ -20736,3 +20736,71 @@ k=3 的同构骨架已经**大部分就位**（本批逐条核对签名）：
 `%TEMP%\s291_num.py`（种子 20261206，sympy 精确有理数）：一般 `n` 的 `e₃` 增广增量式
 `e₃(aug A b c d) = e₃(A) + d·e₂(A) − tr(A)·cut(b,c) + cross(A,b,c)`
 在 `n = 3, 4, 5` 各 60 例上 **180/180 成立**（`e₃` 取全部 3×3 主子式之和、`e₂` 取全部 2×2 主子式之和）。反证项把 `d·e₂(A)` 扰动为 `d·e₂(A) + 1` 后命中 **0/60**，即该式未被证似。这条只作路线维稳，不作依据。
+
+## §240 无序 2-子集 → 有序对的 2:1 配平（第 292 批）
+
+本批交付 `PowersetPair.lean`（131 行 / 7019 字节 / 4 theorem / 0 def / 0 sorry / 0 warning，命名空间 `MUFPF.PowersetPair`，import 六条：`Finset.Powerset`、`Finset.Prod`、`BigOperators.Group.Finset.Basic`、`Determinant.Basic`、`Tactic`、`E3TermTriple`）。单文件检查零输出；`lake build MUFPFormalization.PowersetPair` **3057 jobs** 通过；库根 `lake build MUFPFormalization` **4140 jobs** / 0 error / 10 warning——10 条 warning 全部落在历史模块（`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170），即 §105 警告基线的原样复现，本批新增文件零 warning。库根 import 由 421 增至 **422**，末行 `import MUFPFormalization.PowersetPair`，库根仍 445 行。
+
+本批处理的是 §239.5 定死的入口：§239 `esymmSum_three_insert` 的增量停在「无序 2-子集」侧（`∑ u ∈ s.powersetCard 2`），而 §235 `triple_insert_split` 的展开在「显式两下标」侧，两端差一个 2:1 的计重。本批把这个计重做成纯集合口径的恒等式，从而把「行列式在 `j,k` 互换下不变」这件额外义务整块删掉。
+
+### §240.1 四条陈述
+
+一律任意 `CommRing`、任意指标类型 `n`、任意 `s : Finset n`，全程不作除法、不用基数假设：
+
+1. `sum_powersetCard_two_nsmul`（L52）：`γ` 只需 `AddCommMonoid`，
+`2 • (∑ u ∈ s.powersetCard 2, G u) = ∑ p ∈ s.offDiag, G {p.1, p.2}`（`G : Finset n → γ` 任意）。
+**本条不设 `x ∉ s` 前提**，因为左右两端都只依赖 `s` 自身。
+2. `two_nsmul_powersetCard_two_e3term`（L101）：取 `G u := e3term M (insert x u)` 的直接特例，
+`2 • (∑ u ∈ s.powersetCard 2, e3term M (insert x u)) = ∑ p ∈ s.offDiag, e3term M (insert x {p.1, p.2})`。
+3. `offDiag_e3term_insert_triple`（L111）：`x ∉ s` 时
+`∑ p ∈ s.offDiag, e3term M (insert x {p.1, p.2}) = ∑ p ∈ s.offDiag, MUFPF.ThreeTriple.tripleOfAt M ![x, p.1, p.2]`。
+4. `two_nsmul_esymmSum_three_insert`（L121）：`x ∉ s` 时
+`2 • esymmSum M 3 (insert x s) = 2 • esymmSum M 3 s + ∑ p ∈ s.offDiag, MUFPF.ThreeTriple.tripleOfAt M ![x, p.1, p.2]`。
+
+第 4 条由 4 次 `rw` 装成：`esymmSum_three_insert M hx` → `nsmul_add` → `two_nsmul_powersetCard_two_e3term M s` → `offDiag_e3term_insert_triple M hx`。右端现在是「逐项 `tripleOfAt M ![x, p.1, p.2]`」的**有序对**求和，与 §235 `triple_insert_split` 的左端逐字同构。
+
+### §240.2 `sum_powersetCard_two_nsmul` 的归纳骨架
+
+走 `Finset.induction_on`，不走 `sum_bij`——理由是 `offDiag` 的结构（`offDiag_insert`）本身就是「插入式」的，两侧可以同时按同一个 `x` 拆开，省掉 bij 的满射义务。
+
+- 空档：`(∅ : Finset n).powersetCard 2 = ∅` 与 `(∅ : Finset n).offDiag = ∅`，两侧 `simp` 归零。
+- 归纳步（`x ∉ s`）：左端用 `powersetCard_succ_insert (s := s) (x := x) hx 1` 拆成
+`powersetCard 2 s ∪ (powersetCard 1 s).image (insert x)`；右端用 `offDiag_insert hx` 拆成
+`s.offDiag ∪ {x} ×ˢ s ∪ s ×ˢ {x}`。
+- `hdisjA` / `hdisjB`：`s.offDiag` 与两个积集互斥（`mem_offDiag` 给 `p.1 ≠ p.2`，`mem_product` + `mem_singleton` 逼出 `p.1 = x` 或 `p.2 = x`，再与 `hx` 撞）。
+- `hinj`：`Set.InjOn (insert x) (↑(s.powersetCard 1) : Set (Finset n))`，靠 `mem_coe` 转成 `u ∈ powersetCard 1 s ⊆ s`，再用 `erase_insert` 消掉 `x`。
+- `hB`：`∑ u ∈ (powersetCard 1 s).image (insert x), G u = ∑ y ∈ s, G {x, y}`。证法 `sum_image hinj` → `powersetCard_one` → `sum_map`，收尾 **`rfl`**：`sum_map` 给出的是 `G (insert x (singleton y))`，而目标写的是 `G {x, y}`，二者在 `Finset` 的 `insert`/`singleton` 记法下 defeq。
+- `hC` / `hD`：两个积集分别由 `sum_product` + `simp` 得 `∑ a ∈ s ∪ {x}, G {x, a}` 与 `∑ a ∈ s ∪ {x}, G {a, x}`；`hD` 补一句 `simp [Finset.pair_comm]` 把 `{a, x}` 转成 `{x, a}`。
+- `hR`：`offDiag_insert hx` → `sum_union hdisjB` → `sum_union hdisjA` → `hC` → `hD`。
+- 收尾 5 段 `calc`：`hL`（`2 • (A + B) = 2 • A + 2 • B`，`nsmul_add`）→ 归纳假设作用在 `2 • A` → `two_nsmul` 把 `2 • ∑ y ∈ s, G {x,y}` 归成 `B + B` → `rw [hR]` → `exact (add_assoc _ _ _).symm`。
+
+### §240.3 集合口径为何省掉「行列式对换不变」
+
+`triple_insert_split`（§235）的陈述是 `tripleOfAt M ![x, p, q]`，它对 `p, q` **不对称**（`xOne` 项含 `M x p * M p q` 这类定向乘积）。若从无序侧直接走「`{p, q}` 的两条排列取平均」，就必须先证 `det(M|![x, j, k])` 在 `j ↔ k` 下不变，再证两端系数一致——那是行列式置换性质的重复劳动，且会在 `e3term` 的 `↥t` 索引类型上再撞一次 equiv 桥。
+
+本批把 `2 •` 显式放在左端，右端保留**有序对**（`s.offDiag` 天然带两支 `(i, j)` 与 `(j, i)`），于是每一项都独立、无需对称化。这也是 §229 账本 M3 最后一步唯一可行的走法：`threeTriple` 系的定理全部保留「显式有序」形态，配平只发生在「无序 ↔ 有序」这一层，往下不再改向。
+
+### §240.4 本批四个项形坑（均属 API 与记法，不属数学）
+
+1. `(∅ : Finset n).powersetCard 2` **不被 `simp` 归零**。本机**没有** `Finset.powersetCard_empty`，须写 `Finset.powersetCard_eq_empty.mpr (by simp)`（其签名是 `powersetCard n s = ∅ ↔ #s < n`，取 `n = 2`、`s = ∅` 时前提为 `0 < 2`，`simp` 可闭）。
+2. `Set.InjOn (insert x) ↑(s.powersetCard 1)` 解析失败：`Finset` 未被隐式转成 `Set`。必须显式标注 `(↑(s.powersetCard 1) : Set (Finset n))`。
+3. `Finset.sum_map` 之后残留 `({toFun := singleton, inj' := ⋯} x_1)` 未归约，`rfl` 也不认。补一句 `rfl` 之前先确认目标已写成 `G {x, y}` 的记法；本批正解是把目标直接写 `G {x, y}`，然后那一步就是 `rfl`（`insert x (singleton y)` 与 `{x, y}` 在 `Finset` 上是同一项）。
+4. `calc` 的结合律方向：`rw [hR, ← add_assoc]` 报 `Did not find an occurrence`，因为 calc 第 4 步目标已是左结合 `A + B + B`，而 `hR` 的右端写成 `A + (B + B)`。本批正解是把第 4 步目标显式写成右结合 `A + (B + B)`，第 5 步 `rw [hR]` 后 `exact (add_assoc _ _ _).symm` 转回左结合收尾。
+
+### §240.5 数值双向验证（不改判，仅登记）
+
+`%TEMP%\s292_num.py`（种子 20261206，sympy 精确有理数，`Matrix.extract` 取子式）：
+
+- 主命题：`2 × (e₃(insert x s) − e₃(s)) = Σ_{(i,j) 有序, i≠j ∈ s} det(M | ![x,i,j])`，在 `n = 3, 4, 5` 的**全部**子集 `s` 与全部合法 `x` 上共 **2000/2000 成立**。
+- 反证项：把左端的 `2` 去掉，**1488/2000 不成立**。未命中的 512 例是增量本身为 0 的退化情形（`s` 太小或随机矩阵取值使 `e₃` 主子式相消），故 2.4 的配平不是空的。
+- 复算项：§239.6 登记的增广 `e₃` 增量式 `e₃(aug) = e₃(A) + d·e₂(A) − tr(A)·cut + cross` 再次 **90/90 成立**（`n = 3, 4, 5` 各 30 例）。
+
+### §240.6 下一步（§241 的形态已定死）
+
+把 §240.1 第 4 条的右端逐项套 §235 `triple_insert_split`，得三束之和：
+
+- `∑ p ∈ s.offDiag, M x x * twoDet M p.1 p.2` → `M x x` 提出后需证明 `2 • e₂(s) = ∑ p ∈ s.offDiag, twoDet M p.1 p.2`（与 §240 `G u := e2term` 同型，可直接复用本批定理）；
+- `− ∑ p ∈ s.offDiag, (xOne M (fun k => M x k) (fun k => M k x) p.1 p.2 + xOne … p.2 p.1)` → 用 §235 `sum_xOne_is_xTerm`，注意 `xTerm` 的求和域是 `s ×ˢ s` 的过滤形，与 `offDiag` 差对角项，须先去掉对角（`M x x` 相关项）；
+- `+ ∑ p ∈ s.offDiag, (yOne … p.1 p.2 + yOne … p.2 p.1)` → 同理接 §235 `sum_yOne_is_yTerm`，再经 §233 `xTerm_sub_yTerm` 归成 `tr(A)·cut − cross`。
+
+目标是让 `2 • (e₃(insert) − e₃(s))` 最终等于 `2 • (d·e₂(A) − tr(A)·cut + cross)`，从而在一般 `n` 上机检 §228 `e2sum_aug_closed` 的 `e₃` 对应物。两个待定项须先落地：`two_nsmul_e2_offDiag`（`2 • e₂(s) = ∑ p ∈ s.offDiag, twoDet M p.1 p.2`）与 `offDiag` 与 `s ×ˢ s` 去对角的口径桥。
