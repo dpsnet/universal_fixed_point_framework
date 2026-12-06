@@ -448,3 +448,4 @@ import MUFPFormalization.E3AugGeneral
 import MUFPFormalization.DiagCarrier
 import MUFPFormalization.E4AugIncrement
 import MUFPFormalization.E4AugSlopeGeneral
+import MUFPFormalization.E4AugClosedGeneral
