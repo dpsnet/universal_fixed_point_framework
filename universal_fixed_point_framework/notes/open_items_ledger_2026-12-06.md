@@ -128,6 +128,22 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 结算：S1d 清偿；S1c 由部分清偿转清偿；支撑 7 条清偿 5、余 2（S2 待裁决改写、S3）；Lean 可承接 30 不变。本批**不代拍**任何理论裁决。
 
 
+第 301 批 `k = 3` 的一般 `n`（**已机检**，§249，`MUFPF.NewtonThreeGeneral`）：§224 边界第 2 条结清，`6·e₃ = p₁³ − 3p₁p₂ + 2p₃` 从 `Fin 3` 升到任意 `n`、任意 `CommRing`。
+
+主定理 `six_esymmSum_three_general`：`∀ n M, 6 * esymmSum M 3 univ = newton3Form M`，按 `Nat` 结构递归；路线是「`Φ − 6e₃` 在加边框下不变」，不是 `det` 的 `n!` 项展开，也不是 Newton 递推。
+
+三件支撑：`aug_self`（自增广分解，`omit [CommRing R]`，逐格回代 §241 四条分格求值）、`newton3Form_sub_esymm_invariant`（§225 `newton3_increment` 的 `Φ` 增量与 §242 `two_mul_esymmSum_three_aug` 的 `e₃` 增量**同一个 `X`**，`3·(2X) = 6X` 对齐）、`six_esymmSum_three_of_aug`（归纳步）。`e₂` 口径桥 `e2sum_univ_eq_esymmSum_two` 复用 §241。
+
+交叉验证 `newton3Form_eq_six_mul_det_fin_three`：`Fin 3` 上重得 §223 主定理，但只经 `esymmSum_top`（charpoly 零次系数），不经 `det_fin_three` 六项展开——`Fin 3` 档现有两条互相独立的机检路径。另附 `ℚ` 上除法形式 `esymmSum_three_rat_general`（唯一用到 `6` 可逆的定理）与两只定锚 `anchor4`／`anchor5`。
+
+模块 179 行 / 7601 字符 / 8721 字节 / 13 theorem / 2 def / 0 sorry / 0 warning、纯 LF 无 BOM；模块构建 3066 jobs、库根 4149 jobs / 0 error / 10 warning（与第 300 批逐字同一基线）、`PANIC` 540；库根 454 行 / 431 imports。
+
+审计 `MODULES=635 / ROOT_IMPORTS=431 / CLOSURE=470 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明量 7669 theorem / 622 lemma / 939 def（Δ = +1 模块、+1 闭包、+13 theorem、+0 lemma、+2 def）。
+
+数值 `s301_num.py`（种子 `3012026`，`n = 2..6` 各 60 例、精确 `Fraction`）：恒等式 300/300、`aug` 不变性 300/300、反证「`+2p₃` 写成 `+3p₃`」仅 5/100 相等（那 5 例 `p₃ = 0`，退化巧合）。定锚读数：`n = 4` 给 `tr = 13 / tr₂ = 53 / tr₃ = 259 / e₃ = 108 / 6e₃ = 648`；`n = 5` 给 `16 / 70 / 388 / 252 / 1512`，两例与 Lean `native_decide` 逐一对上。
+
+结算：§224 边界第 2 条结清（标的物「任意 `n`／任意 `CommRing` 的 `6e₃ = p₁³ − 3p₁p₂ + 2p₃`」达成，证伪条件「取任一 `n ≥ 2` 具体矩阵使两侧不等」未触发，且三栏原未入账、本批在 §249.1 补记，故**不改 §4 档位**：支撑仍 7、清偿 5、余 2）。T1 仍未开工（本批走另一方向）；S2 仍待裁决；Lean 可承接 30 不变；不新增记账条目。本批**不代拍**任何理论裁决。
+
 第 300 批 `det(aug)` 的末槽灵敏度（**已机检**，§248，`MUFPF.DetAugSlopeAudit`）：§231.5 的两条登记读数结清，判据是「斜率 = `det A`」而不是「判据尚未取得」。
 
 主定理 `det_aug_slope`（任意 `n`、任意 `CommRing`）：`(aug A b c (d+t)).det = (aug A b c d).det + t · A.det`；桥 `det_bordered_eq_det_aug`（§245 `bordered_eq_aug_submatrix` ＋ `Matrix.det_submatrix_equiv_self`）；判据 `det_aug_frozen_iff`（`(∀ t, 冻结) ↔ det A = 0`）；移动见证 `det_aug_moves_of_det_ne_zero`（见证 `t = 1`）。

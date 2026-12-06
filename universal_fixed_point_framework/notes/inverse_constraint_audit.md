@@ -21068,3 +21068,86 @@ k=3 的同构骨架已经**大部分就位**（本批逐条核对签名）：
 ### §248.11 机器面与账本动作
 
 模块 173 行 / 6946 字符 / 8257 字节 / 16 theorem / 3 def / 0 sorry / 0 warning、纯 LF 无 BOM；模块构建 3065 jobs；库根 4148 jobs / 0 error / 10 warning（与第 299 批逐字同一基线）；全库日志 `PANIC` 540 条，与 `b298r.log` 同数，非本批引入。审计 `MODULES=634 / ROOT_IMPORTS=430 / CLOSURE=469 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明量 7656 theorem / 622 lemma / 937 def（Δ = +1 模块、+1 闭包、+16 theorem、+0 lemma、+3 def，与模块内计数逐一对上）。账本动作：§231.5 结清（判据 `det_aug_frozen_iff` ＋ 第三载体分离实验）；新登记技术缺口 T1；S3 改「受阻于 T1」；支撑仍 7 条（清偿 5、余 2），Lean 可承接 30 不变；记账新增 A4。不代拍任何理论裁决。
+
+## §249 一般 `n` 的 Newton 三次恒等式：`6·e₃ = p₁³ − 3 p₁ p₂ + 2 p₃`（任意 `CommRing`）
+
+### §249.1 定位：§224 边界第 2 条是什么
+
+§224 的模块头自陈边界第 2 条：`k = 3` 的一般 `N` 未机检——`newton_three_trace_form` 只在 `Fin 3` 上成立，而那里 `e₃(M) = det M`（`esymmSum_top`），所以 §223 能把右端写成 `6 * M.det`，代价是必须用 `det_fin_three` 那样的六项显式展开。这条路线在一般 `n` 上不可行：`det` 在 `Matrix (Fin n)` 上的展开项数是 `n!`。第 301 批把这条边界清偿，且清偿方式完全不碰 `det` 展开。
+
+本条的入账三栏（原未独立入账本，此处补记，结清后不进 §4 档位）：标的物＝「`6·esymmSum M 3 univ = (tr M)³ − 3·tr M·tr(M²) + 2·tr(M³)` 对任意 `n`、任意 `CommRing` 成立」；证伪条件＝「取任一 `n ≥ 2` 的具体矩阵使两侧不等」；不做的后果＝`k = 3` 槽在 `n ≥ 4` 上只有 `Fin 3` 的类比，读数进不了结论栏，且 §231／§236／§237 的载体读数只能逐档手算。
+
+### §249.2 路线：`Φ − 6e₃` 在「加一条边框」下不变
+
+不走 Newton 递推（Mathlib 无 `NewtonIdentities`，一般 `k` 的递推要另建 `k` 阶幂和与 `e_k` 的桥），也不走行列式的 `n!` 展开，而用一个更省的事实：**量 `Φ(M) := (tr M)³ − 3·tr M·tr(M²) + 2·tr(M³)` 与 `6·e₃(M)` 之差，在「给 `n × n` 矩阵加一条末行末列」这一步上不变**。
+
+两边的增量都是现成的，且都已在库内机检：`AugmentTrace.newton3_increment`（§225）给 `Φ(aug) − Φ(A) = 6X`，`E3AugGeneral.two_mul_esymmSum_three_aug`（§242）给 `2·e₃(aug) − 2·e₃(A) = 2X`，其中 `X = d·e₂(A) − tr A·cut b c + cross A b c`，**两个 `X` 是同一个**。于是 `3·(2X) = 6X` 把两式对齐，得 `Φ(aug) − 6·e₃(aug) = Φ(A) − 6·e₃(A)`。剩下的是「任意矩阵都是自己的 `aug`」这一步分解，以及 `n = 0` 的基点。
+
+这条路线的好处是可审计：唯一的「新数学」是分解引理，其余全部复用既有增量，不引入任何除法、不引入 `6` 的可逆性，因此在任意 `CommRing` 上成立。
+
+### §249.3 定理链（模块 `NewtonThreeGeneral.lean`，命名空间 `MUFPF.NewtonThreeGeneral`）
+
+1. `exists_castSucc_or_eq_last`：`Fin (n+1)` 的元素或为 `castSucc i'`，或为 `last n`（`by_cases` 后用 `Fin.ext` 与 `omega`）。
+2. `aug_self`：**自增广分解**，`aug (M.submatrix castSucc castSucc) (fun i => M (castSucc i) (last n)) (fun j => M (last n) (castSucc j)) (M (last n) (last n)) = M`，逐格回代 §241 的四条分格求值（`aug_castSucc_castSucc`、`aug_castSucc_last`、`aug_last_castSucc`、`aug_last_last`）。本条**不需要 `CommRing`**，故带 `omit [CommRing R] in`。
+3. `e2sum_univ_eq_esymmSum_two`：`§221` 的 `e2sum A univ` 与 `§222` 的 `esymmSum A 2 univ` 相等（`AugBlock.esymmSum_two_eq` 的换写）。
+4. `newton3Form_aug_diff`：`newton3_increment` 的 `e₂` 换成 `esymmSum · 2 univ` 口径，即 `Φ(aug) − Φ(A) = 6·(d·e₂(A) − tr A·cut + cross)`。
+5. `newton3Form_sub_esymm_invariant`：**不变性**，`Φ(aug) − 6·e₃(aug) = Φ(A) − 6·e₃(A)`，由 4 与 §242 `two_mul_esymmSum_three_aug` 经 `linear_combination h1 - 3 * h2'` 合成。
+6. `six_esymmSum_three_of_aug`：归纳步，把 5 与归纳假设 `6·e₃(A) = Φ(A)` 对齐成 `6·e₃(aug) = Φ(aug)`，`linear_combination -h + hA`。
+7. `six_esymmSum_three_general`：**主定理**，`∀ n M, 6 * esymmSum M 3 univ = newton3Form M`，按 `Nat` 结构递归：`n = 0` 两侧皆 `0`（`esymmSum_univ_eq_zero_of_lt` ＋ `trace` 空和），`n+1` 用 `aug_self` 把 `M` 换成 `aug` 再套 6。
+8. `esymmSum_three_univ_fin_three`：`Fin 3` 上 `e₃ = det`（`esymmSum_top` 在 `card = 3` 处）。
+9. `newton3Form_eq_six_mul_det_fin_three`：`Fin 3` 上 `Φ = 6·det`——与 §223 主定理同结论、**路线不同**（不经 `det_fin_three` 六项展开），故这是两条独立路线的交叉验证。
+10. `esymmSum_three_rat_general`：`ℚ` 上的除法形式 `e₃(M) = (p₁³ − 3 p₁ p₂ + 2 p₃) / 6`，任意 `n`（唯一用到 `6` 可逆的地方，且只在这一条里）。
+11. `anchor4`／`anchor4_check`／`anchor4_value`／`anchor5`／`anchor5_check`：两只具体定锚（`n = 4`、`n = 5`，`ℚ` 上 `native_decide`）。
+
+### §249.4 关键代数：`Φ(aug) − Φ(A) = 6X` 的展开
+
+记 `p₁ = tr A`、`p₂ = tr(A²)`、`p₃ = tr(A³)`、`u = cut b c`、`v = cross A b c`、`Δ = d·e₂(A) − p₁u + v`。由 §225 的三条迹增量（`trace_aug`、`trace_aug_sq`、`trace_aug_cube`）逐项展开：
+
+`Φ(aug) − Φ(A) = 3p₁²d + 3p₁d² + d³ − 3[p₁d² + 2p₁u + d·p₂ + d³ + 2du] + 2[3v + 3du + d³] = 3d(p₁² − p₂) − 6p₁u + 6v = 6Δ`，
+
+最后一步用 `2·e₂ = p₁² − p₂`（§222 `two_esymmSum_eq`，需 `h2 : 2 ≤ Fintype.card n`）。注意 `p₃` 的系数是 `+2` 而非 `+3`：早前一度按 `+3p₃` 记，会导致 `X` 里多出 `p₃` 项而结论不成立；正确形式由 `newton3Form` 的真实体 `p₁³ − 3p₁p₂ + 2p₃` 定死（§221 已经把它写成不除法的整式，本批没有再引入新定义，直接复用它）。
+
+由于 `newton3_increment` 在库内早已是「对任意 `n`、任意 `CommRing`」的机检定理，上面这段展开在本批**不是新的证明义务**，只是解释为什么两条增量的 `X` 必须同形；对齐工作由 Lean 的 `linear_combination` 直接完成，未手写这一串 `ring` 归一。
+
+### §249.5 三处技术摩擦（实测，可复用）
+
+1. **`aug` 的边框指标类型是 `Fin n`，不是 `Fin (n+1)`**：自增广分解里 `b` 必须写 `fun i : Fin n => M (Fin.castSucc i) (Fin.last n)`（`c` 同理）。首轮按 `fun i => M i (Fin.last n)` 写，Lean 立刻报 `i has type Fin n but is expected to have type Fin (n+1)`——因为 `aug` 的第二、三参数吃的是「去掉末位」后的下标。这条是本批唯一一处「按直觉写会炸」的地方。
+2. **`rw [← h2]` 不能命中减式**：`two_mul_esymmSum_three_aug` 的右端形状是 `2·e₃(A) + 2X`（加式），若把中间引理写成 `2X = 2·e₃(aug) − 2·e₃(A)`，则 `rw [← h2]` 在目标里找不到 `2·e₃(A) + 2X` 这个模式（目标是减式），报 `Did not find an occurrence of the pattern`。改成 `2·e₃(aug) − 2·e₃(A) = 2X` 后 `rw [h2]; ring` 一次通过，且随后的 `linear_combination h1 - 3 * h2'` 符号正好对上。与 §248 记的「`calc` 比 `rw` 稳」同类：**先看右端的代数形状再决定引理的方向**。
+3. **`aug_self` 必须 `omit [CommRing R]`**：它在 `Matrix` 的条目层面做逐格替换，未碰任何环运算；不 `omit` 时 linter 报 `automatically included section variable(s) unused in theorem`。这与 §248.3 记的「`.det` 上不可 `omit`」刚好相反——**能不能 `omit` 取决于定理体是否真用到了该实例**，不要按模块整体习惯一刀切。
+
+### §249.6 数值先证伪（`s301_num.py`，种子 `3012026`）
+
+按硬流程先做数值：`n = 2..6` 各 60 例、精确 `Fraction`、行列式用分数高斯消元。结果：恒等式 `6·e₃ = p₁³ − 3p₁p₂ + 2p₃` **300/300**；不变性 `Φ(aug) − 6e₃(aug) = Φ(A) − 6e₃(A)` **300/300**；反证「把 `+2p₃` 写成 `+3p₃`」仅 **5/100** 相等（这 5 例里 `p₃ = 0`，是退化巧合，不是公式成立）。
+
+两只载体定锚（`ℚ` 上逐字复算，与 Lean 的 `native_decide` 结果逐一对上）：`anchor4 = [[1,2,0,0],[0,3,1,0],[2,0,4,1],[1,1,1,5]]` 给 `tr = 13`、`tr₂ = 53`、`tr₃ = 259`、`e₃ = 108`、`6e₃ = 648 = 13³ − 3·13·53 + 2·259`；`anchor5`（`5×5`）给 `tr = 16`、`tr₂ = 70`、`tr₃ = 388`、`e₃ = 252`、`6e₃ = 1512 = 16³ − 3·16·70 + 2·388`。
+
+### §249.7 与 §223 的关系：不是覆盖，是双路
+
+`newton3Form_eq_six_mul_det_fin_three` 在 `Fin 3` 上重得 §223 的结论，但两条例链的前提不同：§223 走 `det_fin_three` 的六项展开（对 `Fin 3` 的 `det` 做数值化展开），本模块走「不变性 + 归纳」且只用 `esymmSum_top`（charpoly 的零次系数）。两条都不含 sorry，故 `Fin 3` 档的结论现在有两条互相独立的机检路径；若将来某一条的前提被推翻，另一条仍可独立支撑。§223 的模块头边界第 1 条（「只做 `N = 3`」）现在可以读作「`Fin 3` 特例已被一般定理覆盖」，但那条边界本身不删——它记录的是 `det_fin_four` 式的展开路线，与一般 `n` 无关。
+
+### §249.8 诚实边界
+
+1. 只对 `Matrix (Fin n)`（自然数大小的方阵）陈述；未推广到任意有限指标类型 `ι`。要推广只需在 `aug` 侧换成 `Option ι` 载体（§245 已有 `bordered`），但本批未做，因为所有载体读数都在 `Fin n` 上。
+2. `newton3Form` 与 `esymmSum` 都是**不除法**的整式（`esymmSum` 不除 `3!`，`newton3Form` 不除 `6`），故主定理在任意 `CommRing` 上成立；除法形式 `esymmSum_three_rat_general` 单列为 `ℚ` 版，是唯一用到 `6` 可逆的定理。
+3. 归纳用的是 `Nat` 结构递归 + `aug_self` 的**逐 `n` 具体展开**（`castSucc`／`last` 的指标搬运每次都重新做一遍），没有把「分解」抽象成与 `n` 无关的算子；故这条路线不能直接搬到「按 `k` 的 Newton 递推」上（那里 `k` 每增一，`e_k` 的增量式本身要重算）。
+4. `k = 4` 及以上的**一般 `n`** Newton 恒等式仍只有 §245／§246／§247 的斜率与闭式（那些是 `e₄(aug) − e₄(A)` 的增量，不是「`Φ₄` 与 `24 e₄` 相等」这种绝对恒等式）。本批不涉及。
+5. `Φ − 6e₃` 的不变性只对「加一条边框」（`aug`）这一族变换断言，未对任意相似变换或任意换基断言；这与 §247 的 `trace_submatrix_equiv_self` 是两件事（后者是换标号不改迹）。
+6. 数值侧只用整数矩阵与 `Fraction` 精确算术，未做浮点；故不涉及数值稳定性问题，但也不构成对「大 `n` 行为」的证据。
+
+### §249.9 机器面与账本动作
+
+模块 `NewtonThreeGeneral.lean`：179 行 / 7601 字符 / 8721 字节 / 13 theorem / 2 def / 0 sorry / 0 warning、纯 LF 无 BOM、末尾单换行。模块构建 `lake build MUFPFormalization.NewtonThreeGeneral` = **3066 jobs**；库根构建 = **4149 jobs / 0 error / 10 warning**，10 条警告与第 300 批逐字同一集合（`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`HallEmergence` 1170、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492）；全库日志 `PANIC` 540 条（`SpLayerSeparability` 既有 `info` 噪声，与 `b301r.log` 前的批次同数）。库根 `src/MUFPFormalization.lean` 现 **454 行 / 431 imports**，末行 `import MUFPFormalization.NewtonThreeGeneral`。
+
+审计 `MODULES=635 / ROOT_IMPORTS=431 / CLOSURE=470 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ STALE_OLEAN_MTIME=219 / SORRY_LINES=0 / BROAD_SORRY_HITS=0`；声明量 **7669 theorem / 622 lemma / 939 def**（`635 = 470 + 165` 自洽）；Δ = +1 模块、+1 闭包、+13 theorem、+0 lemma、+2 def，与模块内行首计数逐一对上。
+
+账本动作：§224 边界第 2 条结清（三栏已在 §249.1 补记，不进 §4 档位，故支撑七条的计数不变：清偿 5、余 2）；T1 仍未开工（本批选了另一方向）；S2 仍待裁决；不新增记账条目。
+
+### §249.10 意义：`k = 3` 槽在任意 `n` 上闭合
+
+由此，`k = 2`（§221 `newton_two`，无条件、任意 `n`）与 `k = 3`（本批，任意 `n`）两个槽都以「不除法的整式形式」在库内闭合，且两者共享同一条代数结构：`2·e₂ = p₁² − p₂`、`6·e₃ = p₁³ − 3p₁p₂ + 2p₃`。这两条一起把「槽位读数 ↔ 幂和读数」的桥从「`n ≤ 3` 的逐档手算」升成「任意 `n` 的定理」，§231／§236／§237 那些载体读数因此不再需要「只在该尺寸上成立」的限定语。
+
+同时这条结果不产生任何新的物理读数：它只把 `e₃` 的计算路径统一，`√3` 的入口位置（B1）与 `tr(BC) = 12` 的来源（B2）都不动。按 `§229` 的 N1／N2 判据，本批是 N1 为「否」（下游不读这个新读数）、N2 为「是」（改变了后续任何 `e_k` 计算的可用性）——故结清但不派生新开口。
+
+### §249.11 下一批
+
+第 302 批的候选仍是两条：方向 A＝建 T1 的 ℝ 根计数最小件（供 S3 把 4/2/0 分档升成定理）；方向 B＝`k = 4` 的绝对值恒等式（把 §249 的「不变性 + 归纳」手法搬到 `Φ₄ := p₁⁴ − 6p₁²p₂ + 3p₂² + 8p₁p₃ − 6p₄` 上，看 `Φ₄ − 24e₄` 是否也在 `aug` 下不变）。按「依次处理」，下一批取 A（T1 是 S3 的唯一前置，且 S3 是支撑七条里唯一只剩「数值证据」的条目）。

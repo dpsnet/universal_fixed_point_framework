@@ -451,3 +451,4 @@ import MUFPFormalization.E4AugSlopeGeneral
 import MUFPFormalization.E4AugClosedGeneral
 import MUFPFormalization.E4AugThreeBundle
 import MUFPFormalization.DetAugSlopeAudit
+import MUFPFormalization.NewtonThreeGeneral
