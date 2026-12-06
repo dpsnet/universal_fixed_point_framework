@@ -435,3 +435,4 @@ import MUFPFormalization.AugmentSensitivity
 import MUFPFormalization.E3SlotIdentity
 import MUFPFormalization.ZeroConditionSplit
 import MUFPFormalization.PairOffDiag
+import MUFPFormalization.XMinusY
