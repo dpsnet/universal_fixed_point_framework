@@ -443,3 +443,4 @@ import MUFPFormalization.E3AugFinThree
 import MUFPFormalization.EsymmThreeEnum
 import MUFPFormalization.E3TermTriple
 import MUFPFormalization.PowersetPair
+import MUFPFormalization.AugBlock

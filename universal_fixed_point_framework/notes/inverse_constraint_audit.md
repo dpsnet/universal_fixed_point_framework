@@ -20804,3 +20804,91 @@ k=3 的同构骨架已经**大部分就位**（本批逐条核对签名）：
 - `+ ∑ p ∈ s.offDiag, (yOne … p.1 p.2 + yOne … p.2 p.1)` → 同理接 §235 `sum_yOne_is_yTerm`，再经 §233 `xTerm_sub_yTerm` 归成 `tr(A)·cut − cross`。
 
 目标是让 `2 • (e₃(insert) − e₃(s))` 最终等于 `2 • (d·e₂(A) − tr(A)·cut + cross)`，从而在一般 `n` 上机检 §228 `e2sum_aug_closed` 的 `e₃` 对应物。两个待定项须先落地：`two_nsmul_e2_offDiag`（`2 • e₂(s) = ∑ p ∈ s.offDiag, twoDet M p.1 p.2`）与 `offDiag` 与 `s ×ˢ s` 去对角的口径桥。
+
+## §241 增广矩阵的分块求值、配平的落地、子集桥（第 293 批）
+
+本批交付 `AugBlock.lean`（147 行 / 8163 字节 / 8 theorem / 0 def / 0 sorry / 0 warning，命名空间 `MUFPF.AugBlock`，import `AugmentTrace`、`PowersetPair`、`E3SumInsert`、`E3TermTriple`、`NewtonTwo`、`Tactic`）。单文件检查零输出；`lake build MUFPFormalization.AugBlock` **3064 jobs** 通过；库根 **4141 jobs** / 0 error / 10 warning（仍是 §105 警告基线的原样，新文件零 warning）。库根 import 422 → **423**，446 行。
+
+§240 把 `e₃` 的插入增量配到了「有序对」侧；本批做的是把这条配平**落到 `aug` 上**，并补上把「`Fin (n+1)` 上避开末位的子集」与「`Fin n` 上子集」对起来的那道桥。三件各自独立，谁也替不了谁：
+
+1. 没有 `aug` 的四格求值，`esymmSum (aug) 3 (univ.erase last)` 就展开不出 `A` 的项；
+2. 没有配平落地，增量停在无序侧，`triple_insert_split` 接不上；
+3. 没有子集桥，即使前两件齐了，`∑_{t ⊆ erase last}` 与 `∑_{u ⊆ univ}` 之间仍然断着。
+
+### §241.1 八条陈述
+
+四格求值（**均不带 `CommRing` 依赖**，故都加 `omit [CommRing R] in`）：
+
+1. `aug_castSucc_castSucc`：`aug A b c d (castSucc i) (castSucc j) = A i j`（`i, j : Fin n`）
+2. `aug_castSucc_last`：`aug A b c d (castSucc i) (last n) = b i`
+3. `aug_last_castSucc`：`aug A b c d (last n) (castSucc j) = c j`
+4. `aug_last_last`：`aug A b c d (last n) (last n) = d`
+
+配平落地（`CommRing`）：
+
+5. `esymmSum_two_eq`：`esymmSum M 2 s = ∑ u ∈ s.powersetCard 2, e2term M u`（把 §222 的 `e₂` 展开成 §221 的被求和项，供 §240 的 `G` 直接吃）
+6. `two_nsmul_esymmSum_two_offDiag`：`2 • esymmSum M 2 s = ∑ p ∈ s.offDiag, twoDet M p.1 p.2`（`twoDet` 取 §235 的 `M p p * M q q − M p q * M q p`）
+7. `two_nsmul_esymmSum_three_aug_univ`：
+`2 • esymmSum (aug A b c d) 3 univ = 2 • esymmSum (aug A b c d) 3 (univ.erase (last n)) + ∑ p ∈ (univ.erase (last n)).offDiag, tripleOfAt (aug A b c d) ![last n, p.1, p.2]`
+
+子集桥：
+
+8. `e3term_aug_image`：`e3term (aug A b c d) (u.image castSucc) = e3term A u`（任意 `u : Finset (Fin n)`）
+
+第 7 条是纯装配：`x ∉ s` 由 `Finset.mem_erase` 给出（`Fin.last n ∉ univ.erase (Fin.last n)` 即 `Fin.last n ≠ Fin.last n` 的否，`simp` 即可），`insert x s = univ` 由 `Finset.insert_erase (mem_univ _)` 给出，然后 `simpa [hs] using` §240 `two_nsmul_esymmSum_three_insert`。**注意此处不能 `rw [← hs]`**：`univ` 在右侧 `univ.erase` 里也出现，反向改写会连带命中错位置；用 `simpa [hs]` 单向 `insert → univ` 才安全。
+
+### §241.2 `aug` 四格求值为什么四条都只需 `simp`
+
+`aug` 的体是三层条件式：`if hi : (i : ℕ) < n then (if hj : (j : ℕ) < n then A ⟨i, hi⟩ ⟨j, hj⟩ else b ⟨i, hi⟩) else (if hj : (j : ℕ) < n then c ⟨j, hj⟩ else d)`。
+
+- `Fin.castSucc i` 的 `val` 由 `Fin.val_castSucc` 化简成 `i.val`，`i.isLt` 直接判 `dif_pos`；
+- `Fin.last n` 的 `val` 由 `Fin.val_last` 化简成 `n`，`n < n` 由 `simp` 判 `dif_neg`；
+- 剩下的 `A ⟨i, _⟩ ⟨j, _⟩ = A i j` 由子类型的证明无关性 + `Fin.eta` 收掉。
+
+四条都不需要环结构，所以四条的 `omit [CommRing R] in` 不是装饰——本机 `unusedSectionVars` 是硬失败项，不加就报 warning，而本库口径要求 warning 清零。
+
+### §241.3 配平落地时的两处项形
+
+`esymmSum_two_eq` 必须先落地：`§240 sum_powersetCard_two_nsmul` 的 `G` 是「`Finset` 的任意函数」，而 `esymmSum M 2 s` 的显式形是 `∑ t ∈ ..., (M.submatrix …).det`，与 `e2term M t` 只是**同一项的两个名字**。若直接 `rw [sum_powersetCard_two_nsmul]` 会报 `Did not find an occurrence`（目标里没有那个求和形）。故先 `rw [esymmSum_two_eq M s]`，再 `rw [sum_powersetCard_two_nsmul]`，两端才同形。这是 §239.4 第 2 条同一个教训的第三次复现：**两个 def 名指同一项时，先把两端都展成一个名字再改写**。
+
+逐项换算用 `Finset.sum_congr rfl`：每个 `p ∈ s.offDiag` 先由 `Finset.mem_offDiag` 取到 `p.1 ≠ p.2`，再 `rw [NewtonTwo.e2term_pair M hne]`，最后 `simp [twoDet]` 把 `twoDet` 的定义展开对齐。`e2term_pair` 需要互异性前提，这一点不能省——`twoDet` 对 `p = q` 会给 0，而 `e2term` 在退化子集上根本不是 2×2 行列式。
+
+### §241.4 子集桥：用索引类型换基，不用子集对应
+
+`e3term_aug_image` 的朴素想法是「把 `u` 映成 `u.image castSucc`，然后两个 3×3 子式逐项比」。**本机走不通**：`e3term` 的定义里索引类型是 `↥t`，`t` 换成 `u.image castSucc` 后索引类型变成 `↥(u.image castSucc)`，与 `↥u` 不同，两个 `det` 不是同一个类型的项，`rw`/`ext` 都无从下手。
+
+本批的解法是**索引类型换基**，四步：
+
+1. 建 `ψ : ↥u → ↥(u.image castSucc)`，`ψ x := ⟨castSucc ↑x, mem_image_of_mem _ x.2⟩`。单射由 `Fin.castSucc_inj`（`a.castSucc = b.castSucc ↔ a = b`）+ `Subtype.ext`；满射由 `Finset.mem_image.mp y.2` 取出原像。
+2. `e := Equiv.ofBijective ψ ⟨hinj, hsurj⟩`，并记 `hev : ∀ x, ↑(e x) = castSucc ↑x`（`rfl`，因为 `Equiv.ofBijective` 的 `toFun` 就是 `ψ`）。
+3. `hmat : (aug A b c d).submatrix (↑∘e) (↑∘e) = A.submatrix ↑ ↑`，靠 `ext` + `submatrix_apply` + `rw [hev x, hev y]` 后交给第 1 组 `aug_castSucc_castSucc`。**注意两端的索引类型必须都是 `↥u`**：起初把右端写成 `A.submatrix` 在 `↥u` 上、左端写成 `↥(image)` 上，Lean 报 `Type mismatch ... Matrix {x // x ∈ image} ... expected Matrix {x // x ∈ u}`——矩阵相等必须先同索引类型。
+4. `hsub : (M' .submatrix ↑ ↑).submatrix (⇑e) (⇑e) = M' .submatrix (↑∘e) (↑∘e)`（`M' := aug.submatrix ↑ ↑`），`ext` + `simp only [submatrix_apply]` 一步就闭（此时 `exact aug_castSucc_castSucc …` 反而报 `No goals to be solved`）。
+
+收尾 `calc` 五段（方向必须从目标左端出发，写成 `e3term (aug) (image) = … = e3term A u`）：
+
+`e3term (aug) (image)` →（`rfl`）→ `(M'.submatrix ↑ ↑).det` →（`(det_submatrix_equiv_self e _).symm`）→ `((M'.submatrix ↑ ↑).submatrix e e).det` →（`rw [hsub]`）→ `((aug).submatrix (↑∘e) (↑∘e)).det` →（`rw [hmat]`）→ `(A.submatrix ↑ ↑).det` →（`rfl`）→ `e3term A u`。
+
+**方法学结论**：本机 `Matrix.det_submatrix_equiv` **不存在**，但 `det_submatrix_equiv_self` + `submatrix_submatrix` 的组合足以**跨索引类型**搬运行列式——先在源索引类型上用 equiv 把 `submatrix e e` 吸掉，再用 `submatrix_submatrix` 把它换回 `↑∘e` 形。此后再遇到「同一子阵、两种索引类型」的情形（如 §242 要做的 `∑_{t ⊆ erase last}` 与 `∑_{u ⊆ univ}`），一律先走这条换基，不再构造子集双射。
+
+### §241.5 数值双向验证（不改判，仅登记）
+
+`%TEMP%\s293_num.py`（种子 2932026，sympy 精确有理数，`n = 2, 3, 4, 5` 各 12 例）：
+
+- 子集桥：全部 3-子集上 `det(aug | u) = det(A | u)`，**180/180**（`n = 2` 时无 3-子集，故总数为 `n ≥ 3` 的贡献）；
+- 桥的求和形态：`e₃(aug | erase last) = e₃(A)`，**48/48**；
+- 配平在 `aug` 上：`2 · (e₃(aug) − e₃(aug | erase)) = ∑_{(i,j) 有序, i≠j} det(aug | ![last, i, j])`，**48/48**；
+- 第二条落地式：`2 · e₂(A) = ∑_{p ∈ offDiag} twoDet`，**48/48**。
+
+### §241.6 下一步（§242 已定死）
+
+剩最后一块：把第 7 条的右端逐项套 §235 `triple_insert_split`，得三束
+
+- `M x x · ∑ p ∈ s.offDiag, twoDet M p.1 p.2` = `M x x · 2 • e₂`（用第 6 条，`M x x = d` 由第 4 条）；
+- `− ∑ p ∈ s.offDiag, (xOne M (M x ·) (M · x) p.1 p.2 + xOne M … p.2 p.1)`；
+- `+ ∑ p ∈ s.offDiag, (yOne M (M · x) (M x ·) p.1 p.2 + yOne M … p.2 p.1)`。
+
+两束的「两向求和」要先经 `offDiag` 的配对对称性收成单向后，才能接 §235 `sum_xOne_is_xTerm` / `sum_yOne_is_yTerm`（这两条都是 `rfl`，但**求和域是 `univ.offDiag`**，而这里 `s = univ.erase last`，故还需一条 `offDiag` 在 `erase` 上的搬运引理）。最后经 §233 `xTerm_sub_yTerm` 归成 `tr(A)·cut − cross`，与第 8 条合起来给
+
+`e₃(aug A b c d) − e₃(A) = d · e₂(A) − tr(A)·cut(b,c) + cross(A,b,c)`
+
+的一般 `n` 机检形态。搬运引理与三束装配一并进 §242，不再拆细。
