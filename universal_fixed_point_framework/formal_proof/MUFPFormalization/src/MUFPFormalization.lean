@@ -438,3 +438,4 @@ import MUFPFormalization.PairOffDiag
 import MUFPFormalization.XMinusY
 import MUFPFormalization.ThreeTriple
 import MUFPFormalization.E3SumInsert
+import MUFPFormalization.E3AugIncrement

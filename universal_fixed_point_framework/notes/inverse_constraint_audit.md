@@ -20516,3 +20516,49 @@ M2 划掉，主干 **7 / 8**（M1、M2、M4–M8），余 M3；次序不变，�
 M3 的入口已经就位：`incE₃ = e₃(A) + d·e₂(A) − X + Y`，其中 `X = Σ_offDiag xOne`、`Y = Σ_offDiag yOne` 已由 C 通道与两条 `rfl` 定理钉死，剩下的是把 `d·e₂(A)` 与 `e₃(A)` 接上 §222／§223 的槽引擎，并在框架载体上取读数 `−6` 复核。
 
 本批不做的事：不推进 M3 的实际机检；不裁决 §7 八组；不改 S2 表述；不对两条本体缺口（`√3` 内生链、`tr(BC) = 12`）表态；不动 §231.5 登记的 `det(aug)` 副作用读数。
+
+## §236 M3 部分清偿：增广 `e₃` 增量式的 `n = 2` 档（第 288 批）
+
+**标的**。账本 M3 的 `incE₃ = M·E₂ − P·R + S` 是 §224.7 第四式的记号化：`e₃(aug A b c d) = e₃(A) + d·e₂(A) − X + Y`，配上 §233 的消去式 `X − Y = tr(A)·cut − cross`，合成后应得 `e₃(aug) = e₃(A) + d·e₂(A) − tr(A)·cut + cross`。§226 已给六倍形式（`six_det_aug_fin_two`、`six_esymm3_aug_fin_three`），故本批不是从头证，而是**去六倍因子**并给出直接式。
+
+### §236.1 为什么只有 `n = 2` 档能立刻去六倍
+
+六倍因子来自 `n = 2` 档的 `det_fin_three` 六项式。`Fin 2` 上没有三元子集，`e₃(A) = 0` 无条件（§222 `esymmSum_three_fin_two`）；`e₂(A)` 唯一主子式即 `twoDet A 0 1`（§235 已机检 `twoDet_eq_det`）。于是第四式左端退化为 `det(aug)`，右端三项全显式，六倍因子可整除。
+
+`n = 3` 档（4×4 `esymm3FinFour`）本批**未过**，原因已定位到索引层：`esymm3FinFour` 用 `Fin.succAbove 3/2/1/0` 取主子式，而 `aug` 的取值是 `dite`（`if (i:ℕ) < n then … else …`）。`simp only [aug]` 无法直接用，因为 `simp` 需要先在参数位化简 `Fin.succAbove` 的具体值；一旦用非 `only` 的 `simp [aug]` 展开，24 项目标里 `dite` 与 `Fin.succAbove` 的 `Fin` 构造混杂，`ring` 在内部 `mul_congr` 链上抛 `Application type mismatch`（三次尝试：`ring`、先 `simp only` 再 `ring`、非 `only` 的 `simp` 后 `ring`，均同点失败）。
+
+### §236.2 三条机检定理（`E3AugIncrement.lean`，83 行 / 4099 字节 / 0 def / 3 theorem）
+
+`e3_aug_fin_two`（L56）：`(aug A b c d).det = twoDet A 0 1 * d − A.trace * cut b c + cross A b c`，任意 `CommRing`、任意 `Fin 2`、**无除法**。证明 `rw [det_aug_fin_two_closed, twoDet, trace_fin_two, cut, cross]` 后 `simp only [Fin.sum_univ_two]` 再 `ring`。坑：`Fin.sum_univ_two` 必须 `simp only`——`rw` 只应用一次，而 `cross` 是双层 `∑`（`∑ i, ∑ j`），单次 `rw` 展开不全。
+
+`e3_aug_fin_two_slope`（L67）：`(aug A b c d).det − (aug A b c 0).det = twoDet A 0 1 * d`。这是 `d` 的差分式：`cut`、`cross`、`tr(A)` 都不含 `d`，差分把常数项整块消掉。它与 §228 的灵敏度谱 `∂e_k(aug)/∂d = e_{k−1}(A)` 在 `k = 3` 上同值，但走的是**主子式侧**而非迹／行列式侧，是独立复核。
+
+`carrier_e3_minus_six`（L75）：`ℚ` 上 `A = diag(0,2)`、`b ≡ 3`、`c ≡ 1`、`d = 1` 给 `det(aug) = −6`。证明 `rw [e3_aug_fin_two]` 后 `simp [twoDet, cut, cross, diagonal_apply, Fin.sum_univ_two]` 再 `norm_num`。注意 `Matrix.trace_fin_two` 在此处触发 `unusedSimpArgs`（`A.trace` 已被 `e3_aug_fin_two` 交给 `diagonal_apply` 与 `Fin.sum_univ_two` 直接算出），须从 simp 列表删去。
+
+### §236.3 五通道数值（`s288.py`，种子 20261206）
+
+A（`n = 2` 增量式）300/300；B（载体）`det(aug) = −6`；C（斜率）200/200；D（`n = 3` 档）200/200；E1（`n = 3` 载体 `d = 1`）`e₃ = −8`；E2（`d = 1 + h`）`e₃ = −25/3 + √3/3`，且 `e₃ − d·e₂ = −10`；E3 分量 `e₂ = 2`、`tr = 3`、`cut = 4`、`cross = 2`。
+
+D 是**数值成立、Lean 未化**：它的作用是把 `n = 3` 档的正确性从「陈述可能写错」里排除，剩下的纯是索引／`ring` 工程问题。E2 与 §233 的 4×4 读数 `−25/3 + √3/3` 逐字一致，两批走不同路径（§233 用 `minor_submatrix` 手算加数值，本批用四个 3×3 主子式求和），互为交叉验证。
+
+### §236.4 载体读数与 §231 的同构现象
+
+`A = diag(0,2)` 上 `e₂(A) = 0`，故 `d` 的线性项消失，`det(aug)` 与 `d` 无关——`d = 1` 与 `d = 1 + h` 都给 `−6`。这与 §231 M8 的定论（`e₃` 冻结归因于 `e₂(A) = 0` 而非 `detA = 0`）是同一机制在**增广侧**的表现：在 `aug` 里，`e₂(aug)` 的 `d` 线性项是 `e₁(A) = tr(A)`，`e₃(aug)` 的 `d` 线性项是 `e₂(A)`。于是「`e₂(A) = 0` ⟹ `e₃(aug)` 对 `d` 平坦」成为 §231 定论的一个推论形式，本批在 `n = 2` 上机检了它。
+
+这里**不能**反推「`detA = 0` ⟹ 平坦」：`A = diag(0,2)` 同时有 `e₂(A) = 0` 与 `detA = 0`，两条件在载体上重合；§231 的载体 Q（`e₂ = 0`、`det ≠ 0`）才是分离点。本批未在增广侧复现 Q，这是 M3 与 M8 尚未对接的一格，已登记。
+
+### §236.5 一般 `n` 的三条归约引理（路线，未机检）
+
+`esymmSum (aug A b c d) 3 univ` 按「是否含末指标 `Fin.last n`」拆分，需要三条：
+
+1. `e3_sum_split_last`：`powersetCard 3 univ` 的 filter 拆分与 `sum_image` 注入性，把和分成「不含 `last`」与「含 `last`」两段；
+2. `aug_submatrix_block`：不含 `last` 的 `t` 上 `det (aug.submatrix t t) = det (A.submatrix t t)`（`aug` 在 `Fin n` 块上即 `A`）；
+3. `triple_cycle`：含 `last` 的 `t` 的枚举顺序不定，需用 §234 的 `det_submatrix_three`（对任意 `f : Fin 3 → ι` 成立、不需单射）把 `last` 挪到首位，再接 §235 的 `triple_insert_split`。
+
+三条中第 3 条最难：它要求「`Fin 3` 的任意枚举经偶置换可换成固定序」。若要绕开符号，可改用「三循环不变」： §235 的 `insert_split_swap`（`tripleOfAt M ![x,p,q] = tripleOfAt M ![x,q,p]` 已机检）只需再配「`Fin 3` 的任一排列等于有限个对换之积」。这条路线本批未走，留作 §237 的主候选。
+
+### §236.6 账本位置与边界自陈
+
+M3 **不划掉**：本批只闭环 `n = 2` 档，账本 M3 的标的物（一般 `n` 的增量式）仍未机检。账本记「部分清偿：`n = 2` 档已闭环（第 288 批 `E3AugIncrement`），一般 `n` 待续」，主干计数仍 7 / 8。
+
+边界四条：(1) `n = 3` 档未过，卡点已定位到 `Fin.succAbove` 乘 `dite` 的展开；(2) 一般 `n` 未做，三条归约引理只是路线；(3) `n = 0`、`n = 1` 未单独取读数（§226 已有 `no_det_side_at_fin_zero`、`det_aug_fin_one_closed`，本批未复算）；(4) §231 载体 Q 在增广侧未复现，`e₂(A) = 0` 与 `detA = 0` 的分离尚未在 `e₃(aug)` 上机检。
