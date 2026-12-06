@@ -20675,3 +20675,64 @@ k=3 的同构骨架已经**大部分就位**（本批逐条核对签名）：
 2. **`e2sum_fin_two` 口径桥仍未成**：`↥univ` 的索引类型与 `Matrix.det_fin_two` 不匹配（第 290 批未动）。
 3. **`Fin 3` 锚点不含去重信息**：`Fin 3` 上只有一个无序三元组，故该档无法区分「6 倍来自排列同值」还是「来自计数」；一般 `n` 的计数必须由归纳步显式给出。
 4. M3 仍**不划掉**：`n ≤ 3` 两档 + `Fin 3` 枚举锚点机检，一般 `n` 未闭。
+
+## §239 三元子集的两件地基：`e3term_triple` 与 `esymmSum_three_insert`（第 291 批）
+
+§238.4 判定一般 `n` 的正确骨架是支撑集归纳，而非 `erase` 三重和。本批把归纳步所需的两件地基落成机检模块 `E3TermTriple.lean`（127 行 / 6184 字节 / 1 def / 3 theorem / 0 sorry / 0 warning，命名空间 `MUFPF.E3TermTriple`，import 五条：`Determinant.Basic`、`Finset.Powerset`、`Tactic`、`ThreeTriple`、`SlotDomain`）。单文件检查零输出；`lake build` 该模块 3056 jobs 通过；库根 4139 jobs / 0 error / 10 warning（与 §238 同口径）。
+
+### §239.1 模块内容与陈述
+
+`e3term`（def，L30）：`e3term M t = (M.submatrix (fun i : ↥t => (i : n)) (fun i : ↥t => (i : n))).det`。即 §222 `esymmSum` 的被求和项被单独命名为 def，使后续引理可用 `simp only [e3term]` 精确控制展开位置（见 §239.4 第 2 条）。
+
+`e3term_triple`（L35）：任意 `CommRing`、任意指标类型、显式三下标互异时
+`e3term M {a, b, c} = MUFPF.ThreeTriple.tripleOfAt M ![a, b, c]`。
+这是「无序三元组 ↔ 有序三元组」的换算点；重排不变性由 Mathlib 的 `Matrix.det_submatrix_equiv_self` 提供，不再需要 §222 那套 `six` 因子的独立论证。
+
+`esymmSum_three_insert_raw`（L95）：`x ∉ s` 时
+`∑ t ∈ (insert x s).powersetCard 3, e3term M t = ∑ t ∈ s.powersetCard 3, e3term M t + ∑ u ∈ s.powersetCard 2, e3term M (insert x u)`。
+
+`esymmSum_three_insert`（L121）：把上一条左右两端换成 `MUFPF.SlotDomain.esymmSum M 3`，即 §222 的 `e₃` 在插入一个下标时的精确增量。
+
+### §239.2 `e3term_triple` 的证明骨架
+
+照 §232 `e2term_pair` 的模板：`↥{a,b,c}` 与 `Fin 3` 之间建显式置换 `e`（`a ↦ 0`、`b ↦ 1`、`c ↦ 2`），四步：
+
+1. `hmem`：`↥{a,b,c}` 的每个元素是 `a`、`b`、`c` 之一（`Finset.mem_insert` 两次 + `mem_singleton`）。
+2. `hgf`（`g ∘ f = id`）与 `hfg`（`f ∘ g = id`）逐分支验证；`i ≠ 0` 的分支靠 `Ne.symm hab` 等三条互异性把 `if` 判死。
+3. `e = Equiv.ofBijective f ⟨Function.LeftInverse.injective hgf, Function.RightInverse.surjective hfg⟩`。
+4. `hmat`：`M.submatrix ↑ ↑ = (M.submatrix ![a,b,c] ![a,b,c]).submatrix e e`，靠 `hval : ∀ x, ![a,b,c] (e x) = ↑x`（先 `change` 到 `f x`，再三分支 `simp`）+ `ext`。
+
+收尾三段 `calc`：`rw [e3term, hmat]` → `Matrix.det_submatrix_equiv_self e _` → `MUFPF.ThreeTriple.det_submatrix_three M ![a,b,c]`。
+
+### §239.3 `esymmSum_three_insert_raw` 的证明骨架
+
+照 §221 `e2sum_insert` 模板，四件：
+
+- `hstep := Finset.powersetCard_succ_insert (s := s) (x := x) hx 2`，即 `powersetCard 3 (insert x s) = powersetCard 3 s ∪ (powersetCard 2 s).image (insert x)`；
+- `hdisj`：两支不交（`disjoint_left` + `mem_image` 取到 `t = insert x u`，再用 `ht_sub : t ⊆ s` 得 `x ∈ s`，与 `hx` 冲窩）；
+- `hinj`：`insert x ·` 在 `powersetCard 2 s` 上单射（由 `u ⊆ s` 与 `hx` 得 `x ∉ u`、`x ∉ v`，再 `← erase_insert hxu, huv, erase_insert hxv`）；
+- `h1 := Finset.sum_image hinj`。
+
+收尾一次 `rw [hstep, Finset.sum_union hdisj, h1]` 即闭目标。
+
+### §239.4 本批踩的三个坑（均属项形与字符，不属数学）
+
+1. `hgf.injective` 不存在。`hgf : ∀ x, g (f x) = x` 是函数级命题，取单射必须写 `Function.LeftInverse.injective hgf`，对偶为 `Function.RightInverse.surjective hfg`。另：本机 `Equiv.ofLeftInverse` 签名是 `(f) (f_inv : Nonempty α → β → α) (hf) : α ≃ ↥(Set.range f)`，目标类型不是 `β`，**不可用**。
+2. `simpa only [MUFPF.SlotDomain.esymmSum] using esymmSum_three_insert_raw M hx` 报 Type mismatch。原因：`esymmSum` 的体里内联 lambda `(fun i : ↥t => (i : n))` 与 `e3term` 是同一个项，但 `simp only` 只展开 `esymmSum`、不展开 `e3term`，于是左端归一成内联形、右端仍是 `e3term` 形。修法：`simpa only [MUFPF.SlotDomain.esymmSum, e3term]`，即把 def 一并放进 simp 集。这与 §238.3 同源：**同一子式的两种书写，必须先归一到一种再比较**。
+3. 字符事故：`↥t` 的 `↥` 码位是 U+21A5，误写成 U+329D 时 Lean 报 `expected token`，并连带把它下游的 `hmem` → `intro x` 炸出 `⊢ sorry → sorry` 的假目标。探针内 12 处全错，靠 Python 逐字符替换（`chr(0x329D) → chr(0x21A5)`，替换前后计数 12 → 0）修回。**结论：脚本生成 `.lean` 时，`↥`、`∑`、`⊆`、`≃`、`⟨` 这类符号一律走 `\u` 转义并显式核对码位，不凭记忆敲码位。**
+
+### §239.5 下一步：2:1 配平引理（§240 的入口）
+
+`esymmSum_three_insert` 的增量仍停在「无序 2-子集」侧（`∑ u ∈ powersetCard 2 s`），而 §235 `triple_insert_split` 给出的展开是「显式两下标」侧，两端差一个 2:1 的计重。本批把配平引理的目标形态定死为**纯集合口径**，代价是零：
+
+`2 • ∑ u ∈ s.powersetCard 2, G u = ∑ p ∈ s.offDiag, G {p.1, p.2}`（`G : Finset n → γ` 任意）。
+
+取 `G u := e3term M (insert x u)` 时，右端即 `∑ p ∈ offDiag, e3term M (insert x {p.1,p.2})`，而 `{p.1,p.2}` 与 `triple_insert_split` 要求的显式下标逐字对应。因此**不需要**证明 `det(M|![x,j,k])` 在 `j,k` 互换下不变。
+
+拟走「`Finset` 归纳 + `powersetCard_succ_insert` 取 `k = 1`」而不走 `sum_bij`：归纳步把两边同时拆成「不含 `x` 的旧项 + 含 `x` 的新项」，新项在两侧都落成显式 `{x,y}`（左侧是 `powersetCard 1 s` 上 `insert x` 的像，右侧是 `offDiag` 中与 `x` 相关的有序对）；又因 `{y,x} = {x,y}`，集合口径的 `G` 让两项直接相等，从而免掉 bijection 的 inj/surj 义务。待 `#check` 确认签名的三条：`Finset.offDiag_insert`、`Finset.powersetCard_one`、`Finset.mem_offDiag`。
+
+### §239.6 数值前置（不改判，仅登记）
+
+`%TEMP%\s291_num.py`（种子 20261206，sympy 精确有理数）：一般 `n` 的 `e₃` 增广增量式
+`e₃(aug A b c d) = e₃(A) + d·e₂(A) − tr(A)·cut(b,c) + cross(A,b,c)`
+在 `n = 3, 4, 5` 各 60 例上 **180/180 成立**（`e₃` 取全部 3×3 主子式之和、`e₂` 取全部 2×2 主子式之和）。反证项把 `d·e₂(A)` 扰动为 `d·e₂(A) + 1` 后命中 **0/60**，即该式未被证似。这条只作路线维稳，不作依据。

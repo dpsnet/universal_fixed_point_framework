@@ -441,3 +441,4 @@ import MUFPFormalization.E3SumInsert
 import MUFPFormalization.E3AugIncrement
 import MUFPFormalization.E3AugFinThree
 import MUFPFormalization.EsymmThreeEnum
+import MUFPFormalization.E3TermTriple
