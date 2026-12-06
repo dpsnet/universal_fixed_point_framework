@@ -20619,4 +20619,59 @@ E 通道是独立交叉验证：按斜率式，`d` 从 1 移到 7 的读数差�
 `n = 2, 3` 两档均已机检闭环，且两档闭式同形、载体读数自洽（`n=2` 档 `−6`，`n=3` 档 `−8`）。M3 的“机检值与手算在载体上不等”这一证伪口径，在两档上都未触发。
 
 但 M3 **仍不划掉**：一般 `n` 的闭式仍缺 §236.5 登记的三条归约引理（`e3_sum_split_last`、`aug_submatrix_block`、`triple_cycle`）。是否把 `n ≤ 3` 全档闭环判为 M3 清偿、以及是否要把 §237.3 的“三项分别展开”结构读法升成定理（需造 `Fin 2 → Fin 3` 嵌入与 reindex 桥），属路线级选择，待用户裁决。
+## §238 `Fin 3` 有序三元枚举锚点：`6 × e₃` 与一般 `n` 的证明骨架（第 290 批）
 
+### §238.1 本批结论
+
+§237 留下的开口是「一般 `n` 的 `e₃` 增广增量式」。第 290 批先不做一般 `n`，而是在**最不容易出错的一档**上把整条换算链机检钉死：`Fin 3` 上「按位置有序、三指标两两不同」的三重求和恰为 `6 * esymmSum M 3 univ`。这一条是 `Newton k=3` 装配的换算支点——`esymmSum` 的定义求和跑在 `Finset.powersetCard k univ` 上（子集按内部次序取子式），而装配需要跑在有序指标三元组上，两者差一个因子 6。
+
+**定论**：`Fin 3` 档已机检闭环（0 sorry / 0 warning）；一般 `n` 的证明路线由「`powersetCard` 递推 + `sum_image` 去重」改判为「支撑集归纳（对齐 §221 `newton_two` 的技法）」，理由与逐件工具清单见 §238.4。
+
+### §238.2 模块与定理
+
+新模块 `src/MUFPFormalization/EsymmThreeEnum.lean`，56 行 / 2891 字节 / 0 def / 2 theorem，命名空间 `MUFPF.EsymmThreeEnum`，import 四条（`Determinant.Basic`、`Tactic`、`NewtonThree`、`ThreeTriple`）。
+
+- `six_esymmSum_three_fin_three`：`6 * esymmSum M 3 univ = ∑ i ∑ j ∑ k, if (j ≠ i ∧ k ≠ i ∧ k ≠ j) then (M.submatrix ![i,j,k] ![i,j,k]).det else 0`，任意 `CommRing`、`Fin 3`，**不要求 6 可逆**。
+- `six_esymmSum_three_fin_two`：`Fin 2` 退化档，`e₃ = 0`，故左侧 6 倍亦为 0（三指标两两不同在 `Fin 2` 上无解，右侧六重守卫全落 0）。
+
+### §238.3 关键技术：`vecCons` 陷阱与 `det_submatrix_three` 接管
+
+第一版（探针 `n290e.lean`）走 `rw [esymmSum_three_eq_det, Matrix.det_fin_three]` → `simp only [Fin.sum_univ_three]` → `simp (config := { decide := true }) [Matrix.submatrix_apply]` → `ring`。结果 `ring` 报「failed to close」，`trace_state` 显示 LHS 已被打成纯多项式、RHS 却残留 `Matrix.det (Matrix.vecCons …)` 形态。
+
+**根因**：`simp` 命中 `Matrix.etaExpand_eq` 把子式正规化成 `vecCons` 形式，而 `Matrix.det_fin_three` 的 `rw` 在前一步已经跑完，新生成的 `det` 不再被展开；同时 `![i,j,k] j` 这类取值未被化简，进去的仍是含 `if`/`Fin.cases` 的项。
+
+**修法**（`n290f.lean` 一次通过，零输出）：把子式行列式的展开交给 §234 的 `det_submatrix_three`（`(M.submatrix f f).det = tripleOfAt M f`，对任意 `f : Fin 3 → ι` **不需单射**），让 `rw`/`simp only` 在 `simp` 正规化**之前**把每个子式换成多项式 `tripleOfAt`；随后 `decide` 只负责把 27 个分支的 `if` 条件判成真假，`ring` 收尾。判定：**子式行列式必须先换掉再化简，否则 `etaExpand` 会把 `det` 藏进 `vecCons` 里**。
+
+### §238.4 一般 `n` 的路线改判：对齐 §221 的支撑集归纳
+
+本批重读了 §221 `NewtonTwo.lean` 的 `two_e2sum`（L187–201）与 `newton_two`（L205）的实现：`newton_two` 的任意 `n` 版本**不是**靠 `powersetCard` 枚举证出来的，而是
+
+1. 先证「支撑集形式」`two_e2sum M s`：对**任意有限支撑集** `s` 成立；
+2. 归纳步用 `e2sum_insert M hx`（插入一个下标时 `e2sum` 的递推）＋ `Finset.sum_insert` ＋ 配对双和的增量引理 `sqsum_insert` ＋ `sum_pair_diff`，最后 `linear_combination ih`；
+3. 收尾只需把 `s` 取成 `univ`，再 `simpa` 换成 `trace` / `tr(M²)`。
+
+k=3 的同构骨架已经**大部分就位**（本批逐条核对签名）：
+
+- 插入递推：`e3sum_insert` 尚未机检，但其右端三束已被 §235 备齐——`triple_insert_split`（L75）给出以 `x` 为枢轴的展开 `tripleOfAt M ![x,p,q] = M x x · twoDet M p q − (xOne p q + xOne q p) + (yOne p q + yOne q p)`；
+- 2×2 束：`twoDet M p q = (M.submatrix ![p,q] ![p,q]).det`（`twoDet_eq_det`，L70），其「无序对和 = 有序对和」由 §232 `PairOffDiag.pair_offdiag`（L36）＋ `pair_prod`（L81）提供，即该束等于 `e2sum M s`；
+- `X` 束与 `Y` 束：`sum_xOne_is_xTerm`（L85）、`sum_yOne_is_yTerm`（L89）直接给 `xTerm` / `yTerm`（`rfl` 级）；
+- 装配：`X − Y = tr(A)·cut − cross`（§233 `xTerm_sub_yTerm`），与 §224.7 第四式逐字同形。
+
+故一般 `n` 的最小闭包改写为：`e2sum_insert` 的 k=3 对偶（一条递推）＋ `sqsum_insert` 的三元对偶（一条增量）＋ 归纳，**不需要** `powersetCard_succ_insert` 递推、`Finset.sum_image`、`Set.InjOn` 去重。这与第 290 批此前记录的路线不同，属**降复杂度**改判；`Finset.sum_powersetCard` 存在但只处理「只依赖基数」的被求和项（签名 `∑ t ∈ powersetCard n s, f #t = (#s).choose n • f n`），对 `esymmSum` 无用，该更正保留。
+
+三条被排除的路线维持排除：①`e2sum_aug_closed` + `newton3_increment` 绕开枚举（缺 `newton3Form = 6·esymmSum` 这一半，`six_esymmSum_three` 只在 `Fin 3` 成立）；②`erase` 形式的三重和（`n290c` 卡在 `univ.erase 0 : Finset (Fin 3)` 的求值，而 `if` 守卫形式在 `decide` 下 27 分支全字面量化）；③Newton 递推 `3e₃ = e₂·tr − tr·tr₂ + tr₃` 配 `newton_two`（绕回同一个三元枚举）。
+
+### §238.5 验证
+
+- 单文件检查：`lean.exe` 直调 `EsymmThreeEnum.lean`，零输出、exit 0。
+- 模块构建：`lake build MUFPFormalization.EsymmThreeEnum` → 3057 jobs，0 error / **0 warning**。
+- 库根构建：`lake build MUFPFormalization` → 4138 jobs（较第 289 批 +1 import），0 error / 10 warning（既有基线，未新增）。
+- 依赖闭包审计：`MODULES=624 / ROOT_IMPORTS=420 / CLOSURE=459 / ORPHANS=165 / MISSING_OLEAN=1（仍为 Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`；`theorem 7546 / lemma 618 / def 914`（较第 289 批 theorem +2、module +1）。
+- 数值侧沿用 `s290coef.py`（种子 20261206）：`n = 3,4,5` 各 60 例，有序和 / `esymmSum` 比值全为 6，180/180 无偏差；本批新增的 `Fin 3` 定理即该数值断言的机检化。
+
+### §238.6 遗留
+
+1. **一般 `n` 未机检**：`e3sum_insert`（支撑集递推）、其三元增量对偶、以及 `newton3Form = 6 · esymmSum M 3 univ`（任意 `n`）三条均未落盘。
+2. **`e2sum_fin_two` 口径桥仍未成**：`↥univ` 的索引类型与 `Matrix.det_fin_two` 不匹配（第 290 批未动）。
+3. **`Fin 3` 锚点不含去重信息**：`Fin 3` 上只有一个无序三元组，故该档无法区分「6 倍来自排列同值」还是「来自计数」；一般 `n` 的计数必须由归纳步显式给出。
+4. M3 仍**不划掉**：`n ≤ 3` 两档 + `Fin 3` 枚举锚点机检，一般 `n` 未闭。
