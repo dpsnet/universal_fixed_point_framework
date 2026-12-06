@@ -21013,3 +21013,58 @@ k=3 的同构骨架已经**大部分就位**（本批逐条核对签名）：
 §247.10 边界。①`Fin 3` 基例的 `ring` 展开依赖 `Matrix.det_fin_three` 的既有形式，本 toolchain 无 `Matrix.det_fin_four`（§224 自建 24 项），故本路线只覆盖 `3×3` 块；`|T| = 4` 的 rank-one 引理若要机检，须先有 `det_fin_four` 的可复用形。②本批只覆盖 `|T| = 3`：`res` 的定义对任意 `T` 成立，但 `e₂` 与 `tr` 的 Cayley–Hamilton 只在 `3×3` 上给三束，`2×2`／`1×1` 块是另一套（`2×2` 退化为 `det P − vᵀPu`，`1×1` 退化为 `−v·u`），未机检。③`WF`／`VF`／`UF` 只在 `|T| = 3` 上有归因意义，`Σ` 也只遍历三元子集，`k ≠ 4` 层无读数——这不是缺口，是设计（`k = 4` 的闭式天然只分解三元块）。④`pan` 层未动：`Φ₄` 与 `24·(−W + V − U)` 的系数关系仍只在 §244 的 `phi4_aug_fin_three`（`n = 3` 档）上机检，一般 `n` 的 `Φ₄` 三束形式未做。
 
 §247.11 下一批候选（依次处理，不另请裁决）。账本 S3（4/2/0 根分档升定理）；§224 边界第 2 条（`k = 3` 的一般 `N` 仍未机检，与 S1c／S1d 是另一条缺口，尚未独立入账）；§231.5 登记的副作用读数（`det(aug)` 的冻结性是否受 `detA` 控制）仍无判据；S2 的改写待用户表态。
+
+## §248 `det(aug)` 的末槽灵敏度：冻结 ⟺ `det A = 0`（任意 `n`）
+
+### §248.1 定位：§231.5 的两条登记读数结清
+
+§231.5 当时把两件事都只作登记、不给判据：载体 Q 上 `det(aug) = −d/2` 而 `det A ≠ 0`，载体 P 上 `det(aug) = −3` 而 `det A = 0`。两条并列时看起来互相矛盾，且 Q 与 P 之间 `det A` 与 `e₂(A)` 同时变化，属「混淆设计」，故当时结论是「判据尚未取得」。第 300 批的改变不是新观测，而是发现 §245 的 `det_bordered_slope` 已经给出**任意 `n`** 的斜率式，于是「`det(aug)` 何时冻结」不是待判问题，而是闭式推论：**斜率恰为 `det A`**。冻结问题随之有 iff 答案，且与 `e₂(A)`、与 `tr A` 都无关。
+
+### §248.2 定理链（模块 `DetAugSlopeAudit.lean`，命名空间 `MUFPF.DetAugSlopeAudit`）
+
+1. `add_eq_self_right_eq_zero`：`x + y = x ⟹ y = 0`（环内消去，本模块唯一手工小步，靠 `add_left_cancel` 打在 `x + y = x + 0` 上）。
+2. `det_bordered_eq_det_aug`：`(bordered A b c d).det = (aug A b c d).det`，由 §245 `bordered_eq_aug_submatrix` ＋ `Matrix.det_submatrix_equiv_self`（换标号不改行列式）。
+3. `det_aug_slope`：**主定理**，任意 `n`、任意 `CommRing`：`(aug A b c (d+t)).det = (aug A b c d).det + t · A.det`，由 2 与 §245 `det_bordered_slope` 合成。
+4. `det_aug_frozen_iff`：`(∀ t, (aug A b c (d+t)).det = (aug A b c d).det) ↔ A.det = 0`。正向取 `t = 1` 再消去；反向由斜率式 `mul_zero`／`add_zero` 归零。
+5. `det_aug_moves_of_det_ne_zero`：`A.det ≠ 0 ⟹ ∃ t`（见证 `t = 1`）使末槽移动。
+
+### §248.3 两处技术摩擦（实测，可复用）
+
+其一，`omit [CommRing R] in` 加在 `det_bordered_eq_det_aug` 上直接报 `cannot omit referenced section variable inst✝`：`.det` 的实例被引用，不可 omit。这与 §243 那批「求值族全部 `omit` 成功」的情形不同——那里 `submatrix`／`diagonal` 求值不引用环结构。
+
+其二，`rw [← det_bordered_eq_det_aug A b c (d + t), ← det_bordered_eq_det_aug A b c d]` 在本式里**不触发重写**（`rw` 停在原目标，随后 `exact` 报 `unsolved goals`），改用三项 `calc` 直接接 `det_bordered_slope`，一次通过。与 §244 记的「`submatrix_sub` 是函数级等式、不能走 `rw` 链」同类：跨结构的桥落成之后，`calc` 比 `rw` 稳。
+
+### §248.4 §231.5 其一判定（载体 Q）
+
+`−d/2` 不是反例。斜率非零 ⟹ 必移动，恰是判据的**正面实例**；Q 的 `det A ≠ 0` 与移动方向一致。故「`det(aug)` 何时冻结」与「`det A = 0`」是同一件事，原来的「判据尚未取得」按本批订正为「判据即 `det_aug_frozen_iff`」；Q 一例不足以构成混淆的说法也随之失效（混淆的成本在 `e₂` 上，而斜率不看 `e₂`）。
+
+### §248.5 §231.5 其二判定（载体 P）
+
+`−3` 与 `det A = 0` 一致（冻结）。原来只作「表面上像是 `det A` 控制 det 支」的猜测，本批升为**定理**；但控制项是 `det A`、不是 `e₂(A)`，也不是 `tr A`。
+
+### §248.6 第三载体分离实验（§231.5 明确要求的那只）
+
+`carrierSep = diag(1,2,3)`，`det = 6`、`tr = 6`、`e₂ = 11`（三读数全非零，即 `det A ≠ 0 ∧ e₂ ≠ 0`）。取 `b = (0,0,0)`、`c = (0,0,1)`，`det(aug) = 6d`，`d = −1,0,1,2` 逐点给 `−6, 0, 6, 12`；`carrierSep_det_moves` 机检 `det(aug 1) − det(aug 0) = 6`，`carrierSep_not_frozen` 由 iff 判据给出「不冻结」。与载体 A（`det A = 0 ∧ e₂ = 2`、`det(aug) ≡ −6`，`carrierA_det_frozen`）配对，`det_aug_frozen_separated` 把「移动」与「冻结」两条并列机检。至此「冻结性由 `det A` 控制、与 `e₂` 无关」在载体层分离干净。
+
+### §248.7 与 §231／§243.5 的关系：两个槽位由两个不同不变量控制
+
+`e₃` 槽的末槽斜率是 `e₂(A)`（§231 `e3_blind_iff_e2_zero`），`det` 槽的末槽斜率是 `det A`（本批）。同一载体上两个槽位由两个不同不变量控制，互不蕴含：`det A = 0` 不给 `e₃` 任何冻结（载体 A 上 `e₂ = 2 ≠ 0`，`e₃(aug)` 仍随 `d` 走），`e₂ = 0` 也不给 `det` 任何冻结（§231.5 的 Q）。这给 §243.5 的订正句提供了结构解释：灵敏度判据与零性判据是两类不同命题，不可互换。
+
+### §248.8 数值先证伪（`s300_num.py`，种子 `3002026`，`n = 2..6` 各 60 例，精确 `Fraction`）
+
+斜率式 300/300；`det A = 0` 的 13 例全冻结；`det A ≠ 0` 且 `t ≠ 0` 的 253 例全移动；反证把斜率写成 `tr A` 仅 38/300 相等（`tr` 不是斜率，且这 38 例多为 `t` 与迹的偶然抵消）。载体侧：`diag(1,2,3)`／`b = 0`／`c = (0,0,1)` 在 `d = −1,0,1,2` 给 `−6, 0, 6, 12`、斜率 6；载体 A 三点恒 `−6`。
+
+### §248.9 诚实边界（四条）
+
+1. 只给线性灵敏度，不给 `det A` 自身的内生来源。载体 A 的 `det = 0` 目前只有「`diag(0,2,1)` 掉落一行」这条结构理由，未机检其为必然；这与 B1／B2 是不同问题，属第三个独立缺口，本批不并入。
+2. 载体读数走 `native_decide`（`ℚ` 上数值化），不做符号推导，故 `det = 6`／`tr = 6`／`e₂ = 11`／`−6` 只在具体载体上成立，不是通用式。
+3. §231.5 的载体 Q 本批未机检：其定义所在模块未定位（当时只在 §228／§231 的散文里以 `−d/2` 出现），本批只以通用斜率定理覆盖其结论，未复算其具体数值。
+4. 未涉及 `e₄(aug)` 对 `d` 的灵敏度；那条已在 §246 闭式内定死（`∂e₄/∂d = e₃(A)`，与 §228 灵敏度谱 `k = 4` 一致），本批不重做。
+
+### §248.10 S3 的技术前置判定（探针实测 `n300p.lean`）
+
+本批同时为 S3（4/2/0 根分档升定理）做 API 探针，事实是 Mathlib **无** `Polynomial.Sturm`、**无** `Polynomial.card_root_le_degree`、**无** `Polynomial.exists_root_of_sign`、**无** `Polynomial.roots_card_eq_degree`；**有** `Polynomial.card_roots`（`p ≠ 0 ⟹ roots.card ≤ degree`）、`Polynomial.card_roots'`（`≤ natDegree`）、`Polynomial.roots`（需 `IsDomain`）、`Polynomial.count_roots`、`Polynomial.derivative`、`intermediate_value_Icc`、`StrictMonoOn`。故 4/2/0 的机检必须自建「三个临界点 → 三段单调 → 每段 IVT 取一根 → 次数上界封顶」的组合；而四次式的导数本身是三次式，三次式的三实根又要一轮同类论证，属递归依赖，这就是 S3 的真实前置。本批把它登记为**技术缺口 T1**（与已清偿的 S4 同型：工具缺口，不影响任何物理读数），S3 状态由「待推」改「受阻于 T1」，不结算、不降级、不代拍。
+
+### §248.11 机器面与账本动作
+
+模块 173 行 / 6946 字符 / 8257 字节 / 16 theorem / 3 def / 0 sorry / 0 warning、纯 LF 无 BOM；模块构建 3065 jobs；库根 4148 jobs / 0 error / 10 warning（与第 299 批逐字同一基线）；全库日志 `PANIC` 540 条，与 `b298r.log` 同数，非本批引入。审计 `MODULES=634 / ROOT_IMPORTS=430 / CLOSURE=469 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明量 7656 theorem / 622 lemma / 937 def（Δ = +1 模块、+1 闭包、+16 theorem、+0 lemma、+3 def，与模块内计数逐一对上）。账本动作：§231.5 结清（判据 `det_aug_frozen_iff` ＋ 第三载体分离实验）；新登记技术缺口 T1；S3 改「受阻于 T1」；支撑仍 7 条（清偿 5、余 2），Lean 可承接 30 不变；记账新增 A4。不代拍任何理论裁决。

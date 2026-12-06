@@ -25,19 +25,19 @@
 | 档 | 判据 | 条数 |
 | --- | --- | --- |
 | 主干 | 做完后「框架内哪些数是定死的」这句话变强 | 8（**全部清偿**：M1、M2、M4、M5、M6、M7、M8，M3 于第 295 批清偿并带限定语；余 0） |
-| 支撑 | 做完后物理读数变清楚，但框架常数不变 | 7（S4 第 295 批、S1n 与 S1 第 297 批、S1c 与 S1d 第 298–299 批清偿；余 2：S2 待裁决改写、S3 待推） |
+| 支撑 | 做完后物理读数变清楚，但框架常数不变 | 7（S4 第 295 批、S1n 与 S1 第 297 批、S1c 与 S1d 第 298–299 批清偿；余 2：S2 待裁决改写、S3 受阻于技术缺口 T1） |
 | 冻结 | 做完后不改变任何判定 | 16 |
 
-30 条之外另有：本体缺口 2 条（Lean 承接不住）、待裁决 8 组（须用户拍板）、记账 3 条（不需证明）。
+30 条之外另有：本体缺口 2 条（Lean 承接不住）、待裁决 8 组（须用户拍板）、记账 4 条（不需证明）、技术缺口 1 条（T1，第 300 批新登记）。
 
 ## 2. 总表
 
 | 类 | 条数 | 处理 |
 | --- | --- | --- |
-| Lean 可承接 | 30 | 主干 8 → **全部清偿**（M1 §234、M2 §235、M3 §236／§237／§242／§243、M4 §232、M5 §232、M6 §233、M7 §230、M8 §231）；支撑 7 → 已清偿 5（S4 §243；S1n 与 S1 均于第 297 批清偿，§245；S1c 与 S1d 于第 298–299 批清偿——rank-one 闭式 §246、三束等价 §247）、余 2（S2 待裁决改写、S3）；冻结 16 挂起 |
+| Lean 可承接 | 30 | 主干 8 → **全部清偿**（M1 §234、M2 §235、M3 §236／§237／§242／§243、M4 §232、M5 §232、M6 §233、M7 §230、M8 §231）；支撑 7 → 已清偿 5（S4 §243；S1n 与 S1 均于第 297 批清偿，§245；S1c 与 S1d 于第 298–299 批清偿——rank-one 闭式 §246、三束等价 §247）、余 2（S2 待裁决改写、S3 受阻于 T1）；冻结 16 挂起 |
 | 本体缺口 | 2 | 与 Lean 线并行，见 §6 |
 | 待裁决 | 8 组 | 不推进，等裁决，见 §7 |
-| 记账 | 3 | 每批顺手做，见 §8 |
+| 记账 | 4 | 每批顺手做，见 §8 |
 
 ## 3. 主干八条（M1、M2、M4–M8 与 M3 **全部清偿**；M3 的清偿带限定语，见其行末）
 
@@ -128,7 +128,17 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 结算：S1d 清偿；S1c 由部分清偿转清偿；支撑 7 条清偿 5、余 2（S2 待裁决改写、S3）；Lean 可承接 30 不变。本批**不代拍**任何理论裁决。
 
 
-## 4. 支撑七条（S4、S1n、S1、S1c、S1d 已清偿；S2、S3 待推）
+第 300 批 `det(aug)` 的末槽灵敏度（**已机检**，§248，`MUFPF.DetAugSlopeAudit`）：§231.5 的两条登记读数结清，判据是「斜率 = `det A`」而不是「判据尚未取得」。
+
+主定理 `det_aug_slope`（任意 `n`、任意 `CommRing`）：`(aug A b c (d+t)).det = (aug A b c d).det + t · A.det`；桥 `det_bordered_eq_det_aug`（§245 `bordered_eq_aug_submatrix` ＋ `Matrix.det_submatrix_equiv_self`）；判据 `det_aug_frozen_iff`（`(∀ t, 冻结) ↔ det A = 0`）；移动见证 `det_aug_moves_of_det_ne_zero`（见证 `t = 1`）。
+第三载体分离（§231.5 明确要求的那只）：`carrierSep = diag(1,2,3)`（`det = 6`／`tr = 6`／`e₂ = 11`）上 `det(aug) = 6d`（`d = −1,0,1,2` 给 `−6, 0, 6, 12`）；载体 A（`det = 0`／`e₂ = 2`）上 `det(aug) ≡ −6`；`det_aug_frozen_separated` 把「`det A ≠ 0 ∧ e₂ ≠ 0` 必移动」与「`det A = 0 ∧ e₂ ≠ 0` 冻结」并列机检。
+模块 173 行 / 6946 字符 / 8257 字节 / 16 theorem / 3 def / 0 sorry / 0 warning、纯 LF 无 BOM；模块构建 3065 jobs、库根 4148 jobs / 0 error / 10 warning（与第 299 批同一基线）；库根 453 行 / 430 imports。
+审计 `MODULES=634 / ROOT_IMPORTS=430 / CLOSURE=469 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明量 7656 theorem / 622 lemma / 937 def（Δ = +1 模块、+1 闭包、+16 theorem、+0 lemma、+3 def）。
+数值 `s300_num.py`（种子 `3002026`，`n = 2..6` 各 60 例、精确 `Fraction`）：斜率式 300/300、`det A = 0` 的 13 例全冻结、`t ≠ 0` 的 253 例全移动、反证「斜率 = `tr A`」仅 38/300 相等。
+S3 技术前置判定（探针 `n300p.lean`）：Mathlib 无 `Polynomial.Sturm`、无 `card_root_le_degree`、无 `exists_root_of_sign`，只有 `Polynomial.card_roots'`／`intermediate_value_Icc`／`StrictMonoOn`／`Polynomial.derivative` ⟹ 4/2/0 分档的机检要自建 ℝ 根计数基建（且四次式的导数三次式还需同类论证，递归依赖），登记为技术缺口 T1，S3 改「受阻于 T1」。
+结算：§231.5 结清；新登记 T1；支撑仍 7（清偿 5、余 2）；Lean 可承接 30 不变；记账新增 A4。本批**不代拍**任何理论裁决。
+
+## 4. 支撑七条（S4、S1n、S1、S1c、S1d 已清偿；S2 待裁决改写、S3 受阻于 T1）
 
 | 编号 | 条目 | 标的物 | 证伪条件 | 不做的后果 | 来源 |
 | --- | --- | --- | --- | --- | --- |
@@ -141,6 +151,8 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 | S1d | 三束等价（第 298 批新入账）：把 S1c 的 rank-one 残差 `Σ_T [det(A_TT − b_T c_Tᵀ) − det A_TT]` 写成 `−W + V − U`，`W = Σ_{|T|=3} c_TᵀA_TT²b_T`、`V = Σ tr(A_TT)·c_TᵀA_TT b_T`、`U = Σ e₂(A_TT)·c_Tᵀb_T` | 使 §244.6 的读数独立性检查（`−6` 不是 `−8` 的系数倍）可按 `W`／`V`／`U` 三束归因，而非只作 `Φ₄` 整体读数 | 在三元子集上取 `det(P − u vᵀ) ≠ det P − vᵀ(P² − tr P·P + e₂(P)·1)u` 的载体（即 rank-one 引理或 3×3 Cayley–Hamilton 在库内不成立） | `k = 4` 层有三束数值读数却无机检归属；`Φ₄` 的分解只能引 §244 手算 | §244.5、§246.8（第 298 批）；数值证据：`s298_num.py` 三束形式与 rank-one 残差逐例相等 300/300（**不是机检**）；**已清偿（第 299 批，§247，`MUFPF.E4AugThreeBundle`）**：模块 234 行 / 14 theorem / 6 def / 0 sorry / 0 warning —— 三束标量 `dotG`／`quadG`／`cubeG`、换标号卫生五条（`trace_submatrix_equiv_self`、`vecMulVec_submatrix`、`dotG`／`quadG`／`cubeG` 等变）、`Fin 3` 桥 `esymmSum_two_univ_fin_three`（`esymmSum A 2 univ = e2poly A`，任意 `CommRing`）、`Fin 3` 单块 `res_eq_three_bundle_fin_three`、一般单块 `res_eq_three_bundle`（`T.card = 3`）、块级 `WF`／`VF`／`UF` 与 `sum_res_eq_three_bundle`、合流 `esymmSum_aug_closed_three_bundle`（任意 `n`）、载体复算四条（`W = 4`／`V = 6`／`U = 8`／重组 `−6`）；证伪条件未触发，且触发它所需的两条前提（rank-one 引理、`3×3` Cayley–Hamilton）在本批证法里根本未作前提出现（逐块式由 `Matrix.det_fin_three` ＋ `ring` 直接闭合）；模块构建 3069 jobs、库根 4147 jobs / 0 error / 10 warning（全为基线），审计 `MODULES=633 / CLOSURE=468 / SORRY_LINES=0`，声明量 7640 theorem / 622 lemma / 934 def |
 
 S1–S2 有明确物理标的（`√3` 的入口位置），S3 只有结构标的，S4 是工具缺口（已于第 295 批清偿，不影响任何读数，只影响校验路径）。第 296 批把 S1 标为部分清偿（`n = 3` 档斜率与闭式已机检，一般 `n` 只有数值与构造分解），并把机检缺口拆成 S1n；第 297 批把 S1n 清偿（换 `Option ι` 载体、只证斜率的路线）并连带清偿 S1，同时把「一般 `n` 的闭式」这一更强目标新入账为 S1c。第 299 批把 S1d 清偿（三束等价机检，§247），并使 S1c 由部分清偿转清偿（§246 rank-one 形 ＋ §247 三束等价之合取即其标的物）。七条都不改变框架常数。
+T1（技术缺口，2026-12-07 第 300 批新登记，不占档位）：ℝ 根计数基建。S3 的 4/2/0 分档要在 `Polynomial ℝ` 上判「恰 4／恰 2／恰 0 个实根」，而本 toolchain 的 Mathlib 无 `Polynomial.Sturm`、无 `Polynomial.card_root_le_degree`、无 `Polynomial.exists_root_of_sign`，可用的只有 `Polynomial.card_roots'`（`roots.card ≤ natDegree`）、`Polynomial.count_roots`（重数）、`Polynomial.derivative`、`intermediate_value_Icc`、`StrictMonoOn`。故必须自建「临界点 → 单调段 → 每段 IVT 取一根 → 次数上界封顶」的组合；四次式的导数三次式本身还要一轮同类论证（递归依赖），这就是 S3 的真实前置。与 S4 同型：它是工具缺口，不影响任何物理读数，只影响校验路径；填不上不影响 S3 的物理结论，只让它继续只能以「数值证据」引用。
+
 
 ## 5. 冻结十六条
 
@@ -188,13 +200,14 @@ S1–S2 有明确物理标的（`√3` 的入口位置），S3 只有结构标�
 
 八组均不阻塞 Lean 线：主干八条在任何裁决下都可推进。
 
-## 8. 记账三条
+## 8. 记账四条
 
 | 编号 | 条目 | 性质 |
 | --- | --- | --- |
 | A1 | 165 个孤立模块的归属分类 | 分类，不需证明；`CLOSURE` 口径限 `src` 树内可解析 import |
 | A2 | `Scratch198.lean` 去留 | 删除需用户裁决，此前弹窗超时；它是 `MISSING_OLEAN=1` 唯一来源 |
 | A3 | 审计两条判据每批重跑 | 已常态化：`scripts/p7_lean_olean_audit.py` 与 `scripts/s257_sorry_scan.py` |
+| A4 | §231.5 的 `det(aug)` 冻结性 | 已结清（第 300 批）：判据 `det_aug_frozen_iff`（任意 `n`，斜率 = `det A`）＋ 第三载体 `diag(1,2,3)` 分离实验，见 §248 |
 
 ## 9. 判死规则
 
