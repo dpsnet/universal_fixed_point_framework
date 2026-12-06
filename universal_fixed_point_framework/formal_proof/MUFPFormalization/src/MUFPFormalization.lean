@@ -446,3 +446,4 @@ import MUFPFormalization.PowersetPair
 import MUFPFormalization.AugBlock
 import MUFPFormalization.E3AugGeneral
 import MUFPFormalization.DiagCarrier
+import MUFPFormalization.E4AugIncrement
