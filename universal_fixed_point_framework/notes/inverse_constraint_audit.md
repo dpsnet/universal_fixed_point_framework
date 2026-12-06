@@ -20362,3 +20362,96 @@ M6 行改写为消去形态并注明原目标撤销。次序更新为 **M1 → M
 
 本批不做的事：不推进 M1、M2、M3；不裁决 §7 八组；不改 S2 表述；不对两条本体缺口
 （`√3` 内生链、`tr(BC) = 12`）表态；不动 §231.5 登记的 `det(aug)` 副作用读数。
+
+## §234 M1 清偿：`e₃` 单项的三元组形态（第 286 批）
+
+### §234.1 标的物与定位
+
+账本 M1 的原文是「`e₃` 单项写成三元组形式」，证伪条件是「在 `n = 4` 上与 `esymm3FinFour`
+逐项不等」。它在链条上的位置是双重的：向下是 §224.7 手算第四式
+（`e₃(M) = e₃(A) + d·e₂(A) − X + Y`）的 Lean 化入口，向上是 M2（支撑集插一个下标的递推）
+与 M3（`incE3 = M·E₂ − P·R + S`）的共同前提。因此本批的判据不是「写出一条等式」，
+而是「等式对任意指标三元组成立、且能与 `N = 4` 的 `e₃` 逐项对上」。
+
+`Matrix.det_fin_three` 只覆盖 `Fin 3 × Fin 3`。而 `e₃` 在一般 `n` 上是所有三元子集上的
+3×3 主子式之和，每个主子式形如 `M.submatrix f f`（`f : Fin 3 → ι`）。故本批的第一件事是把
+六项式从 `Fin 3` 抬到任意指标映射，这也正是「三元组形式」的字面含义。
+
+### §234.2 证明链与三条口径
+
+三条口径由弱到强：
+
+1. `tripleOf`：`Fin 3 × Fin 3` 上的六项式，项序与 `Matrix.det_fin_three` 逐项同序
+   （`+,−,−,+,+,−`）。`tripleOf_eq_det` 用一条 `rw` 收尾，不需 `ring`——`det_fin_three`
+   展开后两式字面相同，这是项序必须严格对齐的直接证据。
+2. `tripleOfAt`：把 `A i j` 换成 `M (f i) (f j)`。`det_submatrix_three` 证明
+   `(M.submatrix f f).det = tripleOfAt M f`，**不需要** `Injective f`，因为 `det` 只在
+   `Fin 3` 内部取索引，`f` 是否单射不影响展开式的代数形式。
+3. `esymm3FinFour_triple`：四个主子式各自等于一个 `tripleOf`，按 §224 的 `succAbove`
+   顺序 3、2、1、0 排列。
+
+第二条的证明只有两步：`rw [Matrix.det_fin_three]` 后 `simp only [Matrix.submatrix_apply, tripleOfAt]`。
+`det` 侧不需要任何 `Fin.succAbove` 的 `if` 化简。
+
+第三处卡点值得留档：第一版想用 `norm_num [Fin.succAbove]` 直接展开 24 项，结果目标被炸成
+`if 0 < 3 then 0 else 1` 一类的条件表达式森林，`norm_num` 无法收敛。改用
+`rw [← tripleOf_eq_det]` 连写四次（把四个 `.det` 反向换成 `tripleOf`）后一次通过。
+结论：**遇到 `Fin.succAbove` 的条件式，优先反向 `rw` 换元，不要试图正面展开**。
+
+另两处小坑：`rw [Matrix.det_fin_three, tripleOf]` 已把目标闭合，再追加 `ring` 会报
+`No goals to be solved`；陈述里不能用 `|>.tripleOf` 接 `+`（管道符不能出现在 term 中间）。
+
+### §234.3 定理表
+
+| 条目 | 内容 | 性质 |
+| --- | --- | --- |
+| `tripleOf`（def） | `Fin 3` 六项式 | 口径定义 |
+| `tripleOfAt`（def） | 指标自由六项式 | 口径定义 |
+| `badTriple`（def） | 两个偶项写成奇项 | 对照式 |
+| `tripleOf_eq_det` | `tripleOf A = A.det` | 逐项同序 |
+| `tripleOf_eq_at_id` | `tripleOf A = tripleOfAt A id` | 两口径一致 |
+| `det_submatrix_three` | `(M.submatrix f f).det = tripleOfAt M f` | **M1 主定理** |
+| `esymm3FinFour_triple` | `e₃ = Σ_{k=0..3} tripleOf (submatrix (succAbove k))` | `N = 4` 接线 |
+| `triple_perm_classes` | 六项按置换类型重排为「恒等 1 ＋ 偶 2 − 奇 3」 | §224.7 分类依据 |
+| `badTriple_not_det` | 3-循环置换矩阵反驳 `badTriple` | 证伪 |
+
+模块 107 行 / 5299 字节 / 3 def / 6 theorem / 0 sorry / 0 warning / 无 BOM / LF，命名空间
+`MUFPF.ThreeTriple`，import 三条（`Determinant.Basic`、`Tactic`、`MUFPFormalization.NewtonFour`）。
+
+### §234.4 五通道数值（`s286_num.py`，12 行）
+
+* **A（指标自由）**：`n ∈ {1..6}` 随机整数矩阵、随机 `f`（含非单射）120 例，`tripleOfAt` 与
+  主子式 `det` 逐例相等，120/120。
+* **B（`N = 4` 接线）**：随机 4×4，四个 3×3 主子式之和与四个 `tripleOf` 之和逐例相等，120/120。
+* **C（置换分类）**：随机 3×3 120/120；sympy 在 9 个符号上把两式之差化简为 `0`。
+* **D（证伪）**：3-循环置换矩阵 `det = 1`、`badTriple = −1`、差 `−2`；随机 3×3 上
+  `badTriple ≠ det` 命中 100/120（余 20 例恰为偶项两项同时为零的退化情形）。
+* **E（框架载体）**：
+  - 3×3 增广（`A = diag(0,2)`、`b = 3`、`c = 1`、`d = 1+h`）：`det = tripleOf = −6`；
+  - 4×4 增广（`A = diag(0,2,1)`、`b = (3,1,0)`、`c = (1,1,1)`、`d = 1+h`）：
+    `e₃ = −25/3 + √3/3`，与 §233 的读数逐字一致，差 `0`；四个 `tripleOf` 之和与 `e₃` 相等；
+    `6·e₃ = −50 + 2√3`。
+
+### §234.5 `badTriple` 的误差项正好是偶项
+
+Sympy 给出 `badTriple − det = −2·(A₀₁A₁₂A₂₀ + A₀₂A₁₀A₂₁)`，即被翻符号的两个偶项之和的两倍。
+这条不是随手写的对照式：它说明**奇偶分组不是记号习惯，而是代数结构的骨架**——偶项（两个
+3-循环）承载 `Y` 侧的循环信息，奇项（三个对换）承载 `X` 侧的对角–非对角混合信息。§224.7
+第四式的 `−X + Y` 之所以能写成对角项加两个和，正是因为这两类项在对角修正下行为不同。
+误差项系数为 `2` 也解释了 D 通道 20 例未命中：偶项和为零时翻转符号不改变结果。
+
+### §234.6 账本更新与下一步
+
+M1 划掉，主干已清偿 6 / 8（M1、M4、M5、M6、M7、M8），余 M2、M3。次序更新为 **M2 → M3**。
+
+构建三档：模块 3049 jobs / 库根 4134 jobs（10 warning 基线，全部来自历史模块）/ 全库 7094 jobs，
+均 0 error；新模块零 warning 命中。库根 438 → 439 行、415 → 416 imports，末行
+`import MUFPFormalization.ThreeTriple`。
+
+M2 的形态已由本批确定地基：`e₃(S ∪ {x})` 可用 `card_eq_three` 把三元子集分成「不含 `x`」与
+「含 `x`」两类，前者回落到 `e₃(S)`，后者改写为 `Σ_{i<j ∈ S} tripleOfAt M ![x,i,j]`，
+再对每个三元组用 `triple_perm_classes` 拆成「含 `x` 的偶项」与「含 `x` 的奇项」两束。
+账本 M2 的证伪条件（`n = 3` 上应出现 `3` 或 `6` 因子）正好对应这两束的计数比。
+
+本批不做的事：不推进 M2、M3；不裁决 §7 八组；不改 S2 表述；不对两条本体缺口
+（`√3` 内生链、`tr(BC) = 12`）表态；不动 §231.5 登记的 `det(aug)` 副作用读数。

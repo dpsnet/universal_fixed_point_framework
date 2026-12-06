@@ -436,3 +436,4 @@ import MUFPFormalization.E3SlotIdentity
 import MUFPFormalization.ZeroConditionSplit
 import MUFPFormalization.PairOffDiag
 import MUFPFormalization.XMinusY
+import MUFPFormalization.ThreeTriple
