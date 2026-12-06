@@ -437,3 +437,4 @@ import MUFPFormalization.ZeroConditionSplit
 import MUFPFormalization.PairOffDiag
 import MUFPFormalization.XMinusY
 import MUFPFormalization.ThreeTriple
+import MUFPFormalization.E3SumInsert

@@ -20455,3 +20455,64 @@ M2 的形态已由本批确定地基：`e₃(S ∪ {x})` 可用 `card_eq_three` 
 
 本批不做的事：不推进 M2、M3；不裁决 §7 八组；不改 S2 表述；不对两条本体缺口
 （`√3` 内生链、`tr(BC) = 12`）表态；不动 §231.5 登记的 `det(aug)` 副作用读数。
+## §235 M2 清偿：`e₃` 支撑集插入一个下标的递推（第 287 批）
+
+### §235.1 定位与路线改口
+
+账本 M2：标的物「支撑集插一个下标的递推」，证伪条件「递推式在 `n = 3` 上给错系数（应出现 `3` 或 `6` 的因子失配）」，向下承 M1（§234 三元组），向上是 M3 的前提。
+
+§234.6 预告的路线是 `card_eq_three` 拆「不含 `x` / 含 `x`」，再 `triple_perm_classes` 按置换奇偶分两束。本批实际没走这条，走的是按**指标角色**分三束。改口的理由是硬算出来的：按奇偶分出来是「恒等 1 项 / 偶 2 项 / 奇 3 项」，`2:3` 这个比例在求和时没有落点；按角色分出来是「对角 × 旧二元子式 / `X` 型 / `Y` 型」，三项恰好一一对应 §224.7 第四式的 `d·e₂(A) − X + Y`。M3 要接的是后三项，所以这里按角色切。
+
+两条路不是替代关系：`triple_perm_classes` 回答「六项怎么按符号归堆」，`triple_insert_split` 回答「六项怎么按 `x` 与 `p q` 分工」。前者是符号骨架，后者是求和骨架；M3 需要的是后者。
+
+### §235.2 证明链与三个卡点
+
+**卡点一：`x` 必须显式隔离。** `tripleOfAt M ![x,p,q]` 里 `x` 与 `p`、`q` 地位对称，直接按旧二元对求和会把 `x` 混进去。做法是先把 `twoDet M p q` 抽出来乘 `M x x`，剩下四项按「`X` 型 = 旧对角元 × 两条 `x` 出入」与「`Y` 型 = 旧非对角元 × 两条 `x` 出入」分堆。
+
+**卡点二：两束的符号必须同号。** 正确形态是 `X` 型两项**同号负**（`−xOne p q − xOne q p`）、`Y` 型两项**同号正**（`+yOne p q + yOne q p`）。第一版写成「一正一负」，`ring` 直接报 unsolved goals，暴露的是把 §224.7 的 `−X + Y` 符号骨架当成了常数项处理。
+
+**卡点三：`yOne` 的两个函数参数是「列、行」，与 `xOne` 相反。** `xOne M b c p q = M p p · (b q · c q)`，`yOne M b c p q = M p q · (b q · c p)`——注意 `yOne` 里第二个因子用 `c p` 而非 `c q`。代入时 `xOne` 要 `b = 行 x`、`c = 列 x`；`yOne` 要 `b = 列 x`、`c = 行 x`。写反后 `det_aug_insert_fin_two` 的 `ring` 只差因子顺序（`A 0 1 · b 0 · c 1` 对 `A 0 1 · b 1 · c 0`），这正是下标错位的指纹。
+
+### §235.3 定理表（`E3SumInsert.lean`，108 行 / 4935 字节 / 3 def / 6 theorem / 0 sorry / 0 warning）
+
+命名空间 `MUFPF.E3SumInsert`，import 五条（`Determinant.Basic`、`Tactic`、`ThreeTriple`、`AugmentTrace`、`XMinusY`），`variable {n : Nat} {R : Type*} [CommRing R]`。
+
+- `twoDet`（L61）：`M p p * M q q − M p q * M q p`，2×2 子式的最小载体；
+- `xOne`（L64）：`M p p * (b q * c q)`；
+- `yOne`（L67）：`M p q * (b q * c p)`；
+- `twoDet_eq_det`（L70）：`twoDet M p q = (M.submatrix ![p,q] ![p,q]).det`；
+- **`triple_insert_split`（L75，核心）**：
+  `tripleOfAt M ![x,p,q] = M x x * twoDet M p q − (xOne p q + xOne q p) + (yOne p q + yOne q p)`，
+  其中 `xOne` 的实参为 `(fun k => M x k, fun k => M k x)`，`yOne` 为 `(fun k => M k x, fun k => M x k)`；
+- `sum_xOne_is_xTerm`（L85）：`∑ p ∈ univ.offDiag, xOne A b c p.1 p.2 = xTerm A b c`，`rfl`；
+- `sum_yOne_is_yTerm`（L89）：同上型，`rfl`；
+- `insert_split_swap`（L93）：`tripleOfAt M ![x,p,q] = tripleOfAt M ![x,q,p]`——`p`、`q` 交换不改值，因为三条束在 `p ↔ q` 下各自成对互换（`twoDet` 对称、`X`/`Y` 两束各取两项和）；
+- `det_aug_insert_fin_two`（L100）：3×3 增广 `det = d·(A00 A11 − A01 A10) − (A00 b1 c1 + A11 b0 c0) + (A01 b1 c0 + A10 b0 c1)`，与 §226 `det_aug_fin_two_closed` 的九项式用 `rw` 转接后 `ring` 闭合。
+
+证明手法：`triple_insert_split` 用 `simp [tripleOfAt, twoDet, xOne, yOne]; ring`——**必须 `simp` 不能 `simp only`**，否则 `![x,p,q] k` 的取值不化简，`ring` 拿到的是未展开的 `Matrix.cons` 项。`insert_split_swap` 用 `rw [triple_insert_split, triple_insert_split]; simp only [twoDet, xOne, yOne]; ring`。
+
+### §235.4 数值五通道（`s287.py`）
+
+- A：`twoDet` 与 2×2 子式 `det`（sympy `extract`）对比，4×4 全 16 对 × 3 组随机 —— 48/48；
+- B：`triple_insert_split` 逐点比对，5×5 上全 125 组 `(x,p,q)` × 2 组随机 —— 250/250；
+- C：求和接口，5×5 上 `Σ_offDiag xOne = xTerm`、`Σ_offDiag yOne = yTerm` —— 两条均真；
+- D：`det_aug_insert_fin_two`，3×3 增广随机 200 组，`det` 与九项式逐例相等 —— 200/200；
+- E：`insert_split_swap`，5×5 全 125 组 —— 125/125。
+
+### §235.5 两条教训
+
+**教训一：3×3 的 `det` 六项不能写成「六条 3-循环」。** 3×3 里三个 3-循环置换全是偶置换（`sgn = +1`），负项来自「对角 × 对换」这一族，不是循环族。首版数值脚本按「六条 3-循环 + 人为配 `+,−,−,+,+,−`」写，B 只过 130/250、E 只过 71/125；改用 §234 `tripleOf` 的项序（`+M00M11M22 − M00M12M21 − M01M10M22 + M01M12M20 + M02M10M21 − M02M11M20`）后 250/250、125/125。与 §233.5「凡出现 `e₃` 先问维度」同类：项序错配不会报错，只会让通过率掉到一半左右。
+
+**教训二：Lean 全过不等于数值脚本对。** 本批 Lean 六定理一次通过，数值脚本改了三轮（`submatrix` → `extract`、lambda 传参 → 列表、项序）。两套实现必须逐通道对齐，通过率低于上限就是实现有错，不允许当「偶发误差」记。
+
+### §235.6 账本更新与下一步
+
+M2 划掉，主干 **7 / 8**（M1、M2、M4–M8），余 M3；次序不变，仍 M3。
+
+构建三档：模块 3061 jobs / 库根 4135 jobs（10 warning 基线，全部来自历史模块）/ 全库 7094 jobs，均 0 error；新模块零 warning 命中。库根 439 → 440 行、416 → 417 imports，末行 `import MUFPFormalization.E3SumInsert`。
+
+审计刷新：`MODULES=621 / CLOSURE=456 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`；声明量 theorem 7537 / lemma 618 / def 913（较第 286 批 ＋6 theorem、＋3 def，与该模块一致）。
+
+M3 的入口已经就位：`incE₃ = e₃(A) + d·e₂(A) − X + Y`，其中 `X = Σ_offDiag xOne`、`Y = Σ_offDiag yOne` 已由 C 通道与两条 `rfl` 定理钉死，剩下的是把 `d·e₂(A)` 与 `e₃(A)` 接上 §222／§223 的槽引擎，并在框架载体上取读数 `−6` 复核。
+
+本批不做的事：不推进 M3 的实际机检；不裁决 §7 八组；不改 S2 表述；不对两条本体缺口（`√3` 内生链、`tr(BC) = 12`）表态；不动 §231.5 登记的 `det(aug)` 副作用读数。
