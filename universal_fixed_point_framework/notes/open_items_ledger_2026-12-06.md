@@ -25,16 +25,16 @@
 | 档 | 判据 | 条数 |
 | --- | --- | --- |
 | 主干 | 做完后「框架内哪些数是定死的」这句话变强 | 8（**全部清偿**：M1、M2、M4、M5、M6、M7、M8，M3 于第 295 批清偿并带限定语；余 0） |
-| 支撑 | 做完后物理读数变清楚，但框架常数不变 | 7（S4 第 295 批、S1n 与 S1 第 297 批、S1c 与 S1d 第 298–299 批清偿；余 2：S2 待裁决改写、S3 受阻于技术缺口 T1） |
+| 支撑 | 做完后物理读数变清楚，但框架常数不变 | 7（S4 第 295 批、S1n 与 S1 第 297 批、S1c 与 S1d 第 298–299 批清偿；余 2：S2 待裁决改写、S3 受阻于 T1 剩余件（T1 第一件已于第 302 批机检，§250）） |
 | 冻结 | 做完后不改变任何判定 | 16 |
 
-30 条之外另有：本体缺口 2 条（Lean 承接不住）、待裁决 8 组（须用户拍板）、记账 4 条（不需证明）、技术缺口 1 条（T1，第 300 批新登记）。
+30 条之外另有：本体缺口 2 条（Lean 承接不住）、待裁决 8 组（须用户拍板）、记账 4 条（不需证明）、技术缺口 1 条（T1，第 300 批新登记；第一件已于第 302 批机检，§250）。
 
 ## 2. 总表
 
 | 类 | 条数 | 处理 |
 | --- | --- | --- |
-| Lean 可承接 | 30 | 主干 8 → **全部清偿**（M1 §234、M2 §235、M3 §236／§237／§242／§243、M4 §232、M5 §232、M6 §233、M7 §230、M8 §231）；支撑 7 → 已清偿 5（S4 §243；S1n 与 S1 均于第 297 批清偿，§245；S1c 与 S1d 于第 298–299 批清偿——rank-one 闭式 §246、三束等价 §247）、余 2（S2 待裁决改写、S3 受阻于 T1）；冻结 16 挂起 |
+| Lean 可承接 | 30 | 主干 8 → **全部清偿**（M1 §234、M2 §235、M3 §236／§237／§242／§243、M4 §232、M5 §232、M6 §233、M7 §230、M8 §231）；支撑 7 → 已清偿 5（S4 §243；S1n 与 S1 均于第 297 批清偿，§245；S1c 与 S1d 于第 298–299 批清偿——rank-one 闭式 §246、三束等价 §247）、余 2（S2 待裁决改写、S3 受阻于 T1 剩余件）；冻结 16 挂起 |
 | 本体缺口 | 2 | 与 Lean 线并行，见 §6 |
 | 待裁决 | 8 组 | 不推进，等裁决，见 §7 |
 | 记账 | 4 | 每批顺手做，见 §8 |
@@ -128,6 +128,22 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 结算：S1d 清偿；S1c 由部分清偿转清偿；支撑 7 条清偿 5、余 2（S2 待裁决改写、S3）；Lean 可承接 30 不变。本批**不代拍**任何理论裁决。
 
 
+第 302 批 T1 的第一件：ℝ 互异实根计数（**已机检**，§250，`MUFPF.RealRootCount`）：技术缺口 T1 从「完全无工具」推进到「有最小可用件」；S3 的受阻理由换位，**不结清**。
+
+六件基础设施（与具体多项式无关）：`distinctRoots`（Finset 口径，绕过本 toolchain 的 `rootSet` 是 `Set` 且带 `p ≠ 0`）、`mem_distinctRoots`、`distinctRoots_card_le_natDegree`（无条件，`card_roots'`）、`eq_natDegree_of_natDegree_le_card`（「恰 `n` 根」的标准合成）、`distinctRoots_mul`（整区乘法分解 `p ≠ 0 ∧ q ≠ 0`）、`distinctRoots_pow_two`（重根去重）、两条变号取根（`intermediate_value_Icc`／`intermediate_value_Icc'` ＋ `Polynomial.continuous`）。
+
+路线裁决（探针 `n302p.lean`／`n302p2.lean`／`n302p3.lean`）：本 toolchain **无** Rolle／MVT（`Polynomial.differentiable`、`Polynomial.exists_root_derivative_between`、`exists_deriv_eq_zero`、`exists_hasDerivAt_eq_slope` 全部 unknown），故台账原设想的「临界点 → 单调段 → 每段取一根」无法起步，改「次数封顶 ＋ 见证下界 ＋ 因子分解」。另实测：五条 `import` 路径的 olean 不存在（正确路径是 `Mathlib.Topology.Order.IntermediateValue`、`Mathlib.Algebra.Polynomial.Roots` 等）；`rootSet` 返回 `Set S` 而非 Finset；`Finset.card_insert_of_not_mem` 与 `Finset.eq_empty_iff_forall_not_mem` 不存在（下界走 `one_lt_card`／`three_lt_card` 见证式，空集走 `card_eq_zero` ＋ `ext`）；`compute_degree!` 可用；`Polynomial` 的 `instSub`／`instMul` 是 **noncomputable**，故五个常量多项式必须 `noncomputable def`。
+
+三档判决（三只抽象四次式）：`quartFour = (X²−1)(X²−4)` 给 `card = 4`、`quartTwo = (X²−1)²` 给 `card = 2`、`quartZero = (X²+1)²` 给 `card = 0`；并列定理 `trio_dichotomy`。`quartFour` 的 4 有两条独立路线（`three_lt_card` 四见证 `±1`／`±2`；五点符号 `+ − + − +` ＋ IVT），本批只落左右两段 IVT（`[−3,−3/2]`、`[3/2,3]`），中两段**有意不落**（§250.5）。
+
+模块 294 行 / 11553 字符 / 13860 字节 / 34 theorem / 6 def / 0 sorry / 0 warning、纯 LF 无 BOM；模块构建 3048 jobs、库根 4150 jobs / 0 error / 10 warning（与第 301 批逐字同一基线）、`PANIC` 540；库根 455 行 / 432 imports。
+
+审计 `MODULES=636 / ROOT_IMPORTS=432 / CLOSURE=471 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明量 7703 theorem / 622 lemma / 939 def（Δ = +1 模块、+1 闭包、+34 theorem、+0 lemma、+0 def——6 个 def 全为 `noncomputable def`，按 `s257` 行首口径不入 `def` 列，非漏记）。
+
+数值 `s302_num.py`（种子 `3022026`，精确 `Fraction`）：恒等式 `x⁴−5x²+4 = (x²−1)(x²−4)` 500/500；五点符号 `40, −35/16, 4, −35/16, 40` 四次全交替；`quartTwo` 400 点无一为负、`quartZero` 400 点无一非正（采样最小 `1`）；`(x²+1)² = x⁴+2x²+1` 200/200。
+
+结算：T1 第一件达成（标的物「ℝ 根计数基建」的可用部分），T1 **不划掉**（Rolle 缺席、零根侧需临界点），S3 **不清偿**（标的物不可因式分解）。支撑仍 7、清偿 5、余 2；Lean 可承接 30 不变；不新增记账条目。本批**不代拍**任何理论裁决。
+
 第 301 批 `k = 3` 的一般 `n`（**已机检**，§249，`MUFPF.NewtonThreeGeneral`）：§224 边界第 2 条结清，`6·e₃ = p₁³ − 3p₁p₂ + 2p₃` 从 `Fin 3` 升到任意 `n`、任意 `CommRing`。
 
 主定理 `six_esymmSum_three_general`：`∀ n M, 6 * esymmSum M 3 univ = newton3Form M`，按 `Nat` 结构递归；路线是「`Φ − 6e₃` 在加边框下不变」，不是 `det` 的 `n!` 项展开，也不是 Newton 递推。
@@ -154,13 +170,13 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 S3 技术前置判定（探针 `n300p.lean`）：Mathlib 无 `Polynomial.Sturm`、无 `card_root_le_degree`、无 `exists_root_of_sign`，只有 `Polynomial.card_roots'`／`intermediate_value_Icc`／`StrictMonoOn`／`Polynomial.derivative` ⟹ 4/2/0 分档的机检要自建 ℝ 根计数基建（且四次式的导数三次式还需同类论证，递归依赖），登记为技术缺口 T1，S3 改「受阻于 T1」。
 结算：§231.5 结清；新登记 T1；支撑仍 7（清偿 5、余 2）；Lean 可承接 30 不变；记账新增 A4。本批**不代拍**任何理论裁决。
 
-## 4. 支撑七条（S4、S1n、S1、S1c、S1d 已清偿；S2 待裁决改写、S3 受阻于 T1）
+## 4. 支撑七条（S4、S1n、S1、S1c、S1d 已清偿；S2 待裁决改写、S3 受阻于 T1 剩余件）
 
 | 编号 | 条目 | 标的物 | 证伪条件 | 不做的后果 | 来源 |
 | --- | --- | --- | --- | --- | --- |
 | S1 | `k = 4` 的增广增量（`Φ₄ = tr⁴ − 6 tr² tr₂ + 3 tr₂² + 8 tr tr₃ − 6 tr₄`） | 把 §228 的四条斜率谱补到 `k = 4` | 增量式在 `n = 4` 上与 `24 det` 不等 | 斜率谱停在 `k = 3`，`n ≥ 4` 的空缺无读数 | §225.9⑤、§228.6① **；部分清偿（第 296 批，§244，`MUFPF.E4AugIncrement`）**：`n = 3` 档 14 theorem 机检——主式 `det_aug_fin_three_closed :: (aug A b c d).det = d·det A − cᵀA²b + tr A·cᵀAb − e₂(A)·cᵀb`（任意 `CommRing`）、槽语言改写 `e4_aug_fin_three_rat`、斜率两条 `e4_aug_fin_three_slope_rat`（`= t·det A`）与 `e4_aug_fin_three_increment_rat`（`= t·e₃(A)`）、与 §224 交叉核对 `phi4_aug_fin_three`（`Φ₄(aug) = 24·(d·det A − W + V − U)`，与 `24 det` 读数同值）、阶梯并列 `slope_ladder_k3_k4_fin_three`、载体四条（`e₄ = −6`、`Φ₄ = −144`、分量 `det A = 0`／`tr = 3`／`e₂ = 2`／`W = 4`／`quadF = 2`／`dotF = 4`（因子；乘积 `V = tr·quadF = 6`、`U = e₂·dotF = 8`，第 299 批订正，见 §247.8））、否定一条 `not_e4_slope_eq_e2`（`k = 4` 的斜率不能读成 `e₂(A)`：单位阵、`b = c = 0` 给 `1 ≠ 3`）。证伪条件（`n = 4` 上增量式与 `24 det` 不等）**未触发**：数值 `s296_num.py`（种子 `2962026`，`n = 3..6` 各 60 例、精确 `Fraction`）主式 240/240、斜率 240/240；三条反证（`U` 换成全局 `e₂(A)·cᵀb` 240/240 不等、`V` 换成 `tr A·W` 240/240 不等、漏 `d·e₃(A)` 223/240 不等）。**不整条划掉的理由**：N1 判据（下游是否读这个读数）在此为**肯定**——`k = 4` 增量是斜率谱的第四档、`Φ₄` 侧直接读它，故只能标部分清偿；一般 `n` 的论证是构造性分解（`n = 4` 的五个 4×4 主子式中含末位的四个都是 `n = 3` 实例，其 `d`-系数之和 `= e₃(A)`），未 Lean 化，转新开口 **S1n**。**已清偿（第 297 批，§245，`MUFPF.E4AugSlopeGeneral`）**：一般 `n` 的增量 `esymmSum_aug_increment :: e₄(aug, d + t) = e₄(aug, d) + t·e₃(A)`（任意 `n`、任意 `CommRing`）机检通过，标的物「四条斜率谱补到 `k = 4`」达成，证伪条件未触发（`s297_num.py` 与 `s297b_num.py` 各 300/300）；闭式（`W`／`V`／`U` 三束的任意 `n` 形式）不在本条标的物内，转新开口 **S1c** |
 | S2 | `N = 4` 的 `√3` 读数（具体载体） | 「`√3` 只进迹、不进行列式」是否越出 2+1 载体 | 取 `detA ≠ 0` 的 4×4 载体使 `√3` 进入 `e₃` | 该现象永远只是 `n = 2` 的局部事实 | §223.8④、§228.5；**§230 更新：2+2 载体（4×4，`detA = 0`）上 `e₃` 的 `√3` 系数为 `−2/3`、`det` 为 `−11 − √3`，故「`√3` 只进迹」在 4×4 上已不成立；本条证伪条件（要求 `detA ≠ 0`）字面上仍未触发，建议改写为「`√3` 在 4×4 上的分布是否受 `detA` 控制」——改写属账本结构调整，待用户裁决** |
-| S3 | 4/2/0 根分档写成 Lean 定理 | 把 `c_i`／`q_i` 的分档从扫描结果升为定理 | 存在使分档改变的参数点 | 该分档只能以「数值证据」引用，不能进结论栏 | 清单原第 17 条 |
+| S3 | 4/2/0 根分档写成 Lean 定理 | 把 `c_i`／`q_i` 的分档从扫描结果升为定理 | 存在使分档改变的参数点 | 该分档只能以「数值证据」引用，不能进结论栏 | 清单原第 17 条 **；第 302 批进展（§250，`MUFPF.RealRootCount`）：T1 第一件已机检，`4/2/0` 在三只抽象四次式（`(X²−1)(X²−4)`／`(X²−1)²`／`(X²+1)²`）上成立；但 S3 的标的物是 §47／§71 的混型四次式 `t(t−1)(t−2)(t−(1+e)) + (gk)²`，`q > 0` 破坏四个实线性因子、**不可因式分解**，故本条**仍未清偿**，受阻理由换位为「不可因式分解 ＋ 零根侧需临界点」** |
 | S4 | `diagonal` 载体的 `e_k` 求值引理链（第 294 批新入账，§242.6） | 把 §242 的一般增量式在 §236／§237 的框架载体上做 Lean 内读数复算，使一般式与 `−6`／`−8` 两档读数在库内互校 | 复算值与 §236 `carrier_e3_minus_six`（`−6`）或 §237 的 `−8` 读数不等 | 一般式与载体读数之间只剩数值侧（`s294_num.py`）一种校验，Lean 内无交叉路径；且这层缺口会挡住后续任何 `diagonal` 载体的 `e_k` 计算 | §242.6；已实测 `Matrix.det_diagonal` 存在而 `Matrix.diagonal_submatrix` 不存在，需自建 `det (diagonal v).submatrix f f = ∏ i, v (f i)`（`f` 单射） **；已清偿（第 295 批，§243）**：`MUFPF.DiagCarrier` 的 `esymmSum_diagonal` 把求值族补全（`diagonal_submatrix_inj` ＋ `Matrix.det_diagonal` ＋ `Finset.prod_coe_sort`），两档载体读数复算得 `−6`／`−8`，与 §236／§237 直算式两路同值；证伪条件未触发。求值族范围比标的物更宽：对任意 `n`／`k`／`s` 成立，故后续任何 `diagonal` 载体的 `e_k` 计算已无基建缺口 |
 | S1n | 一般 `n` 的 `k = 4` 增量机检（`W`／`V`／`U` 三束与 `Fin n \ {i} ≃ Fin 3` 的指标搬运） | 把 §244.5 的构造性分解（`n = 4` = 四个 `n = 3` 实例之和）升成任意 `n` 的定理，`e₄(aug) = e₄(A) + d·e₃(A) − W + V − U` 全档机检 | 在 `n = 4` 上任取 4×4 载体，使 `esymmSum (aug) 4 univ` 与 §244 主式在四个 3-子集上的展开之和不等 | 一般 `n` 的 `k = 4` 读数只有数值证据，`n ≥ 4` 的 `√3`／`det` 分布进不了结论栏 | §244.5、§244.7 边界一（第 296 批新入账）；**已清偿（第 297 批，§245，`MUFPF.E4AugSlopeGeneral`）**：换 `Option ι` 载体（`bordered`）＋只证斜率的路线，把三束与 `Fin n \ {i} ≃ Fin 3` 的搬运整块绕开；主定理两条 `esymmSum_bordered_increment` 与 `esymmSum_aug_increment`（任意有限 `ι`／任意 `n`、任意 `CommRing`）机检通过，桥三条（`optionFinEquiv`、`bordered_eq_aug_submatrix`、`esymmSum_submatrix_equiv`）使 `aug` 口径的一般 `n` 定理成立；模块 462 行 / 19 theorem / 7 def / 0 sorry / 0 warning；证伪条件未触发（`s297_num.py` 300/300、`s297b_num.py` 300/300、`none ∉ s` 结构核验 1260/1260） |
 | S1c | 一般 `n` 的 `e₄` 闭式（第 297 批新入账）：`e₄(aug) = e₄(A) + d·e₃(A) − W + V − U`，其中 `W = Σ_{|T|=3} c_TᵀA_TT²b_T`、`V = Σ tr(A_TT)·c_TᵀA_TT b_T`、`U = Σ e₂(A_TT)·c_Tᵀb_T`，求和遍历 `↥T` 口径的三元子集 | 把 §244.4 的 `n = 3` 档主式升成任意 `n` 的绝对值分解，使 §244.6 的读数独立性检查（`−6` 不是 `−8` 的系数倍）可推广到 `n ≥ 4` | 在 `n = 4` 上任取载体，使 `e₄(aug) − e₄(A) − d·e₃(A)` 与 `−W + V − U` 不等 | `k = 4` 层只有「增量」，没有「绝对值的分解」；`Φ₄` 只能作为整体读数引用，无法按 `W`／`V`／`U` 三束归因 | §244.5、§245.8（N1 为否、N2 为半：斜率层已闭，闭式属结构解释层，不改变任何读数）；**部分清偿（第 298 批，§246，`MUFPF.E4AugClosedGeneral`）**：rank-one 形式 `e₄(bordered A b c d) = e₄(A) + d·e₃(A) + Σ_{|T|=3} [det(A_TT − b_T c_Tᵀ) − det A_TT]` 对任意有限指标类型、任意 `CommRing` 机检（`esymmSum_bordered_closed`、`esymmSum_aug_closed` 与零档 `esymmSum_bordered_zero`），证伪条件未触发（`s298_num.py` 300/300；首次运行因 rank-one 方向写反在 `n = 3` 上即炸，订正后通过）；`W`／`V`／`U` 三束写法不在本条已机检部分，转 **S1d**；**已清偿（第 299 批，§247，`MUFPF.E4AugThreeBundle`）**：三束等价机检后，本条标的物＝§246 的 rank-one 形 ＋ §247 的 `esymmSum_aug_closed_three_bundle`（`e₄(aug) = e₄(A) + d·e₃(A) − ΣW + ΣV − ΣU`，任意 `n`）之合取，两件均已机检；证伪条件（`n = 4` 上任取载体使 `e₄(aug) − e₄(A) − d·e₃(A) ≠ −W + V − U`）未触发（`s299_num.py` 闭式 360/360、反证「`+W` 代 `−W`」298/360 不等）；限定语保留：任意有限指标类型、任意 `CommRing`、不除 `2`；`k = 4` 之外的档不在本条 |
@@ -168,6 +184,8 @@ S3 技术前置判定（探针 `n300p.lean`）：Mathlib 无 `Polynomial.Sturm`�
 
 S1–S2 有明确物理标的（`√3` 的入口位置），S3 只有结构标的，S4 是工具缺口（已于第 295 批清偿，不影响任何读数，只影响校验路径）。第 296 批把 S1 标为部分清偿（`n = 3` 档斜率与闭式已机检，一般 `n` 只有数值与构造分解），并把机检缺口拆成 S1n；第 297 批把 S1n 清偿（换 `Option ι` 载体、只证斜率的路线）并连带清偿 S1，同时把「一般 `n` 的闭式」这一更强目标新入账为 S1c。第 299 批把 S1d 清偿（三束等价机检，§247），并使 S1c 由部分清偿转清偿（§246 rank-one 形 ＋ §247 三束等价之合取即其标的物）。七条都不改变框架常数。
 T1（技术缺口，2026-12-07 第 300 批新登记，不占档位）：ℝ 根计数基建。S3 的 4/2/0 分档要在 `Polynomial ℝ` 上判「恰 4／恰 2／恰 0 个实根」，而本 toolchain 的 Mathlib 无 `Polynomial.Sturm`、无 `Polynomial.card_root_le_degree`、无 `Polynomial.exists_root_of_sign`，可用的只有 `Polynomial.card_roots'`（`roots.card ≤ natDegree`）、`Polynomial.count_roots`（重数）、`Polynomial.derivative`、`intermediate_value_Icc`、`StrictMonoOn`。故必须自建「临界点 → 单调段 → 每段 IVT 取一根 → 次数上界封顶」的组合；四次式的导数三次式本身还要一轮同类论证（递归依赖），这就是 S3 的真实前置。与 S4 同型：它是工具缺口，不影响任何物理读数，只影响校验路径；填不上不影响 S3 的物理结论，只让它继续只能以「数值证据」引用。
+
+**第 302 批对 T1 的更新**：T1 的**第一件**已机检（§250，`MUFPF.RealRootCount`，294 行／34 theorem／0 sorry／0 warning）。可用部分是六件与具体多项式无关的基建（`distinctRoots` 的 Finset 口径、`mem_distinctRoots`、`distinctRoots_card_le_natDegree` 的无条件次数上界、`eq_natDegree_of_natDegree_le_card`、`distinctRoots_mul` 的整区乘法分解、`distinctRoots_pow_two`、两条变号取根），并在 `4/2/0` 三档形态上当场判决。**T1 本身不划掉**：探针实测本 toolchain 无 Rolle／MVT（`exists_deriv_eq_zero`、`exists_hasDerivAt_eq_slope` 均 unknown），故「临界点 → 单调段 → 每段取一根」这一支仍缺；零根侧（`q > q₁` 时无实根）必须靠求谷底最小值，正是卡在临界点的那一步。台账原设想的三件（`Polynomial.Sturm`、`card_root_le_degree`、`exists_root_of_sign`）实测仍全无。
 
 
 ## 5. 冻结十六条

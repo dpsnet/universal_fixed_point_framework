@@ -21151,3 +21151,121 @@ k=3 的同构骨架已经**大部分就位**（本批逐条核对签名）：
 ### §249.11 下一批
 
 第 302 批的候选仍是两条：方向 A＝建 T1 的 ℝ 根计数最小件（供 S3 把 4/2/0 分档升成定理）；方向 B＝`k = 4` 的绝对值恒等式（把 §249 的「不变性 + 归纳」手法搬到 `Φ₄ := p₁⁴ − 6p₁²p₂ + 3p₂² + 8p₁p₃ − 6p₄` 上，看 `Φ₄ − 24e₄` 是否也在 `aug` 下不变）。按「依次处理」，下一批取 A（T1 是 S3 的唯一前置，且 S3 是支撑七条里唯一只剩「数值证据」的条目）。
+## §250 T1 的第一件：ℝ 互异实根计数的 Finset 口径与 4／2／0 三档判决模板
+
+### 250.0 本节定位：只做 T1 的第一件，**不**结清 S3
+
+账本 `open_items_ledger_2026-12-06.md` 第 300 批把 S3（「`c_i`／`q_i` 的 4/2/0 分档写成 Lean 定理」）改标「受阻于技术缺口 T1」，T1 的定义是「ℝ 根计数基建」。本节只做 T1 的**第一件**：一套最小可用的 ℝ 互异实根计数工具链，并用三只**抽象**四次式当场产出 `4 / 2 / 0` 三个判决，证明这套工具链能承接分档形态、不是悬空基建。
+
+**S3 本身仍未清偿。** S3 的标的物不是任意四次式，而是 §47／§71 的混型耦合特征式 `t(t−1)(t−2)(t−(1+e)) + (gk)²` 在 `q = (gk)²` 上的 4/2/0 分档（§202.4 给出 `q₁ ∈ (0.29355592, 0.29355594)`、`q₂ ∈ (0.20738402, 0.20738403)` 两条阈值）。本节一行代码都没有碰这支多项式。把本节记成 S3 清偿会是口径错误。
+
+### 250.1 台账口径与实测的落差
+
+T1 登记时（第 300 批，探针 `n300p.lean`）列的期望路线是「临界点 → 单调段 → 每段 IVT 取一根 → 次数上界封顶」，并假定可用 `Polynomial.Sturm`、`Polynomial.card_root_le_degree`、`Polynomial.exists_root_of_sign` 之外还有 Rolle 一类工具。本批第二轮探针（`n302p*.lean`）实测：**可用集比台账假设还窄**，且台账里默认为「有」的一条关键入口根本不存在。
+
+### 250.2 探针实测的六条硬事实（决定路线，非猜测）
+
+1. **五条 `import` 路径的 olean 不存在**：`Mathlib.Analysis.IntermediateValue`、`Mathlib.Data.Polynomial.Roots`、`Mathlib.Data.Polynomial.Derivative`、`Mathlib.Algebra.Order.Polynomial`、`Mathlib.RingTheory.Polynomial.Roots`。存在的是 `Mathlib.Topology.Order.IntermediateValue`、`Mathlib.Algebra.Polynomial.Roots`、`Mathlib.Algebra.Polynomial.Derivative`。
+2. **`Polynomial.rootSet` 是 `Set` 不是 `Finset`**：签名 `@Polynomial.rootSet : {T} → [CommRing T] → Polynomial T → (S) → [CommRing S] → [IsDomain S] → [Algebra T S] → Set S`，且 `mem_rootSet : a ∈ p.rootSet S ↔ p ≠ 0 ∧ aeval a p = 0`——**带 `p ≠ 0` 前提**。故「数互异实根的个数」不能直接在 `rootSet` 上取 `.card`。
+3. **Rolle／中值定理全线缺失**：`Polynomial.differentiable`、`Polynomial.exists_root_derivative_between`、`exists_deriv_eq_zero`、`exists_hasDerivAt_eq_slope` **全部 `unknown constant`**。这条最要命——台账设想的「临界点 → 单调段 → 每段取一根」在本 toolchain 无法起步。
+4. **`Finset.card_insert_of_not_mem`、`Finset.eq_empty_iff_forall_not_mem` 不存在**：故「下界」不能靠造字面 `Finset {1,−1,2,−2}` 再算基数，只能走 `one_lt_card`／`three_lt_card` 的**见证式**。
+5. **`compute_degree!` 可用**：`natDegree (X^2 - C 1 : ℝ[X]) = 2` 与 `natDegree ((X^2-C 1)*(X^2-C 4)) = 4` 两条均静默通过，省掉手搓 `natDegree_sub_eq_left_of_natDegree_lt`。
+6. **`Finset` 下界工具齐备**：`one_lt_card`（`1 < s.card ↔ ∃ a∈s,b∈s, a≠b`）、`two_lt_card`、`three_lt_card`（四见证六条两两不等）、`card_union_le`（`(s∪t).card ≤ s.card + t.card`）、`card_le_card`、`card_eq_zero`（`s.card = 0 ↔ s = ∅`）、`card_singleton`。
+
+另有一条本批撞上的**非探针项**：本 toolchain 的 `Polynomial` 上 `instSub`／`instMul` 是 **noncomputable**，故任何常量多项式都必须是 `noncomputable def`——第一版草稿五个 `def` 全报 `lean.dependsOnNoncomputable`。
+
+### 250.3 路线裁决：放弃 Rolle，改「次数封顶 ＋ 见证下界 ＋ 因子分解」
+
+因为 Rolle 不可用，「根个数」的两个方向必须**分别**找出口：
+
+- **上界（不可能更多）——次数封顶。** `distinctRoots p := p.roots.toFinset`，`(p.roots).toFinset.card ≤ p.roots.card ≤ p.natDegree`。这条**无条件成立**（`card_roots'` 不需要 `p ≠ 0`），且完全绕开导数。
+- **下界（确实有这么多）——见证式。** `one_lt_card`／`three_lt_card` 直接要求四个互异实数并证明各自 `eval = 0`；不经任何「区间内必有根」的推理。
+- **乘积的根集可加。** `distinctRoots (p*q) = distinctRoots p ∪ distinctRoots q`（ℝ 是整区，`mul_eq_zero`），于是四次的 4-上界 = 两只二次的 2-上界相加。
+- **重根去重。** `distinctRoots (q^2) = distinctRoots q`，把「`(X²−1)²` 恰 2 根」归约到「`X²−1` 恰 2 根」。
+- **零根。** 处处严格正的式子（`(x²+1)²`）根集为空，`card_eq_zero` ＋ `ext` 收尾。
+- **IVT 另留一条独立下界入口。** `exists_root_of_eval_{neg_of_eval_pos,pos_of_eval_neg}` 由 `intermediate_value_Icc`／`intermediate_value_Icc'` ＋ `Polynomial.continuous` 装配，供「给不出显式根、只能给符号交替」的场合用（本批用它在 `[−3,−3/2]`、`[3/2,3]` 两段上当场取根，保证这条入口不是死代码）。
+
+这条路线的代价写在 §250.6：它只对**已给出因子分解**的多项式有效。
+
+### 250.4 机检成果
+
+模块 `RealRootCount.lean`：**294 行 / 11553 字符 / 13860 字节 / 34 theorem / 6 def / 0 sorry / 0 warning**，纯 LF、无 BOM、末尾单 `\n`。命名空间 `MUFPF.RealRootCount`，import 四条：`Mathlib.Algebra.Polynomial.Roots`、`Mathlib.Topology.Order.IntermediateValue`、`Mathlib.Analysis.SpecialFunctions.Pow.Real`、`Mathlib.Tactic`。
+
+六件基础设施（可复用，与具体多项式无关）：
+
+- `distinctRoots`（`noncomputable def`）：`p.roots.toFinset`。
+- `mem_distinctRoots`：`p ≠ 0 → (a ∈ distinctRoots p ↔ p.eval a = 0)`。
+- `distinctRoots_card_le_natDegree`：`(distinctRoots p).card ≤ p.natDegree`（无条件）。
+- `eq_natDegree_of_natDegree_le_card`：次数下界已达 ⟹ 个数恰为次数（「恰 `n` 根」判决的标准合成）。
+- `distinctRoots_mul`：`distinctRoots (p*q) = distinctRoots p ∪ distinctRoots q`。
+- `distinctRoots_pow_two`：`distinctRoots (q^2) = distinctRoots q`。
+- `exists_root_of_eval_neg_of_eval_pos`／`exists_root_of_eval_pos_of_eval_neg`：变号取根（两向）。
+
+三只具体四次式（`noncomputable def`）与判决：
+
+| 式子 | 定义 | 判决 | 上界依据 | 下界依据 |
+|---|---|---|---|---|
+| `quartFour` | `(X²−1)(X²−4)` | `card = 4` | `card_union_le` ＋ 两只二次各 `≤ 2` | `three_lt_card` 四见证 `±1, ±2` |
+| `quartTwo` | `(X²−1)²` | `card = 2` | `distinctRoots_pow_two` 归约 | 归约后 `±1` 两见证 |
+| `quartZero` | `(X²+1)²` | `card = 0` | — | `eval > 0` 处处 ⟹ 空集 |
+
+外加 `trio_dichotomy : card = 4 ∧ card = 2 ∧ card = 0`（同一套工具在三档形态上并列成立），与两条 IVT 现场取根（`[−3,−3/2]`、`[3/2,3]`）。点值全部由 `quartFour_eval x = (x²−1)(x²−4)` 一条闭式推出，不逐点手写。
+
+### 250.5 两处独立路径（`quartFour` 的 4 根）
+
+`quartFour` 的「恰 4」有两条互不依赖的路线，本批都留了：
+
+- **见证式**：`±1, ±2` 四点，`three_lt_card` 得 `3 < card`，`omega` 抬到 `4 ≤ card`。
+- **符号交替 ＋ IVT**：`t = −3, −3/2, 0, 3/2, 3` 上点值 `40, −35/16, 4, −35/16, 40`（`+ − + − +`），四段符号变化 ⟹ 各段至少一根。本批只把左、右两段（`[−3,−3/2]`、`[3/2,3]`）落成定理，中间两段（`[−3/2,0]`、`[0,3/2]`）未落——因为见证式已经给到 4，再多证两条只会加长模块。**这是有意的取舍，不是遗漏**，记在此处备查。
+
+### 250.6 诚实边界（五条）
+
+1. **只覆盖「以乘积形式给出」的多项式。** `distinctRoots_mul`／`distinctRoots_pow_two` 要求因子已知。一般四次式 `X⁴ + aX³ + bX² + cX + d` 若拿不到因子证书，本批无一策——因为 Rolle 不可用（§250.2 第 3 条），而 `card_roots'` 只给上界。
+2. **`rootSet` 未用。** 本 toolchain 的 `rootSet` 是 `Set` 且带 `p ≠ 0`，故「基数为 `n` 的根集」这件事在本批一律走 `roots.toFinset`；`rootSet` 与 `toFinset` 的等价关系**未机检**（只用了 `mem_roots` 这一层）。
+3. **`distinctRoots_card_le_natDegree` 的上界是「重数计数」的上界，不是「实根个数」的语义上界。** 对 `(X²−1)²` 这种重根式，`natDegree = 4` 而 `distinctRoots.card = 2`——上界松，靠下界补。这正是 `quartTwo` 必须走 `distinctRoots_pow_two` 归约、而不能靠 `≤ 4` 收的原因。
+4. **`multiset → finset` 的去重口径依赖 `DecidableEq ℝ`**（`classical` 提供），非计算内容；本批全部定理均为 `Prop`，不影响任何数值。
+5. **S3 一行未碰**（§250.0）。本节不给 `c_i`／`q_i` 的任何判决，也不给 §71 的两条阈值。
+
+### 250.7 与 S3 的关系：障碍换位，不是消除
+
+第 300 批判定 S3 受阻的**理由是「没有 ℝ 根计数工具」**。本批把这条理由消掉：现在「恰 4／恰 2／恰 0」有标准三段式（上界次数 ＋ 下界见证 ＋ 因子分解），并且抽象四次式上已机检成功。
+
+剩下来的障碍换成了另一条，且更具体：**S3 的标的物 `∏(t−λᵢ) + q` 不可因式分解**（`q > 0` 破坏四个实线性因子）。所以本批的工具链对它只给得出「至多 4」的上界，给不出四根的存在性。这是真障碍，必须记清楚，不能靠「工具已有」含混过去。
+
+### 250.8 下一件（§251 方向）的路线预案：有理证书下界
+
+混型四次式 `f(t) = t(t−1)(t−2)(t−(1+e)) + q`（`λ = (0, 1, 1+e, 2)`，`0 < e < 1`）的形态是「W 形四因子 ＋ 正抬升」：`∏(t−λᵢ)` 在 `(λ₁,λ₂)` 与 `(λ₃,λ₄)` 两段为负（两个「谷」），加 `q > 0` 后谷底抬高 `q`。于是：
+
+- **四根的充分条件不一定要临界点。** 只要在每个谷内找**一个有理点** `τ` 使 `∏(τ−λᵢ) < −q`，加上四个肩点 `f(λᵢ) = q > 0`，就有三次符号变化 → 三根；第四根由「谷内再一点正」或对称段的第二段给出。**全部证书是有理数**，不需要 §202.4 的 `q₁`／`q₂` 临界值。
+- **本批已算出第一个证书（手算，待 §251 机检）**：谷一取 `τ = 1/2`，`∏(1/2 − λᵢ) = −(3/16 + 3e/8)`。取 `e = h = (√3−1)/6 = 0.1220084…` 得 `−(0.1875 + 0.0457532) = −0.2332532`，故 `0 < q < 0.2332532` 时谷一内必有两根。**这比真实阈值 `q₂ = 0.2073840` 更保守（覆盖更宽），方向正确。** 谷二（`(1+e, 2)`，宽约 `0.878`）的有理证书点尚未定，留 §251 定。
+- **上界（`q > q₁` 时零根）仍缺。** 需要「两个谷的深度都不足 `−q`」，等价于求 `∏` 在每个谷上的**最小值**——这才是必须过临界点的那一步，也是 Rolle 缺失真正卡住的地方。故 §251 最多只能给出「四根／两根重数」的下界侧，**零根侧仍敞**。这一点在 §251 必须先写清楚，不许把下界侧的进展说成 S3 结清。
+
+### 250.9 验证
+
+**数值先证伪**（`s302_num.py`，种子 `3022026`，`Fraction` 精确算术）：
+
+- 恒等式 `x⁴ − 5x² + 4 = (x²−1)(x²−4)`：**500/500 一致，0 不匹配**。
+- 五点符号：`t = −3, −3/2, 0, 3/2, 3` ⟹ `40, −35/16, 4, −35/16, 40`，符号 `+ − + − +`，四次交替成立。
+- `quartFour` 在 `±1, ±2` 处全为 0，四点互异。
+- `quartTwo` 在 `±1` 处为 0；400 个随机有理点无一为负（`0/400`）。
+- `quartZero` 400 个随机有理点无一非正（`0/400`），采样最小值 `1`（在 `x = 0`）。
+- `(x²+1)² = x⁴ + 2x² + 1`：**200/200 一致**。
+
+**机器面**：
+
+- 模块 `lake build MUFPFormalization.RealRootCount`：**3048 jobs**，exit 0。（jobs 数低于上一批的 3066，因本模块 import 面更窄。）
+- 库根 `lake build MUFPFormalization`：**4150 jobs / 0 error / 10 warning / 540 PANIC / 0 sorry**，exit 0。10 条 warning 与第 301 批**逐字同一集合**（`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`HallEmergence` 1170、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492），本批新模块**零 warning**。`PANIC` 540 条与上一批同数（既有 `SpLayerSeparability` info 噪声，非本批引入）。
+- 审计（`scripts/p7_lean_olean_audit.py`、`scripts/s257_sorry_scan.py`）：`MODULES=636 / ROOT_IMPORTS=432 / CLOSURE=471 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ STALE_OLEAN_MTIME=219 / SORRY_LINES=0 / BROAD_SORRY_HITS=0`。自洽校验 `636 = 471 + 165`。声明量 **7703 theorem / 622 lemma / 939 def**（Δ = +1 模块、+1 闭包、+34 theorem、+0 lemma、+0 def）。
+- 声明计数的口径注：`scripts/s257_sorry_scan.py` 按行首计数，`noncomputable def` 不计入 `def` 列。本批 6 个 def 全部是 `noncomputable def`（§250.2 末条），故 `def` 列 Δ = 0 而模块内确有 6 个 def——**这不是漏记，是口径**。
+
+### 250.10 本批未做（明列，防止下一批重复或误以为已做）
+
+- **不做** S3 的混型四次式（§250.7／§250.8）。
+- **不做** `[−3/2,0]`、`[0,3/2]` 两段的 IVT 取根（§250.5，有意取舍）。
+- **不做** `rootSet` 与 `toFinset` 的等价桥（§250.6 第 2 条）。
+- **不做** 一般四次式的无因子证书判决（§250.6 第 1 条，受 Rolle 缺失所限）。
+- **不代拍**任何理论裁决；本批不触碰账本 S2、冻结十六条、待裁决八组。
+
+### 250.11 结论
+
+T1 从「完全无工具」推进到「有最小可用件，且已在三档形态上机检成功」。S3 的受阻理由由「没有根计数工具」换位为「标的物不可因式分解 ＋ 零根侧需临界点」。**S3 仍挂；支撑七条仍 7（清偿 5、余 2）；Lean 可承接 30 不变。**
