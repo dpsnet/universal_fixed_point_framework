@@ -22372,3 +22372,147 @@ Clifford 代数 `Cl(p,q)` 的基向量与「生成元集合的子集」一一对
 2. `have h' : n ^ 2 - 1 = 2 ^ 3 := by norm_num; exact h` 会失败：`norm_num` 先把目标化成
    `n ^ 2 = 9`，再 `exact h` 类型不符。正确写法 `by rw [h]; norm_num`。
    ——`norm_num` 在 `have` 里会改形，不能与精确项混用。
+
+## §260 三条「D = 4」锁定路径的独立性审计：三重收敛是不成立的，承重前提只有一个
+
+### §260.0 起因与本批定位
+
+§257 把 B1／B2 归并为 `N_active = 3` 的两个读数；§258 把共同剩余项降级到幂基 `b = 2`；§259 再把链推到边界 `catOrder = 4`（为何时空 4 维）。§259 末尾的判断是「链已到边界」。
+
+用户发单字「攻」。本批攻 S149（时空维 4 的来源）。
+
+攻之前先做一件必须做的事：**清点库里已经存在的锁定机制有几条、各自承重在哪**。因为「D = 4」不是空白，库里至少有三条独立表述的路径都在给 3。若三条真的独立，那是很强的证据结构；若三条其实共享同一个前提，那「多重收敛」只是修辞。本批就是把这件事机检清楚。
+
+结论先说：**三条锁都成立，但它们不独立。去掉唯一一条承重前提，锁立即失效。**
+
+### §260.1 三条锁的既有出处（均已在库，本批只是引用）
+
+| 锁 | 命题 | 出处 | 承重前提 |
+|---|---|---|---|
+| A | `2^N = 2(N+1) → N = 3` | `SpacetimeDimensionTwoPostulates.layer_count_unique`（经 `KMaxAlgebra.power_unique : 2^m = 2m+2 → m=3`） | `k_max = 2^N` 且 `k_max = 2 × 时空维数` |
+| B | `n² − 1 = 2^m ∧ n ≥ 2 → (n,m) = (3,3)` | `KMaxTwoPower.kmax_two_power_unique` | `k_max = 2^m` 且 `k_max = n² − 1` |
+| C | `4^N − 2^(N+3) + 4` 为完全平方 ∧ `N ≥ 1` → `N = 3` | `ActiveSilentVieta.vieta_discriminant_family_nonsquare`（只管 `N ≥ 4`）；本批补 `N = 1,2,3` | `k_max = 2^N`、`σ⁻¹ = 2^(N+1) − 1` |
+
+三条锁各自都有 Lean 定理。C 此前只机检了 `N ≥ 4` 半段，本批补齐小情形后成为完整锁。
+
+### §260.2 补 C 的完整锁（`vieta_lock`）
+
+`N ≥ 4` 交给 `vieta_discriminant_family_nonsquare`。`N = 1, 2` 时该式分别为 `−8`、`−12`，负值不可能为平方（`nlinarith [sq_nonneg m]` 在 ℤ 上即可判定）；`N = 3` 时恰为 `4 = 2²`。故 `vieta_lock : 1 ≤ N → (∃ m : ℤ, 4^N − 2^(N+3) + 4 = m²) → N = 3`。
+
+顺带机检了 Vieta 族的一般式，把「判别式为平方」换成因子分解形式，使「解为何有限」在结构上一目了然：
+
+- `vieta_in_t`：`t² − 8t + 4 = m² ↔ (t−4)² − m² = 12`
+- `vieta_factor_bridge`：`(t−4)² − m² = 12 ↔ (t−4−m)(t−4+m) = 12`
+- `vieta_full_bridge`：`t² − 8t + 4 = m² ↔ (t−4−m)(t−4+m) = 12`
+
+12 的因子对有限，故该族的解有限——这是 C 的「唯一性」的真正来源，而不是某种与时空维的深层对应。
+
+### §260.3 核心发现：去掉幂前提，锁立即分岔
+
+把 A 的第二个条件与 B 的第三个条件并起来，**不带上任何幂前提**：
+
+```
+2(N+1) = n² − 1
+```
+
+数值扫描（`s260_lock.py`，`N ∈ [1, 400)`）给出 **13 组**正整数解：
+
+```
+(3,3), (11,5), (23,7), (39,9), (59,11), (83,13),
+(111,15), (143,17), (179,19), (219,21), (263,23), (311,25)
+```
+
+规律被机检为恒等式 `ab_family (k : ℤ) : 2·((2k(k+1) − 1) + 1) = (2k+1)² − 1`，即
+
+```
+(N, n) = (2k(k+1) − 1, 2k + 1),  k ≥ 1
+```
+
+这是**无穷族**。其中只有 `k = 1` 给出 `(3,3)`。
+
+于是得到本批的否定性定理：
+
+```
+not_third_only : ∃ N n : ℕ, 2 ≤ n ∧ N ≠ 3 ∧ 2(N+1) = n² − 1
+                -- 见证 ⟨11, 5⟩
+```
+
+`N = 11` 时 `2^11 = 2048`，而 `2(N+1) = 24`——幂前提正是排除它的那一条（`eleven_not_power`）。
+
+### §260.4 承重前提唯一
+
+`one_premise_load_bearing` 把两面并置：
+
+1. 去掉幂前提 ⟹ 存在 `N = 11 ≠ 3` 的解（锁失效）；
+2. 加上幂前提 ⟹ `N = 3` 唯一（`lockA`）。
+
+三条锁的「多重性」因此是**表述方式的多重性**，不是证据的多重性。C 也不构成独立证据：`4^N`、`2^(N+3)` 已含底 2，C 的承重前提同样是 `k_max = 2^N`。
+
+### §260.5 Mathlib 缺口（本批检索确认）
+
+`k_max = 2^(空间层数)` 在 `SpacetimeDimensionTwoPostulates.lean` L68 是 `def kMax : ℕ := 2 ^ spaceLayerDim`——**定义**，不是定理。其语义依据是「Clifford 全态数 `2^D`、偶子代数取半 `2^(D−1)`」的计数指认，该文件头明写「不构造 Clifford 代数」。
+
+本批检索 Mathlib `Mathlib/LinearAlgebra/CliffordAlgebra/` 全部 14 个文件（BaseChange／Basic／CategoryTheory／Conjugation／Contraction／Equivs／Even／EvenEquiv／Fold／Grading／Inversion／Prod／SpinGroup／Star），以 `finrank ... 2 ^`、`rank_eq`、`card_basis` 三种模式检索，**0 命中**：
+
+> Mathlib 没有 Clifford 代数维数定理（`finrank = 2^(p+q)`）。
+
+这意味着「全态数 = `2^D`」目前既无 Lean 定理级依据，也无法从 Mathlib 直接取得。若要闭合，唯一路径是**自建** Clifford 代数的基定理（或引 PBW 定理，Mathlib 亦无）。
+
+### §260.6 口径改写
+
+G4 的缺口形态被改写：
+
+- 旧口径：「为何 `N_gen = 3`」「为何 `+1`」「为何 `2×` 加倍」三项开放（`generative_chain_map.md` L387–392）。
+- 新口径：这三项**不是三个缺口**，而是同一条前提 `k_max = 2^D` 的三个侧面。真正待补的只有一条——`k_max = 2^D` 的定理级来源。
+- B1／B2 的状态：共同剩余项仍停在 `catOrder = 4`，**负债条目数仍为 2**（不因本批的「缺口合并」而改记）。本批做的是把「4」的来源进一步定位到一条可操作的技术缺口，不是清偿。
+
+「`+1`」这一项的定位也变清晰了：`+1` 是时间方向，由 `time_dim_forced`（空间 3 + q = 4 ⟹ q = 1）机械强制，本身没有问题；有问题的是「总量 4」从哪来。
+
+### §260.7 诚实边界（六条）
+
+1. 本文件**不证明** `k_max = 2^D`，也不构造 Clifford 代数；结论只是「该条没有定理级来源」。
+2. 「三条锁不独立」否定的是「独立收敛」这一**读法**，不否定三条锁各自成立——它们仍是机检定理。
+3. 反例 `(11,5)` 证明的是「若无幂前提，N 可取 11」，即幂前提**必在**；这**不等于**幂前提必真。必要性 ≠ 充分性，亦 ≠ 来源。
+4. C 的完整锁依赖含底 2 的表达式，故同样以幂前提承重，不构成第三方证据。
+5. 解族 `(2k(k+1)−1, 2k+1)` 的恒等式是机检的，但「为什么恰好是这个族」与时空维无涉——它是 `2(N+1) = n²−1` 的纯数论解族，不应赋予物理读法。
+6. G4 仍未闭合；本批**不关闭任何项**（226 挂起、k(2) 开放）。
+
+### §260.8 机检清单
+
+模块 `LockIndependenceAudit.lean`：156 行 / 5769 字符 / 7823 字节 / **13 theorem** / 0 def / 0 sorry / 0 warning，命名空间 `MUFPF.LockIndependenceAudit`。
+
+| 定理 | 内容 |
+|---|---|
+| `lockA` | `2^N = 2(N+1) → N = 3`（引用既有） |
+| `lockB` | `n²−1 = 2^m → (n,m)=(3,3)`（引用既有） |
+| `vieta_lock` | `1 ≤ N → 4^N − 2^(N+3) + 4 = m² → N = 3`（**新增完整锁**） |
+| `ab_family` | `2·((2k(k+1)−1)+1) = (2k+1)²−1`（**无穷解族**） |
+| `ab_family_k1` / `ab_family_k2` | 族内 `(3,3)` / `(11,5)` 实例 |
+| `not_third_only` | **否定性定理**：`∃ N ≠ 3` 满足 `2(N+1)=n²−1` |
+| `eleven_not_power` | `2^11 ≠ 2·12` |
+| `vieta_in_t` / `vieta_factor_bridge` / `vieta_full_bridge` | Vieta 族换形与因子分解（解有限的来源） |
+| `three_locks_agree` | 三条锁并置 |
+| `one_premise_load_bearing` | 承重前提唯一（打包结论） |
+
+构建真值：单模块 `lake build MUFPFormalization.LockIndependenceAudit` = 3131 jobs / 0 error / 0 warning；全库 `lake build MUFPFormalization` = **4161 jobs** / Build completed successfully / 0 error（warning 为 `HallEmergence` 既有 linter 提示，属基线）。
+
+审计真值（`p7_lean_olean_audit.py` + `s257_sorry_scan.py`）：`MODULES=646`、`CLOSURE=482`、`ORPHANS=164`、`MISSING_OLEAN=1`（`Scratch198`，既有）、`SORRY_LINES=0`、`BROAD_SORRY_HITS=0`；定理 `7866`（+13）／lemma `622`／def `939`。自洽链 `646 = 482 + 164` 成立。
+
+数值核验（`s260_lock.py`，pyenv 3.11.8）：A 解集 `[3]`；B 解集 `[(3,3)]`；C 解集 `[3]`；AB 无幂前提解 13 组，首组 `(3,3)`、次组 `(11,5)`。
+
+### §260.9 下一步（定位后的唯一可操作项）
+
+若要真正闭合 G4，只剩一条技术任务：**在 Lean 里证 Clifford 代数维数定理**。可行的最小路径：
+
+1. 用 `Finset` 子集作为指标集建 `Basis`，`Finset.card_powerset` 给 `2^n` 的计数（§259 已有 `basis_subsets`）；
+2. 证这些「子集乘积」在关系 `eᵢ² = ±1`、`eᵢeⱼ = −eⱼeᵢ` 下张成且独立（PBW，工作量大）；
+3. `k_max = 2^(D−1)` 即偶子代数维数，由 1 取半得到。
+
+第 2 步是本项目已知最重的一块，且 Mathlib 无任何可引桥梁。是否投入，属方向选择，按长期授权可自行决定，但须先登记为独立开口，不与 G4 混记。
+
+**踩坑沉淀**：
+
+1. `vieta_lock` 的 `N = 1, 2` 分支用 `norm_num at hm` 会把 `hm` 化成 `-8 = m ^ 2` 形式，随后 `nlinarith [sq_nonneg m]` 可闭合——这条比 `omega` 稳，因为目标里有平方项。
+2. `ab_family` 必须写成 ℤ 版：ℕ 版在 `k = 0` 处 `2·0·1 − 1` 会截断成 0，恒等式不成立；ℤ 版 `ring` 一次过。
+3. `vieta_full_bridge` 直接 `constructor <;> intro h <;> nlinarith` 比先 `ring_nf` 更省事；两步 `rw` 串联（`rw [vieta_in_t, vieta_factor_bridge]`）能一次过。
+4. 检索 Mathlib 时 `Select-String` 对 `>`、`^` 等正则元字符需转义或改用多模式；本批用三种互补模式确认 0 命中，避免单模式漏检。
