@@ -455,3 +455,4 @@ import MUFPFormalization.NewtonThreeGeneral
 import MUFPFormalization.RealRootCount
 import MUFPFormalization.MixedQuarticCerts
 import MUFPFormalization.RollePoly
+import MUFPFormalization.CubicCritical
