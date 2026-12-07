@@ -464,3 +464,4 @@ import MUFPFormalization.PowerBaseGenerator
 import MUFPFormalization.PowerBaseChain
 import MUFPFormalization.LockIndependenceAudit
 import MUFPFormalization.CliffordDimTheorem
+import MUFPFormalization.DimensionChainClosure

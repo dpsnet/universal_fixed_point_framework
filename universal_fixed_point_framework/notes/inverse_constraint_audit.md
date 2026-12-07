@@ -22612,3 +22612,86 @@ G4 的缺口形态被改写：
 2. `D = 4` 的具体实例化：给定 `M = Fin 4 → ℝ` 与具体非迷向二次型，把 `Q` 从参数变成构造，使 `clifford_states_four` / `even_states_four` 完全自足。当前二者仍以 `Q` 为参数。
 3. 攻 `D = 4` 本身——这是 §260 之后剩下的唯一承重缺口，也是本批没有触碰的那一条。
 4. 账本 B1／B2 行尾与 §260 正文中「闭合路径只剩自建 Clifford 维数定理」的表述需按 §261.0 订正。
+
+## §262 D = 4 的缺口上移：从「整数取值」到「一元生成方程」
+
+本节接 §261.7 第 3 条——「攻 `D = 4` 本身」。§261 把 `k_max = 2^D` 定理化之后，`catOrder = 4` 成为整个链条上唯一没有来源的一格。本节做的不宣布闭合，只做一次**口径位移**：把「为什么是 4 这个整数」换成「为什么生成方程是 `f² = 2^f`」，并把这个位移本身机检。
+
+### §262.0 本批定位
+
+§260 证明三条给「3」的路径共享唯一承重前提 `k_max = 2^D`；§261 把该前提定理化（Clifford 维数经 `equivExterior` 绕开 PBW），缺口并成一条 `D = 4`。§262 触及的正是这一条。
+
+本批**不**宣布 G4 闭合，**不**改 `SpacetimeDimensionTwoPostulates` 的模块头，**不**代拍「内生 vs 公设化」的裁决——那是待裁决项，须用户表态。
+
+### §262.1 勘查：库内六条 `D = 4` 路径全部收敛到同一方程
+
+对五个时空维资产文件、三份审计模块、`f = 4` 上游三模块（第 31／32／35 批）与全库 38 处 `f² = 2^f` 命中逐条读后，六条给「4」的路径如下：
+
+| 序 | 出处 | 陈述 | 性质 |
+|---|---|---|---|
+| 1 | `SpacetimeDimensionTwoPostulates.spacetimeDim` | `3 + 1` | `def`，两个加数都是 `def` |
+| 2 | `CatOrderFromSpacetime.catOrderOf` | `nActiveOf + 1` | `def`，依赖上游 |
+| 3 | `SpacetimeTotalAudit.total_eq_four` | 总量 `= 4` | 由两个 `def` 相加 |
+| 4 | `SpacetimeTotalAudit.three_is_pinned` | `2^d = fixedPoint * powers → d = 3` | 前提两端都是 `def` |
+| 5 | `ActiveFromPowersCube.spaceLayerDim_unique` | `2^N = b³ ⟹ N = 3` | 前提 `b = 2` 是 `def` |
+| 6 | `ConstantDualForms.sq_selfref_iff_four` | `f² = 2^f ∧ 3 ≤ f ⟹ f = 4` | **全域机检，唯一一条给出 `f` 而不预设 `f`** |
+
+前五条的「4」都在定义里，`total_constraint_is_definitional` 已机检「总量约束是定义的、不是导出的」。只有第 6 条是**真正的一条方程**：它不预设 `f`，只在 `f ≥ 3` 上把 `f² = 2^f` 的解锁定为 4（`SelfRefUniqueness.sq_eq_pow_iff` 给全域解集 `{2, 4}`，`f = 2` 给退化 `N_active = 1`）。
+
+### §262.2 勘查发现的循环，以及它意味着什么
+
+第 31 批（`FixedPointFactorOrigin`）的叙述是：`σ⁻¹` 的 Mersenne 面（`2^f − 1`）与平方差面（`(f−1)(f+1)`）相减得 `f² = 2^f`。但这两个面**都已把 `f` 写进表达式**；`ConstantDualForms` 的 `(sigmaInvSq f = sigmaInvMer f) ↔ f² = 2^f` 说明这条等价只是 `f² − 1 = 2^f − 1` 的定义改写。故它不构成 `f = 4` 的独立推导。`f = 4 ↔ σ⁻¹ = 15` 互为函数，闭合循环，无新信息。
+
+这条循环本身不是缺陷，而是一个诊断：**`f` 的最小描述就是那个方程**。库内不存在「比 `f² = 2^f` 更上游、且不写 `f`」的陈述。第 31／32／42 批与 `CategoryPhysicsCoupling` 模块头对此的登记是一致的——`f = 4` 是「选择／外生输入」。
+
+### §262.3 本批产出：`DimensionChainClosure.lean`
+
+`src/MUFPFormalization/DimensionChainClosure.lean`，111 行 / 8 theorem / 0 sorry / 0 warning，命名空间 `MUFPF.DimensionChainClosure`。八条：
+
+| 序 | 定理 | 陈述 |
+|---|---|---|
+| 1 | `selfref_forces_four` | `f² = 2^f ∧ 3 ≤ f ⟹ f = 4` |
+| 2 | `selfref_forces_kmax` | 同上 ⟹ `2^(f−1) = 8` |
+| 3 | `selfref_forces_sigma` | 同上 ⟹ `(f−1)(f+1) = 15` |
+| 4 | `selfref_forces_active` | 同上 ⟹ `f − 1 = 3` |
+| 5 | `selfref_two_faces` | `f² = 2^f ⟹ f² − 1 = 2^f − 1`（两面合一） |
+| 6 | `end_to_end_clifford` | 同上 ＋ `Basis (Fin f)` ＋ `[Invertible 2]` ⟹ `finrank Clifford = 16` |
+| 7 | `end_to_end_even` | 同上 ＋ 非迷向 `v` ⟹ `finrank (evenOdd Q 0) = 8` |
+| 8 | `dimension_chain_verdict` | 打包 1–5 |
+
+第 6、7 条是**跨批合成**：第 31／32 批的算术与第 313 批的 Clifford 维数此前从未接上。第 313 批给的是 `finrank even = 2^(D−1)`，`D` 自由；本节把 `D` 交给生成方程，`f = 4` 由方程解出后再 `subst` 进维数定理，于是 `2^(f−1) = 8 = k_max` 这条等同从「解释」变成了**同一棵树上的两个结点**。
+
+### §262.4 缺口的位移，以及为什么这是推进
+
+位移前后：
+
+- 位移前：`D` 是一个**自由的整数**，缺口的问句是「为什么取 4」，回答空间是整个 ℕ。
+- 位移后：`D` 是**一元方程 `f² = 2^f` 在 `f ≥ 3` 上的唯一解**，缺口的问句是「为什么生成方程是 `f² = 2^f`」，回答空间是一个**方程的形式**。
+
+后者的约束面窄一个量级：`f² = 2^f` 是「自指」这一形式语义的代数核（`f = 2^(f/2)`，见 `DimensionSelfReference.fixedpoint_implies_selfref`），而 MUFPF 的公设层本来就以不动点／自指为起点。也就是说，位移把缺口从「一个附着在物理侧的数字」搬回了「框架自己的公设形式」——**缺口没有消失，但它现在落在框架自认为属于公设的那一层**。
+
+这是本批的全部推进内容，不更多。
+
+### §262.5 诚实边界
+
+1. `f² = 2^f` 在本模块是**前提**，不是结论。它的语义动机（自指）属框架解释，不是定理。**缺口没有消失，只是上移。**
+2. 非退化约束写成 `3 ≤ f`。取 `2 ≤ f` 会多出 `f = 2`（`N_active = 1`，单层）。为什么排除 `f = 2` 是框架判断（「层数不足」），本模块只把它写成不等式前提，未给理由。
+3. 本模块**不新增任何常数**：全部结论由 `sq_selfref_iff_four` 与 `CliffordDimTheorem` 合成，两条依赖已各自单独机检。
+4. `end_to_end_clifford` / `end_to_end_even` 仍以 `Q` 为参数，未把 `Q` 从参数变成具体构造——§261.7 第 2 条未做。
+5. `two_mul_finrank_even` 的 `[FiniteDimensional]` 前提仍未在定理内消掉——§261.7 第 1 条未做。
+6. 本批**不**改 `SpacetimeDimensionTwoPostulates` 模块头第 2、5、6 条（「为何 `N_gen = 3` 未导出」「S150 几何解释未证」「G4 未闭合」），三条继续成立。
+7. 「缺口落在公设层」是**口径判断**，不是定理。本批没有、也不能机检「某一层属于公设」。
+
+### §262.6 复核
+
+- 单模块 `lake build MUFPFormalization.DimensionChainClosure`：**3092 jobs / 0 error / 0 warning**（45s）。
+- 库根 `lake build MUFPFormalization`：**4189 jobs / 0 error / 10 warning**，warning 全部落在既有文件（`ICVerification`、`SignatureFiber`、`RAP4`、`RAP5a`、`SpectralBundle/Core`、`SpectralBundle/PinchTopology`、`HallEmergence`），本模块 0 条；PANIC 540 属既有噪声。
+- 审计刷新：`MODULES=648 / CLOSURE=484 / ORPHANS=164 / MISSING_OLEAN=1(Scratch198) / SORRY_LINES=0`，`7885 theorem / 622 lemma / 939 def`，自洽链 `648 = 484 + 164`。
+- 库根：467 行 / 444 imports，末行 `import MUFPFormalization.DimensionChainClosure`。
+
+### §262.7 下一步
+
+1. §261.7 第 1 条：`two_mul_finrank_even` 的 `[FiniteDimensional]` 由 `FiniteDimensional.of_finrank_pos` 在定理内补出，消除调用方前提。
+2. §261.7 第 2 条：把 `Q` 从参数换成 `M = Fin 4 → ℝ` 上的具体构造，使 `end_to_end_even` 完全自足。
+3. 若口径位移被接受，则可讨论是否把 `SpacetimeDimensionTwoPostulates` 第 2 条（「为何 `N_gen = 3` 未导出」）改写为「`N_gen = 3` 由生成方程锁定，生成方程本身是公设」——**须用户裁决**，本批未动。
+4. `B = 3·J` 的形状仍无来源（§209 L18822 原判），本批未触碰。
