@@ -457,3 +457,4 @@ import MUFPFormalization.MixedQuarticCerts
 import MUFPFormalization.RollePoly
 import MUFPFormalization.CubicCritical
 import MUFPFormalization.CriticalValley
+import MUFPFormalization.ValleyAtH
