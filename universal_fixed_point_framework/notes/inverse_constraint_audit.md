@@ -21371,3 +21371,133 @@ T1 从「完全无工具」推进到「有最小可用件，且已在三档形�
 - 库根 `src/MUFPFormalization.lean` **456 行 / 433 imports**，末行 `import MUFPFormalization.MixedQuarticCerts`。
 - 审计 `MODULES=637 / ROOT_IMPORTS=433 / CLOSURE=472 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/ STALE_OLEAN_MTIME=219 / SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明量 **7718 theorem / 622 lemma / 939 def**（Δ = +1 模块、+1 闭包、+15 theorem、+0 lemma、+0 def——2 个 `noncomputable def` 按 `s257` 行首口径不入 `def` 列）。
 - 自洽核验：`637 = 472 + 165`。
+## §252 T1 剩余关口的改写：Rolle 回归、「区间内恰一根」与四档精确化
+
+### §252.0 先要推翻的前提
+
+第 302 批把「本 toolchain 无 Rolle／MVT」写成 S3 两根／零根两档的**工具缺失**，并据此把剩余缺口登记为
+「一条缺失引理」；第 303 批沿用该判定，把「2 档／0 档需谷底最小值 ⟹ 需 Rolle」写进 §251.6。
+
+本条第一件事是复核这条判定本身。第 302 批的判据是 `#check` 报 `unknown constant`，而 `unknown constant`
+只说明**当前文件的 import 闭包里没有这个名字**，不说明 Mathlib 没有它。用宽 import 重探的结果：
+
+| 名字 | 第 302 批判定 | 本条实测 | 所在模块 |
+|---|---|---|---|
+| `exists_deriv_eq_zero`（Rolle） | unknown | **存在** | `Mathlib.Analysis.Calculus.Deriv.MeanValue` |
+| `exists_hasDerivAt_eq_slope`（MVT） | unknown | **存在** | 同上 |
+| `Polynomial.differentiable` | unknown | **存在** | `Mathlib.Analysis.Calculus.Deriv.Polynomial` |
+| `Polynomial.hasDerivAt` | — | **存在** | 同上 |
+| `HasDerivAt.deriv` | — | **存在** | 同上 |
+| `Polynomial.exists_root_derivative_between` | unknown | 确实不存在 | — |
+| `Polynomial.Sturm`／`card_root_le_degree`／`exists_root_of_sign` | 无 | 仍无（第 300 批结论仍成立） | — |
+
+故「无 Rolle／MVT」是**窄 import 的产物**，不是 Mathlib 缺失。此条按「推翻旧前提」规格记录（与 §169
+同型）：它**不改变**任何已机检结论的真值（§250／§251 的定理都无条件成立），改变的是**缺口类型**——
+S3 的两档不再是「工具买不到」，而是「据此往下推的工作量」。第 303 批 §251.6 里「Rolle 缺席」四字，
+自此应读作「Rolle 曾被误判缺席」。
+
+### §252.1 模块与定理清单
+
+新模块 `RollePoly.lean`（173 行 / 6989 字符 / 8451 字节 / 10 theorem / 0 def / 0 sorry / 0 warning，
+命名空间 `MUFPF.RollePoly`，import `RealRootCount` ＋ `MixedQuarticCerts` ＋
+`Mathlib.Analysis.Calculus.Deriv.MeanValue` ＋ `Mathlib.Analysis.Calculus.Deriv.Polynomial` ＋
+`Mathlib.Tactic`）：
+
+| 定理 | 内容 |
+|---|---|
+| `poly_rolle_between` | 端点等值 ⟹ `∃ c ∈ Ioo a b`，`(derivative p).eval c = 0` |
+| `poly_mvt_slope` | `∃ c ∈ Ioo a b`，`(derivative p).eval c = (p.eval b − p.eval a)/(b − a)` |
+| `exists_unique_root_Ioo_neg_pos` | 左负右正 ＋ 开区间无临界点 ⟹ 开区间内**恰一根** |
+| `exists_unique_root_Ioo_pos_neg` | 左正右负 ＋ 同上 ⟹ 恰一根 |
+| `exists_unique_root_Ioo_of_mul_neg` | 端点乘积为负 ＋ 同上 ⟹ 恰一根（两个定型的分派） |
+| `mixedShift_natDegree` | 混型四次式次数恒为 4（首项 `X⁴`，与 `e`、`q` 无关） |
+| `card_eq_four_mixed` | §251 双证书窗口内互异实根数**恰为 4** |
+| `card_eq_four_mixed_single` | 单证书版（`e > 1/100`、`0 < q < b₂`）恰 4 |
+| `card_four_at_eighth` | `e = 1/8`、`q = 1/5` ⟹ 恰 4 |
+| `card_four_near_h` | `e = 3/25`、`q = 41/200` ⟹ 恰 4 |
+
+### §252.2 证明结构与四个技术摩擦
+
+（1）Rolle 的桥接：`exists_deriv_eq_zero` 交出的是 `deriv (fun x => p.eval x) c = 0`，本条要的是
+`(derivative p).eval c = 0`，桥是 `(p.hasDerivAt c).deriv`。
+
+（2）MVT **不需要**桥：`exists_hasDerivAt_eq_slope` 直接交出 `f' c = slope`，而
+`f' = fun x => (derivative p).eval x`，两者在 `c` 上 defeq，`exact hd` 即可。若照 Rolle 的写法加
+`rw [← hbr]`，目标会被改写成 `deriv … c = slope` 而与 `hd` 错位（本条第 2 轮编译正是此错）。
+
+（3）「恰一根」的代价只有一条：唯一性用 Rolle 反证——区间内若有两根 `y ≠ r`，在两根之间取 Rolle 得
+临界点 `c`，由 `a < c < b` 与 `hcrit` 矛盾。故不需要「单调」「`StrictMonoOn`」这一套，只需
+`hcrit : ∀ x ∈ Ioo a b, (derivative p).eval x ≠ 0`。存在性直接复用 §250 的两条变号取根。
+
+（4）恰四根：`mixedShift_natDegree = 4` ＋ §250 的无条件上界 `distinctRoots_card_le_natDegree` ＋
+§250 的 `eq_natDegree_of_natDegree_le_card`。§251 的 `4 ≤ card` 与次数上界 `card ≤ 4` 一夹即得
+`card = 4`——**四档由「下界」升为「精确判定」**。
+
+四个摩擦（下次直接复用）：
+
+1. `exists_deriv_eq_zero` 在 `Deriv.MeanValue`，**不在** `MeanValue`；探针必须宽 import。
+2. `rw [h] at hr0`（`h : a = r`、`hr0 : p.eval r = 0`）找不到 `a`，必须 `rw [← h]`；反方向（`h : r = b`）才是 `rw [h]`。
+3. `exact hcrit c ⟨by linarith, by linarith⟩ hcz` 会失败：`c ∈ Set.Ioo y r` 的两个分量须显式喂给
+   `linarith`，且 `y < r` 与 `r < y` 两分支的界不同，故统一写 `linarith [hra, hrb, hya, hyb, hlt, hc.1]`（超集无害）。
+4. `mixedShift_natDegree` 用 `rw [mixedShift, mixedBase]; compute_degree!` 一次过；不要手工拼
+   `natDegree_mul`／`natDegree_add_eq_left_of_natDegree_lt`（后者参数顺序易错）。
+
+### §252.3 独立复核（种子 2522526，0 失败）
+
+| 组 | 标的 | 结果 |
+|---|---|---|
+| A | 窗口内混型四次式**恰 4 个互异实根**、次数 4、首项 1 | 400/400 |
+| B | 端点等值 ⟹ `∃c ∈ (a,b)` 使 `p'(c) = 0`（随机 2–5 次式，减直线构造等值） | 400/400 |
+| C | 端点异号 ＋ 开区间无 `p'` 零点 ⟹ 区间内恰 1 根 | 203/203（前提成立样本） |
+| D | `∃c ∈ (a,b)` 使 `p'(c) = 斜率` | 400/400 |
+| E | 越过 `b₂` 的 200 例中 180 例不足 4 根 | 180/200 |
+
+复核脚本自身出过两次错，都留作反证：A 组先把常数项写错（`np.append(c, 0.0)` 把四次式抬成五次式，
+483 例假失败）；D 组在 `deg = 1` 时 `p' ≡ 斜率` 使被减式恒零、`np.roots` 返回空集，81 例假失败。
+两处都是**脚本**的错，不是定理的错——这正是「先证伪」流程该显出来的东西。
+
+### §252.4 未给部分与下一批落点
+
+零根侧与两根侧的真门槛不是 Rolle，而是**三次式临界点的有理夹逼**。`u = t − 1` 坐标下
+`g(u) = u(u²−1)(u−e) = u⁴ − e u³ − u² + e u`、`g'(u) = 4u³ − 3e u² − 2u + e`。
+`e = h` 时数值：
+
+- 三个临界点 `u = −0.693228193 / +0.060777215 / +0.723957329`，即 `t = 0.306771807 / 1.060777215 / 1.723957329`；
+- 谷值 `g = −0.293555927337（谷一）/ +0.003707718416（中间极大）/ −0.207384025003（谷二）`，
+  即 `q₁ = 0.293555927337065`、`q₂ = 0.207384025002523`（与 §202.4 逐位一致）；
+- 有理夹逼（已数值校验，`g'` 在两端异号）：`u₁ ∈ (−3/4, −2/3)`、`u₂ ∈ (1/17, 1/16)`、`u₃ ∈ (5/7, 3/4)`。
+
+下一批的对象：① 把三个临界点逐个夹进有理区间（`e` 变动时逐点复核收敛性）；② 由夹逼区间给谷值的上下界，
+再以 §252 的唯一根定理把 `q₁`、`q₂` 夹成有理区间；③ 以「`q > 上界(q₁)` ⟹ 无根」「`q ∈ (上界(q₂), 下界(q₁))`
+⟹ 恰两根」两句收束，三档才齐。
+
+### §252.5 与 §250／§251 的接口（必须写清的界限）
+
+§251 的四段介值区间 `[0, 1/3]`、`[1/3, 1]`、`[1+e, 50/29]`、`[50/29, 2]` **不是**单调段：
+`c₁ = 0.306771807` 落在第一段内，`c₃ = 1.723957329` 落在第三段内（`1+e = 1.122`、`50/29 = 1.7241`，
+已数值确认）。故 §252 的「恰一根」工具**不能**把那四段直接收紧成每段一根；四档的精确性来自次数封顶，
+不是来自分段唯一性。不写清这条，下一步会误以为「四段已各一根」。
+
+### §252.6 T1 与 S3 的状态（本批后）
+
+- **T1 仍不划掉。** 但缺口性质改写：不再是「Rolle 买不到」，而是「三次根定位尚未做」。这是同一栏位下
+  从工具缺失到工作量的降级，须在账本里明确，不能含糊成「进展」。
+- **S3 仍不清偿。** 三档中「4 档」已由下界升为精确（`card = 4`），2 档与 0 档仍空，即 1/3 档变实。
+- 支撑仍 7（清偿 5、余 2）；Lean 可承接 30；主干 8 全清偿；冻结 16；本体缺口 B1／B2；待裁决八组；
+  记账 A1–A4 均未动。本批**不代拍**任何理论裁决。
+
+### §252.7 机器面
+
+- 模块 3129 jobs 成功；库根 **4152 jobs / 0 error / 10 warning / 540 PANIC / 0 sorry**；10 条警告与
+  第 301–303 批逐字同一集合（`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、
+  `RAP5a_explicit_adjunction` 413、`SignatureFiber` 342、`HallEmergence` 1170、
+  `SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492）。
+- 审计：`MODULES=638 / ROOT_IMPORTS=434 / CLOSURE=473 / ORPHANS=165 / MISSING_OLEAN=1（Scratch198）/
+  STALE_OLEAN_MTIME=219 / SORRY_LINES=0 / BROAD_SORRY_HITS=0`；声明 **7728 theorem / 622 lemma / 939 def**
+  （Δ = +1 模块 / +1 闭包 / +10 theorem / +0 lemma / +0 def）；`638 = 473 + 165` 自洽。
+- 库根 `src/MUFPFormalization.lean` **457 行 / 434 imports**，末行 `import MUFPFormalization.RollePoly`。
+
+### §252.8 口径
+
+本批只动机检侧与账本口径：不改任何物理读数、不改框架常数、不新增记账条目、不动 S2 的待裁决改写、
+不删 `Scratch198.lean`（仍待裁决）。
