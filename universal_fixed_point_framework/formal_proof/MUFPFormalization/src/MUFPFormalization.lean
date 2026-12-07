@@ -453,3 +453,4 @@ import MUFPFormalization.E4AugThreeBundle
 import MUFPFormalization.DetAugSlopeAudit
 import MUFPFormalization.NewtonThreeGeneral
 import MUFPFormalization.RealRootCount
+import MUFPFormalization.MixedQuarticCerts
