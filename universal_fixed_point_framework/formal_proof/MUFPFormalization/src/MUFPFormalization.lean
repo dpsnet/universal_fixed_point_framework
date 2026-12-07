@@ -462,3 +462,4 @@ import MUFPFormalization.BandRoots
 import MUFPFormalization.CouplingAnchor
 import MUFPFormalization.PowerBaseGenerator
 import MUFPFormalization.PowerBaseChain
+import MUFPFormalization.LockIndependenceAudit
