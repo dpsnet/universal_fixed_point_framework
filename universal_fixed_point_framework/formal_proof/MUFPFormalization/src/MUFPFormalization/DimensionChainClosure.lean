@@ -32,6 +32,8 @@ Clifford 代数 16 维、偶部 8 维**。
 -/
 
 import Mathlib.Tactic
+import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.LinearAlgebra.Pi
 import MUFPFormalization.ConstantDualForms
 import MUFPFormalization.CliffordDimTheorem
 
@@ -107,5 +109,51 @@ theorem dimension_chain_verdict (f : ℕ) (hf : 3 ≤ f) (h : f ^ 2 = 2 ^ f) :
   ⟨selfref_forces_four f hf h, selfref_forces_kmax f hf h,
    selfref_forces_sigma f hf h, selfref_forces_active f hf h,
    selfref_two_faces f h⟩
+
+/-! ## 4 自足落地：`Q` 从参数变成具体构造（§262.7 第 2 条） -/
+
+/-- `ℝ^4` 上的标准正定二次型 `x ↦ ∑ i, x i ^ 2`（即 `Cℓ(1,3)` 所在域的标量部分）。 -/
+noncomputable def stdQ : QuadraticForm ℝ (Fin 4 → ℝ) :=
+  ∑ i, (QuadraticMap.sq (R := ℝ) (A := ℝ)).comp (LinearMap.proj i)
+
+/-- `stdQ` 的点值展开。 -/
+theorem stdQ_apply (x : Fin 4 → ℝ) : stdQ x = ∑ i, x i * x i := by
+  simp [stdQ, QuadraticMap.sq_apply, QuadraticMap.comp_apply, LinearMap.proj_apply]
+
+/-- 标准基向量 `e_i` 上的值恒为 1（故非迷向）。 -/
+theorem stdQ_single (i : Fin 4) : stdQ (Pi.single i (1 : ℝ)) = 1 := by
+  rw [stdQ_apply, Finset.sum_eq_single i]
+  · simp
+  · intro j _ hj
+    simp [Pi.single_eq_of_ne hj]
+  · intro h
+    exact absurd (Finset.mem_univ _) h
+
+/-- `e_i` 非迷向。 -/
+theorem stdQ_single_ne_zero (i : Fin 4) : stdQ (Pi.single i (1 : ℝ)) ≠ 0 := by
+  rw [stdQ_single i]
+  norm_num
+
+set_option linter.style.haveILetI false in
+/-- **自足版：偶部 8 维**。`Q`、`v`、非迷向性、`Invertible 2` 全在定理内部给出，
+    调用方不再传任何参数。 -/
+theorem end_to_end_even_selfcontained :
+    Module.finrank ℝ (evenOdd stdQ 0) = 8 := by
+  haveI : Invertible (2 : ℝ) := invertibleOfNonzero (by norm_num)
+  exact MUFPF.CliffordDimTheorem.even_states_four (Pi.basisFun ℝ (Fin 4)) stdQ
+    (Pi.single 0 (1 : ℝ)) (stdQ_single_ne_zero 0)
+
+set_option linter.style.haveILetI false in
+/-- **自足版：全态 16 维**。 -/
+theorem end_to_end_clifford_selfcontained :
+    Module.finrank ℝ (CliffordAlgebra stdQ) = 16 := by
+  haveI : Invertible (2 : ℝ) := invertibleOfNonzero (by norm_num)
+  exact MUFPF.CliffordDimTheorem.clifford_states_four (Pi.basisFun ℝ (Fin 4)) stdQ
+
+/-- **自足总述**：`ℝ^4` 上标准二次型的 Clifford 代数 16 维、偶部 8 维，两条同时成立。 -/
+theorem selfcontained_verdict :
+    Module.finrank ℝ (CliffordAlgebra stdQ) = 16 ∧
+    Module.finrank ℝ (evenOdd stdQ 0) = 8 :=
+  ⟨end_to_end_clifford_selfcontained, end_to_end_even_selfcontained⟩
 
 end MUFPF.DimensionChainClosure

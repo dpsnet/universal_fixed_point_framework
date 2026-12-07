@@ -202,4 +202,28 @@ theorem even_states_four_real (b : Module.Basis (Fin 4) ℝ (Fin 4 → ℝ))
   haveI : Invertible (2 : ℝ) := invertibleOfNonzero (by norm_num)
   exact even_states_four b Q v hv
 
+/-! ## 7 消掉调用方的 `[FiniteDimensional]` 前提（§262.7 第 1 条） -/
+
+omit [DecidableEq Idx] in
+/-- **Clifford 代数自动有限维**：只要给定基 `b`，`FiniteDimensional` 不需外部前提。
+
+    由 `finrank_clifford` 给 `finrank = 2 ^ card Idx > 0`，经
+    `FiniteDimensional.of_finrank_pos` 反推。 -/
+theorem finiteDimensional_clifford (b : Module.Basis Idx R M) [Invertible (2 : R)] :
+    FiniteDimensional R (CliffordAlgebra Q) := by
+  have hpos : 0 < Module.finrank R (CliffordAlgebra Q) := by
+    rw [finrank_clifford b Q]
+    exact pow_pos (by norm_num) _
+  exact FiniteDimensional.of_finrank_pos hpos
+
+set_option linter.style.haveILetI false in
+omit [DecidableEq Idx] in
+/-- **取半恒等（无前提版）**：`2 * finrank even = finrank Clifford`，`FiniteDimensional`
+    由 `finiteDimensional_clifford` 内部补出，调用方不再需要提供。 -/
+theorem two_mul_finrank_even' (b : Module.Basis Idx R M) (v : M) (hv : Q v ≠ 0)
+    [Invertible (2 : R)] :
+    2 * Module.finrank R (evenOdd Q 0) = Module.finrank R (CliffordAlgebra Q) := by
+  haveI := finiteDimensional_clifford Q b
+  exact two_mul_finrank_even Q v hv
+
 end MUFPF.CliffordDimTheorem

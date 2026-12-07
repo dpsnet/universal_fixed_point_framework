@@ -22677,8 +22677,8 @@ G4 的缺口形态被改写：
 1. `f² = 2^f` 在本模块是**前提**，不是结论。它的语义动机（自指）属框架解释，不是定理。**缺口没有消失，只是上移。**
 2. 非退化约束写成 `3 ≤ f`。取 `2 ≤ f` 会多出 `f = 2`（`N_active = 1`，单层）。为什么排除 `f = 2` 是框架判断（「层数不足」），本模块只把它写成不等式前提，未给理由。
 3. 本模块**不新增任何常数**：全部结论由 `sq_selfref_iff_four` 与 `CliffordDimTheorem` 合成，两条依赖已各自单独机检。
-4. `end_to_end_clifford` / `end_to_end_even` 仍以 `Q` 为参数，未把 `Q` 从参数变成具体构造——§261.7 第 2 条未做。
-5. `two_mul_finrank_even` 的 `[FiniteDimensional]` 前提仍未在定理内消掉——§261.7 第 1 条未做。
+4. `end_to_end_clifford` / `end_to_end_even` 仍以 `Q` 为参数，未把 `Q` 从参数变成具体构造——**已由本节 §262.8 补做**（`stdQ` 具体构造 ＋ `end_to_end_even_selfcontained`）。
+5. `two_mul_finrank_even` 的 `[FiniteDimensional]` 前提仍未在定理内消掉——**已由 §262.8 补做**（`two_mul_finrank_even'`）。
 6. 本批**不**改 `SpacetimeDimensionTwoPostulates` 模块头第 2、5、6 条（「为何 `N_gen = 3` 未导出」「S150 几何解释未证」「G4 未闭合」），三条继续成立。
 7. 「缺口落在公设层」是**口径判断**，不是定理。本批没有、也不能机检「某一层属于公设」。
 
@@ -22695,3 +22695,31 @@ G4 的缺口形态被改写：
 2. §261.7 第 2 条：把 `Q` 从参数换成 `M = Fin 4 → ℝ` 上的具体构造，使 `end_to_end_even` 完全自足。
 3. 若口径位移被接受，则可讨论是否把 `SpacetimeDimensionTwoPostulates` 第 2 条（「为何 `N_gen = 3` 未导出」）改写为「`N_gen = 3` 由生成方程锁定，生成方程本身是公设」——**须用户裁决**，本批未动。
 4. `B = 3·J` 的形状仍无来源（§209 L18822 原判），本批未触碰。
+### §262.8 补强：消掉调用方前提与自足落地
+
+§262.7 的第 1、2 条在同批内做完，两处补强。
+
+**第 1 条：`[FiniteDimensional]` 前提消除**（`CliffordDimTheorem.lean` 新增 §7，205 → 227 行，11 → 13 theorem）：
+
+- `finiteDimensional_clifford (b : Module.Basis Idx R M) [Invertible (2 : R)] : FiniteDimensional R (CliffordAlgebra Q)`——由 `finrank_clifford` 给 `finrank = 2^card Idx > 0`，再经 `FiniteDimensional.of_finrank_pos` 反推。
+- `two_mul_finrank_even' (b) (v) (hv) [Invertible (2 : R)]`——内部补 `FiniteDimensional`，调用方不再传。
+
+两个必要条件都不是可省的：`FiniteDimensional` 不能从 `[Fintype Idx]` 自动得到（`CliffordAlgebra Q` 无全局 instance），必须经基与维数正值；`[Invertible (2 : R)]` 也不能省，`equivExterior` 需要它。首轮探针正是漏了这两条，报 `Invertible 2` 与 `Fintype Idx` 两个 synthesize 失败。
+
+**第 2 条：`Q` 从参数变具体构造**（`DimensionChainClosure.lean` 新增 §4，111 → 159 行，8 → 14 theorem ＋ 1 def）：
+
+```lean
+noncomputable def stdQ : QuadraticForm ℝ (Fin 4 → ℝ) :=
+  ∑ i, (QuadraticMap.sq (R := ℝ) (A := ℝ)).comp (LinearMap.proj i)
+```
+
+- `stdQ_apply : stdQ x = ∑ i, x i * x i`；`stdQ_single : stdQ (Pi.single i 1) = 1`；`stdQ_single_ne_zero`。
+- `end_to_end_even_selfcontained : finrank ℝ (evenOdd stdQ 0) = 8`
+- `end_to_end_clifford_selfcontained : finrank ℝ (CliffordAlgebra stdQ) = 16`
+- `selfcontained_verdict` 打包两条。
+
+**本批遇到的实质障碍**（值得记）：`∑ i, Q_i` 是**函数级**求和，`Finset.sum_eq_single` 的第二个子目标要求 `f b = 0`，而在函数层 `QuadraticMap.sq.comp (proj j)` 根本不是零映射——首轮写法在函数层求和，直接卡死。正确路径是先证点值展开 `stdQ_apply`（`∑` 落到标量层），再在标量层用 `sum_eq_single`，此时 `f b = x b * x b = 0` 才成立。第二处：`QuadraticMap.sq` 的求值需 `sq_apply` ＋ `comp_apply` ＋ `proj_apply` 三条引理联用，缺一条 `simp` 就停。
+
+**诚实边界**：`stdQ` 是**标准正定**二次型 `∑ x_i²`，不是 `Cℓ(1,3)` 的号差二次型 `x₀² − x₁² − x₂² − x₃²`。Clifford 代数维数只依赖 `D` 与「非退化」，故 16 与 8 两个数与号差无关；但**本模块没有**从 Lorentz 号差构造 `Q`，故「自足」的准确含义是「`ℝ^4` 上一个具体非退化二次型」，不是「具体到物理号差」。这一条若要做，需另证号差型非退化（`det = −1 ≠ 0`）与 `e_0` 在其下的值 `= 1`。
+
+**复核**：`DimensionChainClosure` 3092 jobs／0 error／0 warning；`CliffordDimTheorem` 1859 jobs／0 error／0 warning；库根 4189 jobs／0 error／10 warning（全落既有文件）；审计 `MODULES=648 / CLOSURE=484 / ORPHANS=164 / SORRY_LINES=0`，声明量 `7893 theorem / 622 lemma / 939 def`（Δ +8 theorem 对本批首轮 7885）。

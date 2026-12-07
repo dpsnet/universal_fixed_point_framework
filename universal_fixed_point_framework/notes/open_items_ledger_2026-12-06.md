@@ -140,7 +140,7 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 
 结算：B1、B2 **均不结清**（负债条目数仍 2）；支撑 7、清偿 5、余 2 不变；Lean 可承接 30 不变；不新增记账条目；**不代拍**「内生 vs 公设化」、不改 `SpacetimeDimensionTwoPostulates` 模块头。诚实边界七条在 §262.5，最要紧的是第 1 条（生成方程是前提不是结论）与第 7 条（「缺口落公设层」是口径判断，不是定理）。
 
-构建：`lake build MUFPFormalization.DimensionChainClosure` 3092 jobs／0 error／0 warning；库根 4189 jobs／0 error／10 warning（全落既有文件，本模块 0 条；PANIC 540 属既有噪声）；库根 imports 443 → 444。审计刷新 `MODULES=648 / CLOSURE=484 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0`，声明量 `7885 theorem / 622 lemma / 939 def`（Δ +8 theorem、+1 模块、+1 闭包）。
+同批补强（§262.8）：§262.7 第 1、2 条一并做完——`CliffordDimTheorem.lean` 增 `finiteDimensional_clifford` 与 `two_mul_finrank_even'`，消掉调用方的 `[FiniteDimensional]` 前提（须 basis 与 `[Invertible 2]`，二者不可省）；`DimensionChainClosure.lean` 增 `stdQ : QuadraticForm ℝ (Fin 4 → ℝ) := ∑ i, x i²` 与自足版 `end_to_end_even_selfcontained`（8）／`end_to_end_clifford_selfcontained`（16）／`selfcontained_verdict`，`Q`、`v`、非迷向性、`Invertible 2` 全在定理内给出。实质障碍：`∑ i, Q_i` 是函数级求和，`sum_eq_single` 的 `f b = 0` 子目标在函数层不成立，必须先证点值展开再在标量层求和。边界：`stdQ` 是标准正定型，非 `Cℓ(1,3)` 号差型；维数只依赖 `D` 与非退化，故 16／8 与号差无关，但本模块未从 Lorentz 号差构造。模块体量：`DimensionChainClosure` 111 → 159 行／14 theorem／1 def；`CliffordDimTheorem` 205 → 227 行／11 → 13 theorem；两模块均 0 error／0 warning。构建：`lake build MUFPFormalization.DimensionChainClosure` 3092 jobs／0 error／0 warning；库根 4189 jobs／0 error／10 warning（全落既有文件，本模块 0 条；PANIC 540 属既有噪声）；库根 imports 443 → 444。审计刷新 `MODULES=648 / CLOSURE=484 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0`，声明量 `7885 theorem / 622 lemma / 939 def`（Δ +8 theorem、+1 模块、+1 闭包）。
 
 第 313 批 `k_max = 2^(D−1)` 的定理级来源：Clifford 维数绕开 PBW，偶部取半走 `ι v` 乘法（**定理产出，非清偿**，§261，`MUFPF.CliffordDimTheorem`，205 行／11 theorem／3 def／0 sorry／0 warning）：
 
