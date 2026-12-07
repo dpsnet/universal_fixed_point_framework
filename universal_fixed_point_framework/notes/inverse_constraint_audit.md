@@ -22516,3 +22516,95 @@ G4 的缺口形态被改写：
 2. `ab_family` 必须写成 ℤ 版：ℕ 版在 `k = 0` 处 `2·0·1 − 1` 会截断成 0，恒等式不成立；ℤ 版 `ring` 一次过。
 3. `vieta_full_bridge` 直接 `constructor <;> intro h <;> nlinarith` 比先 `ring_nf` 更省事；两步 `rw` 串联（`rw [vieta_in_t, vieta_factor_bridge]`）能一次过。
 4. 检索 Mathlib 时 `Select-String` 对 `>`、`^` 等正则元字符需转义或改用多模式；本批用三种互补模式确认 0 命中，避免单模式漏检。
+
+> **第 313 批订正（§261.0）**：§260.5 与账本第 312 批段记「Mathlib 没有 Clifford 代数维数定理」，属检索口径不足——Mathlib 有 `CliffordAlgebra.equivExterior`（`Contraction.lean` L353）＋ `Module.Basis.ExteriorAlgebra`（`ExteriorAlgebra/Basis.lean` L30），维数可由外部代数基直接得出，不必自建 PBW。结论方向（`k_max = 2^D` 是唯一承重前提）不变。
+
+## §261 `k_max = 2^(D−1)` 的定理级来源：Clifford 维数经外部代数绕开 PBW，偶部取半走 `ι v` 乘法
+
+### §261.0 起点与一处自我订正
+
+第 312 批（§260）把「为何时空是 4 维」的三条锁定路径收敛到一个承重前提 `k_max = 2^D`，并在该批末尾把下一步定为「自建 PBW／Clifford 维数定理」。那个判断是**错的**，本批开头即订正：
+
+§260 的检索只在 `Mathlib/LinearAlgebra/CliffordAlgebra/` 下按 `finrank … 2 ^`、`rank_eq`、`card_basis` 三种模式匹配，得 0 命中，据此记「Mathlib 没有 Clifford 代数维数定理」。实际 Mathlib 不需要这条定理也能给出维数，因为它有两条更强的结构化事实：
+
+1. `CliffordAlgebra.equivExterior [Invertible (2 : R)] : CliffordAlgebra Q ≃ₗ[R] ExteriorAlgebra R M`（`Mathlib/LinearAlgebra/CliffordAlgebra/Contraction.lean` L353，实为 `changeFormEquiv changeForm.associated_neg_proof`）；
+2. `Module.Basis.ExteriorAlgebra : Basis (Finset ι) R (ExteriorAlgebra R M)`（`Mathlib/LinearAlgebra/ExteriorAlgebra/Basis.lean` L30）。
+
+基的指标集是 `Finset ι`，故外部代数维数 `= card (Finset ι) = 2 ^ card ι`。Clifford 经模同构搬过去即可。**PBW 完全不必碰。**
+
+订正的性质是「检索口径不足」而非「结论方向错」：`k_max = 2^D` 仍是唯一承重前提，只是「补它需要自建 PBW」这个成本判断被推翻。
+
+### §261.1 五条定理链
+
+新模块 `CliffordDimTheorem.lean`（命名空间 `MUFPF.CliffordDimTheorem`，186 行 / 9 theorem / 3 def / 0 sorry / 0 warning），五条主链：
+
+| 序 | 定理 | 陈述 |
+|---|---|---|
+| 1 | `finrank_exterior` | `finrank R (ExteriorAlgebra R M) = 2 ^ Fintype.card Idx` |
+| 2 | `finrank_clifford` | `finrank R (CliffordAlgebra Q) = 2 ^ Fintype.card Idx` |
+| 3 | `finrank_even_eq_finrank_odd` | 存在非迷向 `v` 时，`finrank (evenOdd Q 0) = finrank (evenOdd Q 1)` |
+| 4 | `two_mul_finrank_even` | `2 * finrank (evenOdd Q 0) = finrank (CliffordAlgebra Q)` |
+| 5 | `finrank_even` | `finrank (evenOdd Q 0) = 2 ^ (Fintype.card Idx − 1)` |
+
+第 1、2 条证明各两行：`Module.finrank_eq_card_basis b.ExteriorAlgebra` ＋ `Fintype.card_finset`；第 2 条多一步 `LinearEquiv.finrank_eq (CliffordAlgebra.equivExterior Q)`。
+
+第 4 条用 `Submodule.finrank_add_eq_of_isCompl (evenOdd_isCompl Q)`（`Mathlib/LinearAlgebra/FiniteDimensional/Lemmas.lean` L242）配合第 3 条，`omega` 收口。
+
+第 5 条把 `2 ^ D` 改写成 `2 * 2 ^ (D − 1)`（`conv_lhs` ＋ `pow_succ'`），再 `Nat.mul_left_cancel` 约掉 2。
+
+### §261.2 取半为什么不能走 `equivExterior`
+
+`equivExterior` 是**改二次型**的模同构（把 `Q` 换成 `−Q` 的关联型），它**不保 `ZMod 2` 分级**：`CliffordAlgebra` 的偶／奇部按 `ι` 生成元的次数奇偶划分，而 `equivExterior` 走的是 `changeFormEquiv`，不追踪单项式次数。因此外部代数的「偶部」不能原样搬回来。
+
+故取半另走 `ι v` 乘法路线：取非迷向向量 `v`（`Q v ≠ 0`），
+
+- `evenToOdd : evenOdd Q 0 →ₗ evenOdd Q 1`，`x ↦ ι v * x`；
+- `oddToEven : evenOdd Q 1 →ₗ evenOdd Q 0`，`y ↦ (Q v)⁻¹ • (ι v * y)`。
+
+落部资格由 `evenOdd_mul_le Q i j : evenOdd Q i * evenOdd Q j ≤ evenOdd Q (i + j)`（`Grading.lean` L54）给出，`1 + 1 = 0` 在 `ZMod 2` 里由 `decide` 关闭。互逆由 `ι_sq_scalar : ι Q m * ι Q m = algebraMap R _ (Q m)`（`Basic.lean` L122）给出：`ι v * ι v = Q v`，`(Q v)⁻¹ • (Q v) = 1`。
+
+「非迷向」这一前提是**实质**的，不是技术噪声：退化二次型上 `(Q v)⁻¹` 不存在，本路线不适用。
+
+### §261.3 `D = 4` 落地：`16` 与 `8`
+
+两条推论把维数钉成框架数：
+
+- `clifford_states_four : finrank R (CliffordAlgebra Q) = 16`（`Idx = Fin 4`）；
+- `even_states_four : finrank R (evenOdd Q 0) = 8`（`Idx = Fin 4`，配非迷向 `v`）。
+
+`16 = 2⁴` 正是 `SpacetimeDimensionTwoPostulates.clStateCount := 2 ^ spacetimeDim` 的定义值；`8 = 2³` 正是 `kMax`。
+
+于是框架里两个原本以 `def` 给出的量，现在都有定理级的算术来源，**前提只是「时空维 = 4」与「存在非迷向向量」**。
+
+### §261.4 这一步到底推进了什么，没推进什么
+
+**推进了**：`k_max = 2^D` 从「无来源的独立公设」降为「`D` 的函子像」。负债结构因此改变——原来要同时解释两件事（为什么 `k_max` 是 2 的幂、为什么指数是 3），现在只剩一件（为什么 `D = 4`）。第 312 批清点出的三个侧面（`2^N = 2(N+1)`、`n² − 1 = 2^m`、韦达判别式）共享的承重前提，其内容被抽掉了「`k_max` 是 2 的幂」这一半，只剩下「`D = 4`」这一半。
+
+同时得到一条新的算术接口：`σ⁻¹ = 15 = 2^4 − 1 = 16 − 1`。`16` 现由 `clifford_states_four` 供给，`15` 的「减 1」在 `AlphaChain.lean` L780–830 早已机检为「去掉伪标量冻结层」。故 `σ⁻¹ = 2^D − 1` 现在是两条独立机检的算术合成，而非一条并列观察。
+
+**没推进**：`D = 4` 本身。本模块的 `Idx` 是自由指标集，`Fintype.card Idx = 4` 是被给定的，不是被导出的。`Q` 亦然。「为什么恰是 3 + 1」这一步原封不动，仍在 `SpacetimeDimensionTwoPostulates` 的模块头诚实边界第 2 条里挂着。
+
+换句话说：§260 的缺口是「`k_max = 2^D` 无来源」；本批之后缺口是「`D = 4` 无来源」。**缺口从两条并成一条，但没有消失。** 任何人若把本批读成「`k_max` 已内生」，都是误读。
+
+### §261.5 诚实边界
+
+1. 本模块只机检**维数计数**。`spaceLayerDim = 3`、`timeLayerDim = 1`、`catOrder = 4` 仍是 `def`，模块不导出「为何 3 + 1」。
+2. `finrank_even` 依赖 `1 ≤ Fintype.card Idx`（排除空指标集）；`D = 4` 推论由 `norm_num` 满足。
+3. `FiniteDimensional` 不作为外部前提：`finrank_even` 由 `finrank_clifford` 的正值经 `FiniteDimensional.of_finrank_pos`（`FiniteDimensional/Defs.lean` L140）内部补出。这一条是对「`FiniteDimensional` 是否偷偷成了新公设」的预防性回答——不是。
+4. `Invertible (2 : R)` 是 `equivExterior` 的既有前提，对 `R = ℝ` 自动成立。
+5. 「偶部维数 = `k_max`」这一等同本身是**框架的解释**，不是本模块的定理。本模块只给 `finrank (evenOdd Q 0) = 2^(D−1)`；把它读作「活跃层最大值」属于框架口径，§257 已登记该读法。
+
+### §261.6 机检清单
+
+- 模块：`MUFPF.CliffordDimTheorem`，186 行 / 7179 字符 / 8214 字节 / 9 theorem / 3 def / 0 sorry / 0 warning / 纯 LF 无 BOM。
+- 依赖：`CliffordAlgebra.Contraction`、`CliffordAlgebra.Grading`、`CliffordAlgebra.Even`、`ExteriorAlgebra.Basis`、`Dimension.Finrank`、`FiniteDimensional.Lemmas`、`FiniteDimensional.Defs`。
+- 单模块构建：**1852 jobs / 0 error / 0 warning**。
+- 库根构建（含新 import）：**4188 jobs / 0 error**，warning 全部落在既有文件（`ICVerification`、`SignatureFiber`、`RAP4`、`RAP5a`、`SpectralBundle/Core`、`SpectralBundle/PinchTopology`、`HallEmergence`），本模块 0 条；PANIC 540 属既有噪声。
+- 库根：466 行 / 443 imports，末行 `import MUFPF.CliffordDimTheorem`。
+
+### §261.7 下一步
+
+1. 把第 4 条 `two_mul_finrank_even` 的 `[FiniteDimensional]` 前提也消掉（现由调用方补，未在定理本身内消）。
+2. `D = 4` 的具体实例化：给定 `M = Fin 4 → ℝ` 与具体非迷向二次型，把 `Q` 从参数变成构造，使 `clifford_states_four` / `even_states_four` 完全自足。当前二者仍以 `Q` 为参数。
+3. 攻 `D = 4` 本身——这是 §260 之后剩下的唯一承重缺口，也是本批没有触碰的那一条。
+4. 账本 B1／B2 行尾与 §260 正文中「闭合路径只剩自建 Clifford 维数定理」的表述需按 §261.0 订正。
