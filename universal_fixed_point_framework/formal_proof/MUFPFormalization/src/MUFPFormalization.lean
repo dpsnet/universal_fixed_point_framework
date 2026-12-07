@@ -466,3 +466,4 @@ import MUFPFormalization.LockIndependenceAudit
 import MUFPFormalization.CliffordDimTheorem
 import MUFPFormalization.DimensionChainClosure
 import MUFPFormalization.LorentzSignatureTheorem
+import MUFPFormalization.SignatureAllocation

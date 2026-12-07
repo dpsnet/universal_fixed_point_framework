@@ -22905,3 +22905,67 @@ noncomputable def lorQ : QuadraticForm ℝ (Fin 4 → ℝ) :=
 **但「迹分得开」不等于「迹有内生来源」**——`q − p = b` 仍无出处，§263.8 第 1 条不因本节结清，B1／B2 档位不变。
 
 **与 §263.8 第 3 条的接口**。`Cℓ(1,3)` 与 `Cℓ(3,1)` 在 `D = 4` 下确实同构于 `M₄(ℝ)`（非分次）。本节结论与之不冲突：本节的「不同」是**二次型层**的不同（对角迹／号差签名），不是 **Clifford 代数层**的不同。二次型不同而 Clifford 代数同构，正是「同构不能用来反驳号差结论」的具体形态。
+
+## §264 号差分配律：`q − p = b` 与 `b = 2` 等价（§263.8 第 1 条结清）
+
+§263.9 只把 `(1,3)` 与 `(3,1)` 分开了，并没有回答「`q − p = b` 从哪来」。本节回答它：**它不来自任何新公设，它就是「幂基 = 2」在号差层的等价改写。**
+
+### §264.1 把「空间维」从特例升为一般式
+
+§262 只机检了 `f = 4 ⟹ f − 1 = 3`。本节先补一条对任意 `f` 成立的形式：
+
+- `kMax := 2 ^ spaceLayerDim`（`SpacetimeDimensionTwoPostulates` L68，定义面）；
+- 第 32／262 批的指数面是 `k_max = 2^(f−1)`（`σ⁻¹ = 2^(f−1) − 1` 的同源面）；
+- 两式相等，由 2 的幂单射（`Nat.pow_right_injective`）得 `spaceLayerDim = f − 1`。
+
+即 `spaceDim_eq_fixedpoint_sub_one (f d) (h : 2 ^ d = 2 ^ (f - 1)) : d = f - 1`。**空间维由指数面决定，与 `f` 的具体取值无关**——这一条此前只以注释形式躺在 `ActiveFromCategoryOrder.lean` L143–148。
+
+### §264.2 四条前提，一条算术
+
+| 前提 | 出处 | 性质 |
+|---|---|---|
+| `spaceLayerDim = f − 1` | §264.1 | 定理（本批机检） |
+| `timeLayerDim = 1` | `SpacetimeDimensionTwoPostulates` L59 | **`def`，仍是命名** |
+| `p + q = f` | L62 `spacetimeDim := 3 + 1` 的号差读法 | 定义改写 |
+| `f = b²` | `k_max = f·b = b³`（`ActiveFromPowersCube`） | 定理（本批机检） |
+
+由前三条纯算术得 `q − p = (f − 1) − 1 = f − 2`（`sig_gap_eq_fixedpoint_sub_two`）；代入第四条得 `q − p = b² − 2`。于是
+
+    `q − p = b  ⟺  b² − 2 = b  ⟺  b² − b − 2 = 0  ⟺  (b − 2)(b + 1) = 0  ⟺  b = 2`（`b ≥ 2`）
+
+主结论 `sig_gap_eq_powers_iff_powers_two`：`q − p = b ↔ b = 2`。整条链**没有引入一个新人量**，`b` 从号差条件里被消去。
+
+### §264.3 落盘与机检
+
+模块 `src/MUFPFormalization/SignatureAllocation.lean`：**180 行 / 14 theorem / 0 def / 0 sorry / 0 warning**，命名空间 `MUFPF.SignatureAllocation`，import `Mathlib.Tactic` ＋ `MUFPFormalization.LorentzSignatureTheorem`。九条主定理：
+
+- §1 `pow_two_injective`、`spaceDim_eq_fixedpoint_sub_one`、`spaceDim_eq_three_at_four`
+- §2 `fixedpoint_eq_powers_sq`、`fixedpoint_pos`
+- §3 `sig_sum_eq_fixedpoint`、`sig_gap_eq_fixedpoint_sub_two`
+- §4 `powers_sq_sub_two_eq_self_iff`、`sig_gap_eq_powers_iff_powers_two`、`gap_ne_powers_for_b_three`、`gap_ge_powers_of_three_le`
+- §5 `sig_pair_from_space_dim`、`two_assemblies_same_pair`
+- §6 `signature_allocation_verdict`
+
+构建：模块档 `lake build MUFPFormalization.SignatureAllocation` **3094 jobs / 0 error / 0 warning**；库根档 `lake build MUFPFormalization` **4191 jobs / 0 error / 10 warning**（10 条全落既有基线，与第 315 批补强逐条同址）。
+
+### §264.4 数值证伪（先证伪再证明）
+
+`b = 2..20` 全扫：`f = b²`、`d = f − 1`、`p = 1`、`q = f − 1`，只有 `b = 2` 给出 `gap = 2 = b`；`b ≥ 3` 全部 `gap = b² − 2 > b`。`b² − b − 2 = 0` 的整数解 `{−1, 2}`，`b ≥ 2` 上唯一 `2`。`f·b = b³ ⟹ f = b²` 随机复核 2000/2000。`b = 3` 的最小反例已写成定理 `gap_ne_powers_for_b_three`（`8 − 1 ≠ 3`）。
+
+### §264.5 判词：三段并联收为两段
+
+§263.8 曾把缺口拆成三段并联：`f = 4`（生成方程，公设级）、`f − 1 = 3`（由 `f` 派生）、`q − p = b`（号差分配，新暴露未闭）。本节结清第 1 条并顺带把第二段升为一般式，于是：
+
+- 第一段：`f = 4`（生成方程 `f² = 2^f`，仍属框架自认的公设层，未动）；
+- 第二段：`spaceLayerDim = f − 1`（**定理级，本批机检，不再算缺口**）；
+- 第三段：`q − p = b`（**降为 `b = 2` 的等价改写，不是独立公设**）。
+
+缺口由「三条」收为「`f = 4` 与 `b = 2` 两条」。B1／B2 的条目数仍是 2，不变的是数量，变的是**内容**：此前登记的三段里有两条不再承重。
+
+### §264.6 诚实边界
+
+1. `timeLayerDim := 1` 仍是 `def`。本节证的是「在时间维 = 1 的前提下，`q − p = b` 与 `b = 2` 等价」，**没有**把时间维 = 1 变成定理。§263.7「唯一锁定靠迹」的判词因此不变：迹仍是定义式，只是它的取值不再需要额外前提。
+2. `b ≥ 2` 是框架自设的幂律基条件；`b = 0, 1` 不在作用域。
+3. `f = b²` 走乘法面（`k_max = f·b = b³`）。若改走加法面（`k_max = f + b`），等式与结论都变，本节不覆盖。
+4. `b = 2` 自身的来源仍是 §259 判定的开放项（S202 登记平凡、Clifford 子集计数为定理级）。本节**不代拍它是否已足够**，只说明它是号差分配的唯一定值。
+5. 本节不主张 `q − p = b` 有任何物理动机；它被降级的理由仅是一条算术等价，不存在「因此它在物理上必然成立」的推论。
