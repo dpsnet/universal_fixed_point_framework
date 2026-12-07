@@ -262,4 +262,94 @@ theorem signature_verdict :
   · intro p q h1 h2
     exact trace_pin p q h1 h2
 
+/-! ## 7 置换不变量：`(1,3)` 与 `(3,1)` 不是同一个号差换个名字 -/
+
+/-- 号差 `(3,1)` 的对角：末位取 `−1`、其余三个取 `+1`。 -/
+def lorD31 : Fin 4 → ℝ := fun i => if i = 3 then -1 else 1
+
+theorem lorD31_zero : lorD31 0 = 1 := by unfold lorD31; simp
+
+theorem lorD31_one : lorD31 1 = 1 := by unfold lorD31; simp
+
+theorem lorD31_two : lorD31 2 = 1 := by unfold lorD31; simp
+
+theorem lorD31_three : lorD31 3 = -1 := by unfold lorD31; simp
+
+/-- `(3,1)` 的对角取 `+1` 当且仅当该轴不是第 3 轴。 -/
+theorem lorD31_eq_one_iff (i : Fin 4) : lorD31 i = 1 ↔ i ≠ 3 := by
+  unfold lorD31
+  fin_cases i
+  all_goals simp
+  all_goals norm_num
+
+/-- `(3,1)` 的对角取 `−1` 当且仅当该轴是第 3 轴。 -/
+theorem lorD31_eq_neg_one_iff (i : Fin 4) : lorD31 i = -1 ↔ i = 3 := by
+  unfold lorD31
+  fin_cases i
+  all_goals simp
+  all_goals norm_num
+
+theorem lorD31_pos_card :
+    (Finset.univ.filter (fun i : Fin 4 => lorD31 i = 1)).card = 3 := by
+  rw [show Finset.univ.filter (fun i : Fin 4 => lorD31 i = 1) = {0, 1, 2} from by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+      Finset.mem_singleton, lorD31_eq_one_iff]
+    fin_cases i
+    all_goals simp]
+  simp
+
+theorem lorD31_neg_card :
+    (Finset.univ.filter (fun i : Fin 4 => lorD31 i = -1)).card = 1 := by
+  rw [show Finset.univ.filter (fun i : Fin 4 => lorD31 i = -1) = {3} from by
+    ext i
+    simp [Finset.mem_filter, lorD31_eq_neg_one_iff]]
+  exact Finset.card_singleton 3
+
+/-- **号差的和就是迹**：`(1,3)` 给 `−2`、`(3,1)` 给 `+2`。 -/
+theorem sum_lorD : (∑ i : Fin 4, lorD i) = -2 := by
+  rw [Fin.sum_univ_four, lorD_zero, lorD_one, lorD_two, lorD_three]
+  norm_num
+
+theorem sum_lorD31 : (∑ i : Fin 4, lorD31 i) = 2 := by
+  rw [Fin.sum_univ_four, lorD31_zero, lorD31_one, lorD31_two, lorD31_three]
+  norm_num
+
+/-- **置换不改迹**：`∑ i, d (σ i) = ∑ i, d i`。
+
+    这条不是技术引理，它正是「号差签名 `(p, q)` 是置换不变量」的全部内容：
+    重排坐标轴只能换名，换不掉 `p − q = 迹`。 -/
+theorem trace_is_perm_invariant (σ : Equiv.Perm (Fin 4)) (d : Fin 4 → ℝ) :
+    (∑ i : Fin 4, d (σ i)) = ∑ i : Fin 4, d i :=
+  Equiv.sum_comp σ d
+
+/-- **`(3,1)` 不是 `(1,3)` 的换名**：不存在置换把两者的对角互换。
+
+    §263.2 只用迹区分 `(1,3)` 与 `(3,1)`，此处补上结构版：既然置换保迹、
+    而两迹相差 `4`，就不存在任何坐标重排能把 `(3,1)` 搬到 `(1,3)`。
+    故「哪一维取正」是**号差的实质内容**，不是记号约定。 -/
+theorem no_perm_13_to_31 :
+    ¬ ∃ σ : Equiv.Perm (Fin 4), ∀ i, lorD31 i = lorD (σ i) := by
+  rintro ⟨σ, h⟩
+  have hsum : (∑ i : Fin 4, lorD31 i) = ∑ i : Fin 4, lorD (σ i) :=
+    Finset.sum_congr rfl (fun i _ => h i)
+  rw [trace_is_perm_invariant σ lorD] at hsum
+  rw [sum_lorD31, sum_lorD] at hsum
+  linarith
+
+/-- **打包**：`(1,3)` 的第一个轴取 `+1`，`(3,1)` 的末轴取 `−1`，两者迹不同 `(−2 ≠ 2)`。 -/
+theorem sig13_vs_31_distinct :
+    lorD 0 = 1 ∧ lorD31 3 = -1 ∧ (∑ i : Fin 4, lorD i) ≠ ∑ i : Fin 4, lorD31 i :=
+  ⟨lorD_zero, lorD31_three, by rw [sum_lorD, sum_lorD31]; norm_num⟩
+
+/-- **§7 的判词**：两个号差有相同的正负项总数（`1 + 3 = 4 = 3 + 1`）、相同的非退化性
+    （`det = −1` 两侧都是），但**迹不同**；而迹是置换不变量，故二者不同构。
+    「时间维 = 1」因此在号差层是**实质性选择**，不是命名。 -/
+theorem signature_label_verdict :
+    (∃ p q : ℕ, p + q = 4 ∧ ((-1 : ℝ) ^ q = -1) ∧ p ≠ 1) ∧
+    (¬ ∃ σ : Equiv.Perm (Fin 4), ∀ i, lorD31 i = lorD (σ i)) ∧
+    (∑ i : Fin 4, lorD i) ≠ ∑ i : Fin 4, lorD31 i :=
+  ⟨det_minus_one_not_unique, no_perm_13_to_31,
+   by rw [sum_lorD, sum_lorD31]; norm_num⟩
+
 end MUFPF.LorentzSignatureTheorem
