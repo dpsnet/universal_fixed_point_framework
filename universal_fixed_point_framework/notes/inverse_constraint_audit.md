@@ -22723,3 +22723,162 @@ noncomputable def stdQ : QuadraticForm ℝ (Fin 4 → ℝ) :=
 **诚实边界**：`stdQ` 是**标准正定**二次型 `∑ x_i²`，不是 `Cℓ(1,3)` 的号差二次型 `x₀² − x₁² − x₂² − x₃²`。Clifford 代数维数只依赖 `D` 与「非退化」，故 16 与 8 两个数与号差无关；但**本模块没有**从 Lorentz 号差构造 `Q`，故「自足」的准确含义是「`ℝ^4` 上一个具体非退化二次型」，不是「具体到物理号差」。这一条若要做，需另证号差型非退化（`det = −1 ≠ 0`）与 `e_0` 在其下的值 `= 1`。
 
 **复核**：`DimensionChainClosure` 3092 jobs／0 error／0 warning；`CliffordDimTheorem` 1859 jobs／0 error／0 warning；库根 4189 jobs／0 error／10 warning（全落既有文件）；审计 `MODULES=648 / CLOSURE=484 / ORPHANS=164 / SORRY_LINES=0`，声明量 `7893 theorem / 622 lemma / 939 def`（Δ +8 theorem 对本批首轮 7885）。
+
+## §263 号差型落地：`det = −1` 锁不住 `(1,3)`，「时间维 = 1」在号差层是命名
+
+§262.8 末尾登记了一条边界：`stdQ` 是 `ℝ^4` 上的**标准正定**二次型 `∑ x_i²`，不是
+`Cℓ(1,3)` 的号差型 `x₀² − x₁² − x₂² − x₃²`；维数 16／8 与号差无关，故当时没有构造号差型。
+本批把这条补掉——补完发现，**换到号差型之后，「时间维 = 1」仍然不是号差结构能给出的**。
+这比原来的边界更硬，不是一条技术债，而是一条判别力上限。
+
+### §263.0 目标与预先的期望管理
+
+写这一批前我把「成果」预期设成三条：号差型可构造、非退化可证、Clifford 维数仍为 16／8。
+三条都做成了。但**第四条——「于是号差型自动给出 1 个时间维 + 3 个空间维」——不成立**，
+而这一条才是 §262.8 那条边界希望兑现的东西。下面是它为什么不成立。
+
+### §263.1 号差型的构造与三项验证（`LorentzSignatureTheorem.lean` §1–§3）
+
+```lean
+noncomputable def lorQ : QuadraticForm ℝ (Fin 4 → ℝ) :=
+  (QuadraticMap.sq (R := ℝ) (A := ℝ)).comp (LinearMap.proj (0 : Fin 4))
+  - ∑ i : Fin 3, (QuadraticMap.sq (R := ℝ) (A := ℝ)).comp (LinearMap.proj (i.succ : Fin 4))
+```
+
+三项逐条机检：
+
+| 项 | 内容 | 定理 |
+|---|---|---|
+| 点值 | `lorQ x = x₀² − (x₁² + x₂² + x₃²)` | `lorQ_apply` |
+| 基值 | `lorQ e₀ = 1`；`lorQ e₁ = lorQ e₂ = lorQ e₃ = −1` | `lorQ_e0`／`lorQ_e1`／`lorQ_e2`／`lorQ_e3` |
+| 非迷向 | 四个基方向全 `≠ 0` | `lorQ_all_nondegenerate`（4 条并） |
+| 非退化 | Gram `diag(1,−1,−1,−1)` 的行列式 `= −1 ≠ 0` | `lorGram_det`／`lorGram_det_ne_zero` |
+| 签名 | 正项数 `= 1`、负项数 `= 3`、相加 `= 4` | `lorD_pos_card`／`lorD_neg_card`／`lorD_card_sum` |
+
+`lorD : Fin 4 → ℝ := fun i => if i = 0 then 1 else -1` 是号差的对角；
+`lorD_eq_one_iff (i) : lorD i = 1 ↔ i = 0` 与 `lorD_eq_neg_one_iff (i) : lorD i = -1 ↔ i ≠ 0`
+给出「哪个轴取正」的完整刻画，之后两个计数用 `Finset.filter` 落成 `{0}` 与 `{1,2,3}`。
+
+**接上 §262**：`lorD_card_sum` 给出 `1 + 3 = 4`，与 `DimensionChainClosure.selfref_forces_four`
+的 `f = 4` 同数；`lorGram_det_eq_pow` 把 `det = −1` 写成 `(−1)^{负项数}`，即 `det` **只编码负项数**。
+
+### §263.2 判别力边界：`det = −1` 有两个解，不是一个（本批的实质发现）
+
+原以为「`det ≠ 0` ＋ 号差」就能把 `(1,3)` 与 `(3,1)` 分开。数值侧穷举了 4 维的全部 5 种号差：
+
+```
+  (0,4) det =  1     (1,3) det = -1     (2,2) det =  1
+  (3,1) det = -1     (4,0) det =  1
+```
+
+`det = −1` 的号差有**两个**：`(1,3)` 与 `(3,1)`。Lean 侧两条把它钉死：
+
+- `det_minus_one_iff (q) (hq : q ≤ 4) : ((−1 : ℝ)^q = −1) ↔ (q = 1 ∨ q = 3)`
+  ——「`det = −1`」的精确判别力就是「负项数取 1 或 3」，不是唯一。
+- `det_minus_one_not_unique : ∃ p q, p + q = 4 ∧ (−1)^q = −1 ∧ p ≠ 1`
+  ——存在 `(3,1)` 这种与 `(1,3)` 同 `det` 却 `p ≠ 1` 的号差。
+
+**这条的后果**：非退化判据（`det ≠ 0`）**不能**把时间轴挑出来。此前 §262.8 把「号差型没构造」
+当作缺口，隐含假设是「构造出来就自然有 1 个时间维」；本批证明这个假设是错的。
+
+### §263.3 能唯一锁定的只有两条路，两条都以写进号差的数为前提
+
+**路一：迹**。`trace_pin (p q) (hpq : p + q = 4) (htr : q = p + 2) : p = 1 ∧ q = 3`。
+`q = p + 2` 就是 `p − q = −2` 的移项；而 `p − q` 是号差签名的定义式 `tr = p − q`。
+数值侧同时确认：`trace = −2` 的号差**唯一**是 `(1,3)`（`(0,4)` 给 `−4`、`(3,1)` 给 `+2`）。
+但「迹」在写下号差时就已经写进去了，它不是从别的东西推出来的。
+
+**路二：与幂基挂钩**。`signature_unique (p q f b) (h1 : p + q = f) (h2 : q = p + b)
+(hf : f = 4) (hb : b = 2) : p = 1 ∧ q = 3`——两约束联立得 `(1,3)`。
+
+这一条是本批唯一可能变成**内生**的路径，因为两个输入都有库内出处：
+
+- `f = 4` 来自 `DimensionChainClosure.selfref_forces_four`（生成方程 `f² = 2^f`，§262 已机检）；
+- `b = 2` 是幂基（`FixedPointFactorOrigin.powers`，§258／§259 已审）。
+
+而且 `sig_pair (f b) (hf : f = 4) (hb : b = 2) : (f − 1 − b = 1) ∧ (f − 1 = 3)` 把 `(1,3)`
+写成 `(f − 1 − b, f − 1)`——空间维 `= f − 1 = 3`（这正是 `k_max = 2^(f−1) = 8`、
+`σ⁻¹ = 2^(f−1) − 1 = 15` 的那个指数），时间维 `= q − b = 1`。
+
+**但承重板是第二条约束 `q − p = b`**：为什么号差的正负维数之差必须等于幂基？
+本批**只把它写成前提 `h2`，没有声称它是定理**。这条已挂进账本待裁决（见 §263.5）。
+
+### §263.4 与 §262 的接口：缺口再上移一格
+
+把本批结论并到 §262 的链上，缺口的三级位移现在完整：
+
+1. **§262 之前**：「`D` 是 4 这个整数，没来源」。
+2. **§262**：`D` 不是自由整数，是生成方程 `f² = 2^f`（`f ≥ 3`）的唯一解 ⟹ 缺口变成
+   「为什么生成方程是这个形式」。
+3. **§263（本批）**：即便生成方程给了 `f = 4`、即便把 `Q` 换成号差型，**「哪一维取正」
+   仍不在 `f` 里**。`det` 给不出（两个解），维数给不出（同 16／8，`dim_independent_of_signature`
+   机检了号差型与正定型逐项相等的维数）。
+
+所以现在缺口是**三段并联**，不是一条：
+
+```
+(f = 4)          ← 生成方程（§262，公设级）
+(f − 1 = 3)      ← 由 f 派生（§262，机检）
+(q − p = b)      ← 号差分配律（§263，无来源，待裁决）
+```
+
+前两段已闭。第三段 `q − p = b` 是本批新暴露的、也是唯一还没闭的一环。
+
+**`signature_verdict` 就是这一段的形式化**：
+`(∃ p q, p + q = 4 ∧ det = −1 ∧ p ≠ 1) ∧ (∀ p q, p + q = 4 → q = p + 2 → p = 1 ∧ q = 3)`。
+前半句说「`det` 不够」，后半句说「迹够但迹是输入」。两半合起来就是「号差层的时间维是命名」。
+
+### §263.5 数值侧证伪记录（`先证伪再证明`）
+
+`%TEMP%\v315.py`（种子 `3152026`）：
+
+- `det(diag(1,−1,−1,−1)) = −1.0`、`rank = 4`、`trace = −2.0`；`(−1)^3 = −1 = (−1)^(4−1)`；
+- 2000 组随机 `Fraction` 样本上函数口径 `x₀² − (x₁²+x₂²+x₃²)` 与矩阵口径 `vᵀGv` 残差 **0/2000**；
+- 标准基：`lorQ(e₀) = 1.0`，`lorQ(e₁) = lorQ(e₂) = lorQ(e₃) = −1.0`，四个全非迷向；
+- 号差计数 1 正 3 负；
+- 反证：`(2,2)`／`(0,4)`／`(4,0)` 的 `det` 都是 `+1`。
+
+`%TEMP%\v315b.py`（本批新增，穷举 5 种号差）：
+
+- 5 种号差的 `det` 与 `(−1)^q` 逐项一致；
+- **`det = −1` 的号差有两个：`(1,3)` 与 `(3,1)`**（这一条推翻了「非退化即唯一」的直觉）；
+- `trace` 与 `p − q` 逐项一致；**`trace = −2` 的号差唯一**；
+- `e₀` 在 `(1,3)` 与 `(3,1)` 下都取 `+1`，故 `e₀` **不能**当区分器。
+
+### §263.6 本批踩到的两个技术点
+
+1. **`decide` 在 `Finset.filter` 上会卡住**。`(Finset.univ.filter (fun i => lorD i = 1)).card = 1`
+   看上去是全闭命题，但 `Real.decidableEq` 走 `Classical.propDecidable`，`decide` 归约不到
+   `isTrue`／`isFalse`。改成先证 `lorD i = 1 ↔ i = 0`（`fin_cases i` 逐支），再用
+   `Finset.filter = {0}` 与 `card_singleton`。
+2. **`def` 包过的矩阵不会自动展开**。`def lorGram := Matrix.diagonal lorD` 之后
+   `rw [Matrix.det_diagonal]` 报「找不到 `(Matrix.diagonal _).det`」，必须先 `unfold lorGram`。
+3. `set_option linter.style.haveILetI false in` 必须写在 **doc comment 之前**，写在
+   `theorem` 与 doc 之间会把 doc 拆出来报 `expected 'lemma'`。
+4. `rw` 的 `try rfl` 会顺手把 `1 + 3 = 4` 关掉，后接 `norm_num` 报 `No goals`（第 314 批已记，
+   本批在 `lorD_card_sum` 再次踩到）。
+
+### §263.7 复核
+
+- 模块 `LorentzSignatureTheorem.lean`：**265 行 / 34 theorem / 3 def / 0 sorry / 纯 LF 无 BOM**；
+  `lake build MUFPFormalization.LorentzSignatureTheorem` **3093 jobs / 0 error / 0 warning**。
+- 库根 `MUFPFormalization.lean`：467 → **468 行 / 444 → 445 imports**，末行
+  `import MUFPFormalization.LorentzSignatureTheorem`；
+  `lake build MUFPFormalization` **4190 jobs / 0 error / 10 warning**（10 条全落既有基线：
+  `ICVerification` L82／L86、`SignatureFiber` L342、`RAP4_silence_strictification` L123／L124、
+  `RAP5a_explicit_adjunction` L413、`SpectralBundle/Core` L69、`SpectralBundle/PinchTopology`
+  L389／L492、`HallEmergence` L1170）。
+- 本批新增定理 34 条，不含 `sorry`，不引入任何新常数。
+
+### §263.8 下一步（按优先级）
+
+1. **`q − p = b` 的来源**——本批唯一新暴露的开口。可查的方向：`f² − 1 = 2^f − 1` 的两面
+   （Mersenne 面 `2^f − 1` 与平方差面 `(f−1)(f+1)`）是否在某处已经隐含「正负维数差」；
+   以及 `ActiveFromPowersCube` 的 `k_max = f·b = b³` 是否与此同源。**若无出处，须裁决是否
+   把 `q − p = b` 升为公设**。
+2. `(1,3)` 与 `(3,1)` 的**非同构**是否要机检（Gram 特征值多重集 `{1,−1,−1,−1}` vs
+   `{1,1,1,−1}` 不同）。本批只用迹区分，未证非同构。
+3. `Cℓ(1,3)` 与 `Cℓ(3,1)` 作为（非分次）代数在 `D = 4` 下同构于 `M₄(ℝ)`——这是已知事实，
+   与「时间轴选哪一维」无关，但它意味着**「同构」不能用来反驳本批结论**，值得在论文里补一句。
+4. `SpacetimeDimensionTwoPostulates` 第 2 条（「为何 `N_gen = 3` 未导出」）的改写仍待裁决。
+5. `B = 3·J` 的形状（§209 L18822）仍未触。
