@@ -128,7 +128,7 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 结算：S1d 清偿；S1c 由部分清偿转清偿；支撑 7 条清偿 5、余 2（S2 待裁决改写、S3）；Lean 可承接 30 不变。本批**不代拍**任何理论裁决。
 
 
-第 313 批 `k_max = 2^(D−1)` 的定理级来源：Clifford 维数绕开 PBW，偶部取半走 `ι v` 乘法（**定理产出，非清偿**，§261，`MUFPF.CliffordDimTheorem`，186 行／9 theorem／3 def／0 sorry／0 warning）：
+第 313 批 `k_max = 2^(D−1)` 的定理级来源：Clifford 维数绕开 PBW，偶部取半走 `ι v` 乘法（**定理产出，非清偿**，§261，`MUFPF.CliffordDimTheorem`，205 行／11 theorem／3 def／0 sorry／0 warning）：
 
 上一批末尾把下一步定为「自建 PBW／Clifford 维数定理」，本批开头即订正：那个判断建立在「`Mathlib/LinearAlgebra/CliffordAlgebra/` 下三种模式 0 命中」之上，属检索口径不足。Mathlib 不需要这条定理也能给维数——`CliffordAlgebra.equivExterior`（`Contraction.lean` L353）把 `CliffordAlgebra Q` 模同构到 `ExteriorAlgebra R M`，而 `Module.Basis.ExteriorAlgebra`（`ExteriorAlgebra/Basis.lean` L30）给出指标集为 `Finset Idx` 的基，`card (Finset Idx) = 2 ^ card Idx`。PBW 完全不必碰。
 
@@ -136,7 +136,7 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 
 取半**不能**走 `equivExterior`：它是改二次型的模同构，不保 `ZMod 2` 分级，外部代数的偶部搬不回来。故另走 `ι v` 乘法：偶→奇 `x ↦ ι v * x`，奇→偶 `y ↦ (Q v)⁻¹ • (ι v * y)`，落部资格由 `evenOdd_mul_le` 给，`1 + 1 = 0` 由 `decide` 关，互逆由 `ι_sq_scalar` 给。「非迷向」是实质前提：退化二次型上 `(Q v)⁻¹` 不存在。
 
-`D = 4` 落地：`clifford_states_four` 给 `16 = 2⁴`（即 `clStateCount`），`even_states_four` 给 `8 = 2³`（即 `kMax`）。框架里两个原本只有 `def` 的量，现在都挂在「时空维 = 4 ＋ 存在非迷向向量」上。
+`D = 4` 落地：`clifford_states_four` 给 `16 = 2⁴`（即 `clStateCount`），`even_states_four` 给 `8 = 2³`（即 `kMax`）。另有 `clifford_states_four_real`／`even_states_four_real` 把 `R` 收窄到 `ℝ`、`M` 收窄到 `Fin 4 → ℝ`（即 `Cℓ(1,3)` 所在域），同样给 `16` 与 `8`——泛型版的 `R` 自由，不收窄则「`16`／`8` 就是框架的 `k_max`」只在符号层成立。框架里两个原本只有 `def` 的量，现在都挂在「时空维 = 4 ＋ 存在非迷向向量」上。
 
 推进与未推进：`k_max = 2^D` 从「无来源的独立公设」降为「`D` 的函子像」，第 312 批清点出的三个侧面（`2^N = 2(N+1)`、`n² − 1 = 2^m`、韦达判别式）共享的承重前提被抽掉「`k_max` 是 2 的幂」这一半，只剩「`D = 4`」这一半。**但 `D = 4` 本身原封不动**——`Idx` 是自由指标集，`Fintype.card Idx = 4` 是给定的。缺口从两条并成一条，没有消失。任何人把本批读成「`k_max` 已内生」都是误读。
 
@@ -144,7 +144,7 @@ M1 已于 §234（第 286 批）、M2 已于 §235（第 287 批）、M7 已于 
 
 结算：B1、B2 均不结清；支撑 7、清偿 5、余 2 不变；Lean 可承接 30 不变；不新增记账条目；本批不代拍裁决。诚实边界五条在 §261.5，最要紧的是第 5 条——「偶部维数 = `k_max`」这一等同是框架的解释，不是本模块的定理。
 
-构建：`lake build MUFPFormalization.CliffordDimTheorem` 1852 jobs／0 error／0 warning；库根 4188 jobs／0 error（warning 全落既有文件，本模块 0 条；PANIC 540 属既有噪声）；库根 imports 442 → 443。
+构建：`lake build MUFPFormalization.CliffordDimTheorem` 1859 jobs／0 error／0 warning；库根 4188 jobs／0 error（warning 全落既有文件，本模块 0 条；PANIC 540 属既有噪声）；库根 imports 442 → 443。olean 侧回读（三条 `example` 引 `even_states_four_real`／`clifford_states_four_real`／`finrank_even`）零输出。
 
 第 312 批 三条「D = 4」锁定路径的独立性审计（**审计产出，非清偿**，§260，`MUFPF.LockIndependenceAudit`，156 行／13 theorem／0 sorry／0 warning）：
 

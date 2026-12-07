@@ -36,6 +36,7 @@ import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.Data.Real.Basic
 
 namespace MUFPF.CliffordDimTheorem
 
@@ -182,5 +183,23 @@ theorem even_states_four (b : Module.Basis (Fin 4) R M) (Q : QuadraticForm R M)
     Module.finrank R (evenOdd Q 0) = 8 := by
   rw [finrank_even Q b v hv (by norm_num)]
   norm_num
+
+/-! ## 7 `R = ℝ`、`M = Fin 4 → ℝ` 的落地 -/
+
+set_option linter.style.haveILetI false in
+/-- `ℝ⁴` 上 Clifford 代数 16 维（= Cℓ(1,3) 的全态计数）。 -/
+theorem clifford_states_four_real (b : Module.Basis (Fin 4) ℝ (Fin 4 → ℝ))
+    (Q : QuadraticForm ℝ (Fin 4 → ℝ)) :
+    Module.finrank ℝ (CliffordAlgebra Q) = 16 := by
+  haveI : Invertible (2 : ℝ) := invertibleOfNonzero (by norm_num)
+  exact clifford_states_four b Q
+
+set_option linter.style.haveILetI false in
+/-- **`ℝ⁴` 上偶部 8 维**：`k_max = 8`。 -/
+theorem even_states_four_real (b : Module.Basis (Fin 4) ℝ (Fin 4 → ℝ))
+    (Q : QuadraticForm ℝ (Fin 4 → ℝ)) (v : Fin 4 → ℝ) (hv : Q v ≠ 0) :
+    Module.finrank ℝ (CliffordAlgebra.evenOdd Q 0) = 8 := by
+  haveI : Invertible (2 : ℝ) := invertibleOfNonzero (by norm_num)
+  exact even_states_four b Q v hv
 
 end MUFPF.CliffordDimTheorem

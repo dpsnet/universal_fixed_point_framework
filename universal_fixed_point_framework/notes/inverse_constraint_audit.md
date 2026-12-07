@@ -22536,7 +22536,7 @@ G4 的缺口形态被改写：
 
 ### §261.1 五条定理链
 
-新模块 `CliffordDimTheorem.lean`（命名空间 `MUFPF.CliffordDimTheorem`，186 行 / 9 theorem / 3 def / 0 sorry / 0 warning），五条主链：
+新模块 `CliffordDimTheorem.lean`（命名空间 `MUFPF.CliffordDimTheorem`，205 行 / 11 theorem / 3 def / 0 sorry / 0 warning），五条主链：
 
 | 序 | 定理 | 陈述 |
 |---|---|---|
@@ -22570,7 +22570,10 @@ G4 的缺口形态被改写：
 两条推论把维数钉成框架数：
 
 - `clifford_states_four : finrank R (CliffordAlgebra Q) = 16`（`Idx = Fin 4`）；
-- `even_states_four : finrank R (evenOdd Q 0) = 8`（`Idx = Fin 4`，配非迷向 `v`）。
+- `even_states_four : finrank R (evenOdd Q 0) = 8`（`Idx = Fin 4`，配非迷向 `v`）；
+- `clifford_states_four_real` / `even_states_four_real`：把 `R` 收窄到 `ℝ`、`M` 收窄到 `Fin 4 → ℝ`，即 `Cℓ(1,3)` 所在的域，同样给 `16` 与 `8`。
+
+后两条不是装饰：泛型版里 `R` 是自由的，若不收窄，「`16` 与 `8` 就是框架的 `k_max`」这句话只在符号层成立。收窄到 `ℝ⁴` 之后，`Invertible (2 : ℝ)` 需显式给出（`invertibleOfNonzero`），这一处另加了 `set_option linter.style.haveILetI false in`——linter 建议把 `haveI` 改成 `have`，但 `have` 不参与 instance 搜索，采纳会使证明失效，故此处按 linter 自带的关闭方式处理。
 
 `16 = 2⁴` 正是 `SpacetimeDimensionTwoPostulates.clStateCount := 2 ^ spacetimeDim` 的定义值；`8 = 2³` 正是 `kMax`。
 
@@ -22596,9 +22599,10 @@ G4 的缺口形态被改写：
 
 ### §261.6 机检清单
 
-- 模块：`MUFPF.CliffordDimTheorem`，186 行 / 7179 字符 / 8214 字节 / 9 theorem / 3 def / 0 sorry / 0 warning / 纯 LF 无 BOM。
-- 依赖：`CliffordAlgebra.Contraction`、`CliffordAlgebra.Grading`、`CliffordAlgebra.Even`、`ExteriorAlgebra.Basis`、`Dimension.Finrank`、`FiniteDimensional.Lemmas`、`FiniteDimensional.Defs`。
-- 单模块构建：**1852 jobs / 0 error / 0 warning**。
+- 模块：`MUFPF.CliffordDimTheorem`，205 行 / 7994 字符 / 9127 字节 / 11 theorem / 3 def / 0 sorry / 0 warning / 纯 LF 无 BOM。
+- 依赖：`CliffordAlgebra.Contraction`、`CliffordAlgebra.Grading`、`CliffordAlgebra.Even`、`ExteriorAlgebra.Basis`、`Dimension.Finrank`、`FiniteDimensional.Lemmas`、`FiniteDimensional.Defs`、`Data.Real.Basic`（末条为 `ℝ` 落地版所加）。
+- 单模块构建：**1859 jobs / 0 error / 0 warning**。
+- olean 侧回读（`n313olean2.lean`，三条 `example` 分别引 `even_states_four_real`、`clifford_states_four_real`、`finrank_even`）：零输出，即三条定理在编译产物中真实可用，非仅源码文本。
 - 库根构建（含新 import）：**4188 jobs / 0 error**，warning 全部落在既有文件（`ICVerification`、`SignatureFiber`、`RAP4`、`RAP5a`、`SpectralBundle/Core`、`SpectralBundle/PinchTopology`、`HallEmergence`），本模块 0 条；PANIC 540 属既有噪声。
 - 库根：466 行 / 443 imports，末行 `import MUFPF.CliffordDimTheorem`。
 
