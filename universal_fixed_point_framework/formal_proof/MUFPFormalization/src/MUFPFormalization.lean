@@ -459,3 +459,4 @@ import MUFPFormalization.CubicCritical
 import MUFPFormalization.CriticalValley
 import MUFPFormalization.ValleyAtH
 import MUFPFormalization.BandRoots
+import MUFPFormalization.CouplingAnchor
