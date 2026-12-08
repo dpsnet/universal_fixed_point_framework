@@ -22969,3 +22969,60 @@ noncomputable def lorQ : QuadraticForm ℝ (Fin 4 → ℝ) :=
 3. `f = b²` 走乘法面（`k_max = f·b = b³`）。若改走加法面（`k_max = f + b`），等式与结论都变，本节不覆盖。
 4. `b = 2` 自身的来源仍是 §259 判定的开放项（S202 登记平凡、Clifford 子集计数为定理级）。本节**不代拍它是否已足够**，只说明它是号差分配的唯一定值。
 5. 本节不主张 `q − p = b` 有任何物理动机；它被降级的理由仅是一条算术等价，不存在「因此它在物理上必然成立」的推论。
+
+## §265 分形谱到维数的两段式接口：指数同态与取整算子（第 317 批）
+
+### §265.1 触发
+
+用户连续追问：N1 是否否定不动点理论、没有不动点的函子是否意味着不收敛的开放性、对 MUFPF 整体产生什么影响、与物理推导链怎么衔接、最终是否从范畴中长出来；随后给出定义澄清「MUFPF 的不动点是源自广泛存在的自相似递归系统抽象，不是特指某个函数的不动点」，并要求「通过 git 历史寻找理论演化路径找到准确的描述」。第 317 批据此改为：**不新建 Cantor 主线路，改回扫历史、定准定义、并落两段式接口**。
+
+### §265.2 历史回扫结论（实据）
+
+仓库共 1643 条提交。关键节点：
+
+| 阶段 | 证据 |
+|---|---|
+| 起点 | SNN 大模型训练引发的迭代递归问题（`sp_consistency_order_preresearch.md` L5730 记第 42 批用户重述） |
+| 分形谱去递归 | `分形谱去递归理论框架.md`：解析 IFS `W = {X; w_n}`（L41）、分形 RKHS（L48）、迭代算子 `(Tf)(x)=f(φ(x))`（L113）、谱分解 `H = ⊕_λ H_λ`（L113–135） |
+| 不动点的原始形态 | **Schröder 方程 `σ ∘ φ = λ σ`**，Koenigs 定理（1884）给存在唯一（L103–107、L125–135） |
+| 命名演化 | `8aed34f`：Paper XLV 摘要由「通用不动点分形谱范畴框架」改为「元通用不动点函子范畴框架」 |
+| 层数是后期新加 | 第 41 批判定：早期 8 份文档「层数／N_active」命中 **0**（L5505）；重心是 `d_H`（`严格证明` 38 处） |
+
+**准确描述**：原始理论的「自相似」是一个**函数方程**（每个 `f` 满足自相似方程，L61），「去递归」是把迭代**消去换成谱**，不动点是**标度不动点**（带 `λ` 的乘性不动点），其指数即 Hausdorff 维数 `d_H`。用户此前表述「自相似递归系统」缺三件：方程、谱、标度。
+
+### §265.3 判否清单（三条，均已机检）
+
+1. **层数路线**：`Sp` 非严格 4-范畴——`SpFiveLayer.lean` L33 有层 5 结构，`SpTowerWitness.lean` L110/L126 有实例与非退化见证；`CatOrderIsTimeOnly.lean` L20 判「不成立」。
+2. **伴随路线**：全范畴右伴随不存在（`RAP5a_explicit_adjunction.lean` L467 `no_global_right_adjoint`）；子范畴 `DIm ⊣ RIm` 中 `RIm_obj E := E.src`（L110），`R` 仅投影，`DR_iso`（L145）为 `rfl` 级，不带约束。
+3. **不动点路线**：`Cardinal.cantor (a) : a < 2^a`（`Cardinal/Order.lean` L337）判死幂集结构不动点；`σ ∘ φ = λ σ` 只给标度因子，其指数为连续量。
+
+**结论**：`4` 不是从范畴结构推出。范畴给出的是「哪些不可能」（定界）与「类的判据」（分类），数值只能由算术取值。此即用户接受的**两段式口径**。
+
+### §265.4 两段式的接线
+
+- 第一段（分形 → 整数维）：`d_H = ln 15`，`⌈d_H⌉ = 3`。`ln 15 ≈ 2.70805`，落 `(2,3]`。
+- 真接口（分形谱 ↔ 物理谱）：`λ = e^{-μ}`，库内 `SpectralCorrespondence.spectralMap`/`spectralInv` 已机检左右互逆；本批把它升级为**群同态**。
+- 第二段（整数维 → 常数）：`2^(f−1) = 8 ⟹ f = 4`，见 `SignatureAllocation.spaceDim_eq_fixedpoint_sub_one`（第 316 批）。
+- `b = 2` 仍在两段之外，未触及。
+
+### §265.5 本批产出
+
+`src/MUFPFormalization/SpectralBridgeDimension.lean`：
+
+- 文件 132 行 / 13 theorem / 1 def / 0 sorry，命名空间 `MUFPF.SpectralBridgeDimension`。
+- §1 指数桥（5 条）：`spectralMap_add`（`exp(−(μ+ν)) = exp(−μ)·exp(−ν)`）、`spectralMap_ne_zero`、`spectralMap_zero`、`spectralMap_mul_neg`、`spectralMap_nat_mul`（`exp(−(n·μ)) = exp(−μ)^n`，层倍增）。
+- §2 取整算子（4 条）：`dimOfDensity d := ⌈d⌉₊`；`dimOfDensity_eq_of_bounds`（`Nat.ceil_eq_iff`）、`_three`、`_two`、`_four`。
+- §3 落地（4 条）：`ln15_bounds`（下界引 `DHStructural.ln15_gt_2708`，上界引 `ln15_lt_65_24`）、`dimOfLog15 = 3`、`dimOfDensity_critical`（`2 ↦ 2`、`3 ↦ 3`、`65/24 ↦ 3`，示取整非稳健）、`bridge_dimension_verdict`。
+- 单文件检查零输出通过；模块档 `lake build MUFPFormalization.SpectralBridgeDimension` = 3171 jobs / Build completed；库根新增 import（470 行 / 447 imports）。
+- 数值证伪 `%TEMP%\v317.py`：`exp_add` 残差 3.55e-14；`log 15 = 2.70805020110221`、`ceil = 3`；`e² = 7.389 < 15`、`e³ = 20.086 > 15`；整数格点全过。
+
+### §265.6 诚实边界（四条，须与结论同时引用）
+
+1. `⌈·⌉` 是物理离散化输入，不是分形理论的产物。`d_H` 稍出 `(2,3]` 整数维立即改变——`dimOfDensity_critical` 已把这一敏感度写成定理。
+2. 本批**不**声称 `3` 或 `4` 由范畴结构推出。三条判否证据见 §265.3。
+3. `λ = e^{-μ}` 是同态，不是维数生成器：它连接数值，不连接维数。
+4. `b = 2` 无内生来源，仍为开口；`σ` 与 `σ_score` 记号继续分用。
+
+### §265.7 对外一句话
+
+**物理是自相似递归系统的谱化，完全自相似被 Cantor 判否，故只能在等势/标度层闭合；该闭合的最小非平凡整数维为 3（`⌈ln 15⌉`），时空维再加时间层为 4。** 其中 `⌈·⌉` 与 `b = 2` 是两处明码标价的物理输入。
