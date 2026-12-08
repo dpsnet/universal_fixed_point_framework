@@ -468,3 +468,4 @@ import MUFPFormalization.DimensionChainClosure
 import MUFPFormalization.LorentzSignatureTheorem
 import MUFPFormalization.SignatureAllocation
 import MUFPFormalization.SpectralBridgeDimension
+import MUFPFormalization.SchroederKoenigs
