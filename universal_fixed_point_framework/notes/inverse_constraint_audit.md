@@ -23126,7 +23126,7 @@ noncomputable def lorQ : QuadraticForm ℝ (Fin 4 → ℝ) :=
 
 ### §267.5 机检与账本
 
-模块 `KoenigsRecursion.lean` 127 行 / 13 theorem / 0 def / 0 sorry / 0 warning（纯 LF 无 BOM）。
+模块 `KoenigsRecursion.lean` 首版 127 行 / 13 theorem / 0 def / 0 sorry / 0 warning（纯 LF 无 BOM；§267.8 增补后 233 行 / 29 theorem）。
 模块档 3048 jobs；全库 4194 jobs / Build completed / 0 error / 10 warning（10 条全落既有基线：
 `ICVerification` L82/L86、`SignatureFiber` L342、`RAP4_silence_strictification` L123/L124、
 `RAP5a_explicit_adjunction` L413、`SpectralBundle/Core` L69、`SpectralBundle/PinchTopology` L389/L492、
@@ -23150,4 +23150,42 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 2. `a = −1` 档：三阶方程在 `a = −1` 处的退化形态（`a³ − a = 0`）是否另给单侧结构。
 3. `b = 2`：仍无内生来源（与 §266.7 第 2 条同）。
 4. `n = 15` 与 `c = e^{−1}` 的来源：本批不生成，账本不动。
+
+
+### §267.8 可积档精确解（a = 2, b = 1）
+
+形式递推在 `a = 2`、`b = 1` 处存在**非截断**精确解，与 §267.2 的「截断不是解」形成对照：
+
+- `φ(x) = 2x + x² = (1 + x)² − 1`、`σ(x) = log (1 + x)`；
+- `σ ∘ φ = log (1 + 2x + x²) = log ((1 + x)²) = 2 log (1 + x) = a σ`（`koenigs_log_phi_two` 机检，对一切 `x` 成立，无需 `x > −1` 前提）；
+- `σ'(0) = 1`、`φ'(0) = 2`，符合 Koenigs 前提；
+- 形式系数恰为 `sₙ = (−1)^{n+1}/n`（`log (1+x)` 的 Taylor 系数），机检到 `n = 6`（`koenigs_w_s2` … `koenigs_w_s6`）。
+
+逐阶消残（`a = 2, b = 1`）：
+
+| 阶 | 未补本阶前的残余 | 补入系数 |
+| --- | --- | --- |
+| `x⁴` | `7/2` | `s₄ = −1/4` |
+| `x⁵` | `−6` | `s₅ = 1/5` |
+| `x⁶` | `31/3` | `s₆ = −1/6` |
+| `x⁷` | `0`（可积档已有精确解） | 无需补 |
+
+两个残余均机检非零（`koenigs_w_res5_ne`、`koenigs_w_res6_ne`），故有限截断永不成解；精确性只能由无穷级数（此处即 `log` 的 Taylor 展开）提供，不能靠「补到某一阶」实现。
+
+四阶一般式：`s₄(a⁴ − a) = −(s₂b² + 3s₃a²b)`（`koenigs_s4_mult`、显式解 `koenigs_s4_explicit`）；分母 `a⁴ − a = a(a − 1)(a² + a + 1)`，而 `a² + a + 1 > 0`，故四阶只需 `a ∉ {0, 1}`（`koenigs_s4_denominator_ne`）。
+
+数值证伪 `v320b.py`（**精确有理数**，种子 3202026）1922 项全过：
+
+- A 300 组随机 `(a, b)`：补 `s₂…s₆` 后 2–6 阶残差**严格为 0**（`Fraction` 精确零，不是 1e-12 容差）；
+- B 同批 `b ≠ 0` 时 7 阶残余严格非零（`b = 0` 线性档除外，其全部高阶残余为 0）；
+- C 可积档 `s₂…s₆` 精确等于 `(−1)^{n+1}/n`；
+- D `log` 恒等 200 点（`|Δ| < 1e-12`）；
+- E 只补到 `s₄`：`x⁵` 残余 `= −6`，`s₅ = 1/5`；
+- F 补到 `s₅`：`x⁶` 残余 `= 31/3`，`s₆ = −1/6`。
+
+**过程事实（须记账）**：同一批样本先用 float 跑，39 项判 FAIL（残差 1e-11～1e-12 级），改 `Fraction` 后全部为严格 0——大 `a` 时 `a⁶` 的灾难性抵消，不是公式错。这条与 §267.4 的 `a → 1` 邻域是同一种精度陷阱的两个面。
+
+增补后机检：模块 233 行 / 29 theorem / 0 def / 0 sorry / 0 warning；全库 4194 jobs / 0 error / 10 warning（基线）；审计 `MODULES=653 / CLOSURE=489 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0`，声明 `8009 theorem / 622 lemma / 942 def`。
+
+边界（承 §267.6 第 5 条）：可积档之外无精确解证据；`log` 属超越函数，不在分形谱 RKHS 解析类内；一般 `(a, b)` 的闭式解未机检。
 

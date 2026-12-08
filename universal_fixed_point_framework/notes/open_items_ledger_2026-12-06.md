@@ -483,7 +483,9 @@ B1／B2 仍不结清、条目数仍 2；第一段由「取整判据」单点扩�
 
 B1／B2 仍不结清、条目数仍 2。变化在第一段的一般档：`b ≠ 0` 的前二阶系数由「未做」变为「已机检（截断档）」。`b = 2` 与 `n = 15`、`c = e^{−1}` 的来源本批不生成，账本不动。
 
-模块 `KoenigsRecursion.lean`（127 行 / 13 theorem / 0 sorry / 0 warning）；模块档 3048 jobs；全库 4194 jobs / 0 error / 10 warning（基线）；审计 `MODULES=653 / CLOSURE=489 / ORPHANS=164 / SORRY_LINES=0`，声明量 `7993 theorem / 622 lemma / 942 def`；库根 472 行 / 449 imports。
+增补（可积档）：`a = 2、b = 1` 有非截断精确解 `σ = log(1+x)`、`φ = 2x + x²`、`σ ∘ φ = 2σ`（`koenigs_log_phi_two`），形式系数恰为 `sₙ = (−1)^{n+1}/n`；逐阶残余 `x⁴ = 7/2`、`x⁵ = −6`、`x⁶ = 31/3` 均非零，四阶一般式 `s₄(a⁴ − a) = −(s₂b² + 3s₃a²b)`，四阶分母只需 `a ∉ {0,1}`。精确有理数证伪 `v320b.py` 1922 项全过（2–6 阶残差严格 0、7 阶残余非零）。这使「截断不是解」从否定命题升级为「有限截断永不成解、精确性只来自无穷级数」的对照结论；可积档外仍无精确解证据（log 属超越函数，不在分形谱 RKHS 类）。
+
+模块 `KoenigsRecursion.lean`（增补后 233 行 / 29 theorem / 0 sorry / 0 warning）；全库 4194 jobs / 0 error / 10 warning（基线）；审计 `MODULES=653 / CLOSURE=489 / ORPHANS=164 / SORRY_LINES=0`，声明量 `8009 theorem / 622 lemma / 942 def`；库根 472 行 / 449 imports。
 
 ## 7. 待裁决八组
 
