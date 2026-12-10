@@ -23882,3 +23882,90 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 3. 仍是形式级数层面，收敛性未机检。
 4. 「`b` 方向是否能造成类似断裂」未在本批触及；§273／§274 只证 `b` 是纯标度，
    没有证「`b` 不产生新的可解性约束」的完整形式（目前只在 `b ≠ 0` 范围内讨论）。
+
+## §279 KoenigsLinear：`b = 0` 的整链退化（`b` 是链的发动机）
+
+**模块**：`src/MUFPFormalization/KoenigsLinear.lean`（91 行 / 7 theorem / 0 def / 0 sorry / 0 warning）
+**命名空间**：`MUFPF.KoenigsLinear`；import `Mathlib.Tactic` ＋ `KoenigsStep` ＋ `KoenigsRealTrichotomy`。
+
+### §279.1 动机：`b = 0` 一直只是被顺带排除
+
+§273／§274 在 `b ≠ 0` 的框架内证 `b` 是纯标度（可逆、双向同构）；
+§277／§278 把 `a` 方向闭合为窗口 ＋ 三分律。两处都默认 `b ≠ 0`，
+`b = 0` 这一支始终没有正面结论 —— 它既不是「窗口收缩」，也不是「断点」，
+而是一种更彻底的情形：**链本身消失**。
+
+### §279.2 线性 `φ` 的幂是单项式
+
+    phiP_zero_b (a) : phiP a 0 = C a * X
+    phiP_zero_pow (a) (k) : (phiP a 0)^k = C (a^k) * X^k
+    phiP_zero_coeff (a) (k n) : ((phiP a 0)^k).coeff n = if n = k then a^k else 0
+
+`phiP_zero_pow` 用 `mul_pow` ＋ `map_pow`：`(C a * X)^k = (C a)^k * X^k = C (a^k) * X^k`。
+这一步是整个证明的支点 —— 线性 `φ` 的迭代不产生任何跨阶项。
+
+### §279.3 第 `N+1` 阶匹配的右端恒为零
+
+    linear_sum_zero (s) (N) (a) :
+      ∑_{k ∈ range N} s(k+1) * ((phiP a 0)^(k+1)).coeff (N+1) = 0
+
+理由：求和的每一项落在 `(φ)^(k+1)` 的 `k+1` 次位，而 `k < N` 给 `k+1 ≤ N < N+1`，
+故那个系数是 0。证明里要绕过 `if_neg` 的弃用（改用 `simp only [hne, ↓reduceIte]`）。
+
+    linear_step_zero (s) (N) (a) (hden : a^(N+1) − a ≠ 0) (heq : 方程成立) :
+      s (N+1) = 0
+
+由 `step_solvable` 的 `.mp` 得 `s(N+1)·(a^(N+1) − a) = −0`，分母非零 ⟹ `s(N+1) = 0`。
+
+### §279.4 整链结论
+
+    linear_trivial_from_two (s) (a) (ha : a ≠ 0) (h1 : a ≠ 1) (hm : a ≠ −1)
+      (hchain : ∀ N, 方程成立) {N} (hN : 2 ≤ N) : s N = 0
+
+分母非零的验证要用 §278 的 `real_unitroot`：
+`a^(M+1) = a` 且 `a ≠ 0` ⟹ 约去 `a` 得 `a^M = 1` ⟹ `a = ±1`，与前提矛盾。
+这里用到 `mul_left_inj' ha`（公共因子在最右）。
+
+于是 `b = 0` 时 `σ` 只能是 `s_1 x`，且 `s_1` 自由 ——
+一次项匹配是 `a s_1 = a s_1` 的恒等式，不约束 `s_1`。
+这与 `Koenigs` 定理里的情形一致：乘子 `a` 决定 `σ` 的**高阶**结构，而不决定一阶系数。
+
+### §279.5 意义：`b` 是链的发动机
+
+`b = 0` ⟹ 链在第 2 阶就空转。反过来看 §267 的闭式
+
+    s_2 = −b / (a² − a)
+
+`b` 出现在**分子**，正是「`b = 0` 则 `s_2 = 0`」的解析表达。
+现在这条不再只是公式的一个特例，而是整链的结构性事实：
+
+| 情形 | 结论 | 出处 |
+| --- | --- | --- |
+| `b = 0` | 链退化：`s_n = 0`（`n ≥ 2`），`s_1` 自由 | §279 `linear_trivial_from_two` |
+| `b ≠ 0`，`a = 1` | 窗口 `{0,1}` | §278 `window_one` |
+| `b ≠ 0`，`a = −1` | 窗口 `{0,1,2}` | §278 `window_neg_one` |
+| `b ≠ 0`，`a ∉ {0,±1}` | 全阶可解 | §278 `cDen_ne_zero_of_ne_pm_one` |
+
+这就把「一般档形式解什么时候存在」的四格表补完了：
+`b` 管「有没有内容」，`a` 管「能走多远」。二者正交。
+
+### §279.6 数值与机检
+
+- 数值证伪 `v331.py`（种子 3312026，`Fraction` 精确）：
+  `b = 0` 且 `a ∉ {0, ±1}` 时 `s_2..s_8` 全零 600 例；
+  `b ≠ 0` 时 `s_2 ≠ 0` 对照 600 例。合计 **1200 例 / 0 失败**。
+- 显式对照：`a = 2, b = 0` → `s = [·, 1, 0, 0, 0, 0]`；
+  `a = 2, b = 1` → `s = [·, 1, −1/2, 1/3, −1/4, 1/5, −1/6]`，即 `(−1)^(n+1)/n`，
+  与 §267 可积档 `φ = 2x + x²`（`σ = log(1+x)`）的系数序列一致 —— 两条独立路径对齐。
+- 机检：单模块 `MUFPFormalization.KoenigsLinear` 3056 jobs / 0 error / 0 warning；
+  全库 `lake build MUFPFormalization` **4205 jobs / 0 error / 10 warning**（十处全落既有基线）。
+- 审计：`MODULES=664 / CLOSURE=500 / ORPHANS=164 / MISSING_OLEAN=1(Scratch198) / SORRY_LINES=0`；
+  声明 **8108 theorem / 622 lemma / 942 def**（+7）；库根 483 行 / 460 imports。
+
+### §279.7 诚实边界
+
+1. `b = 0` 只在 `a ∉ {0, ±1}` 下机检。`a = 1, b = 0` 时 `φ = x` 是恒等，
+   任何 `σ` 都是解 —— 这一支是「非唯一」而非「零链」，本批未处理。
+2. `s_1` 自由这一点只描述、未机检成定理（需要「方程对 `s_1` 无约束」的陈述，属下一批候选）。
+3. 仍是形式级数层面，收敛性未机检。
+4. 本批没有触碰 `c_n(a)` 分子通式 —— 那仍是 `a` 方向唯一剩下的实质开口。
