@@ -24527,3 +24527,94 @@ s6Closed_ne_zero_of_nonneg (a b) (ha : 0 ≤ a) (hb : b ≠ 0) (hc : cDen a 6 �
 4. **`s9_recur` 的前提未逐条最小化**（`n = 9` 给 `a ≠ 0`、`a⁵−1`…`a⁸−1` 五条），且本批同样没有额外 `hne`，与 `n = 8` 同档——`field_simp` 的残项依赖假设集这一点仍无先验判据。
 5. **复域未覆盖**（同前各批）。
 6. **本批不产生物理数值、不改变任何 `σ_score`**；本批的方法学产出（生成式落盘判据成立）是本批唯一新增的结构性结论，且其范围限于「多项式抄写」，不覆盖「定理陈述与前提集的设计」。
+
+## §287 第 339 批：负支零点定位（`KoenigsNegRoot`，Bernstein 正性判据）
+
+### §287.1 补的是哪个缺口
+
+§286.8 第 3 条点名的缺口：`P₇`／`P₈`／`P₉` 在 `(−1, 0)` 上只有「端点异号 ⇒ 必有根」，**根的位置与唯一性没有进 Lean**。§282 当初用的判据是「导数严格正 ⇒ 严格单调 ⇒ 端点异号 ⇒ `∃!`」，该判据在 `n = 5`／`n = 6`（`P₅`、`P₆` 分别 3 次／6 次）成立是因为分子次数低、导数在区间上单调；`n ≥ 7` 分子次数升到 11／17／21 后不再有保证。本批三件事：先**证伪**旧判据（两条都试了），再**换判据**（Bernstein 正性），最后把 `P₇` 的完整唯一性链机检进 Lean。
+
+### §287.2 两条旧判据的实测否证
+
+**判据一：导数严格正。** `q339.py` 用 1999 个 `Fraction` 采样点在 `(−1, 0)` 上扫三个分子的导数，结果三个分子**都不单调**，导数在区间内部**变号**：
+
+| 分子 | `dP(−1)` | `dP(0)` | 区间内最小值 | 取到点 |
+| --- | --- | --- | --- | --- |
+| `P₇` | `361` | `0` | `−0.6423` | `x ≈ −0.141` |
+| `P₈` | 正 | 正 | `−0.1451` | `x ≈ −0.0295` |
+| `P₉` | `17968` | `30` | `−104.7` | `x ≈ −0.664` |
+
+三个分子在 `(−1,0)` 上的**零点个数都是 1**（数值层），但 `d²P` 既不恒正也不恒负。因此 §282 的判据在 `n ≥ 7` 上**整体失效**，不是「更强」而是「不成立」。具体见证：`dP_7(−1) = 361 > 0`、`dP_7(−1/10) ≈ −0.59556 < 0`，故 `dP_7` 在 `(−1, −1/10)` 上变号，`P₇` 在该区间上非单调。这条见证已写进 Lean（见 §287.4 第 12 条）。
+
+**判据二：比值单调。** 把 `Q(t) = P(−t) = A(t) − t B(t)` 拆成正部与负部，若 `A/B − t` 单调则可定位根。`q339b.py` 实测：恒等式 `A(t) − tB(t) ≡ P(−t)` 成立，但判别式 `D₁ = B² − (A′B − AB′)` 的幂系数含负项——`n = 7` 有 3 个（`a⁹ : −1332`、`a⁷ : −964`、`a⁵ : −58`，最小 `−1332`）、`n = 8` 有 9 个（最小 `−1020252`）、`n = 9` 有 14 个（最小 `−12540488`）。系数级判据不成立，弃用。
+
+### §287.3 新判据：Bernstein 正性
+
+**原理**：任意多项式在区间 `[a,b]` 上可唯一写成 Bernstein 形式 `Σᵢ bᵢ · C(d,i) · uⁱ · (1−u)ᵈ⁻ⁱ`（`u = (x−a)/(b−a)`，`d` 为次数）。基函数 `C(d,i) uⁱ (1−u)ᵈ⁻ⁱ` 在 `[0,1]` 上非负，故**全部基系数 `bᵢ ≥ 0` ⇒ 多项式在 `[a,b]` 上非负**。判据对任意 `n`、任意子区间通用，不受次数限制。
+
+`gen339.py`／`q339d.py` 选段（`q339c.py` 试过 `dP₇` on `[−1,−1/10]`，6 个基系数为负、最小 `−1939/500`，故该段不可用）：
+
+* **`dP₇` on `[−1, −1/2]`**：10 次、**11 个基系数全正**，最小 `267/1024`。系数串 `361, 1744, 14853/4, 9099/2, 56239/16, 28341/16, 37777/64, 2157/16, 6051/256, 863/256, 267/1024`。
+* **`P₇` on `[−1/2, 0]`**：11 次、**12 个基系数全正**，最小 `1`。系数串 `2295/2048, 3189/256, 16063/256, 48611/256, 48743/128, 16935/32, 1039/2, 1443/4, 1395/8, 225/4, 11, 1`。
+
+端点值（承 `KoenigsSeventh`）：`P₇(−1) = −30`、`P₇(−1/2) = 2295/2048 ≈ 1.120605`、`P₇(0) = 1`、`P₇(−1/10) ≈ 1.036147`。注意 `P₇(−1/10) < P₇(−1/2)`，这正是 §287.2 判据一失效的量化来源。
+
+**零点唯一链**：`dP₇ ≥ 0` 于 `[−1,−1/2]`（实为 `> 0` 于内部）⇒ `P₇` 在 `[−1,−1/2]` 严格单增 ⇒ 由 `P₇(−1) < 0 < P₇(−1/2)` 唯一根落在 `(−1,−1/2)`；`P₇ > 0` 于 `(−1/2, 0)` ⇒ 右半段无零点。两段合起来即 `∃!`。
+
+### §287.4 机检内容
+
+`KoenigsNegRoot.lean`（**258 行 / 17 theorem / 1 `noncomputable def` / 0 sorry / 0 warning**，命名空间 `MUFPF.KoenigsNegRoot`，`import Mathlib.Tactic` ＋ `KoenigsSeventh`）：
+
+1. 定义：`noncomputable def dP7 (a : ℝ) : ℝ := 363a¹⁰ + 108a⁸ + 216a⁷ + 259a⁶ + 180a⁵ + 40a⁴ + 48a³ + 45a² + 10a`（1 条定义）。
+2. `hasDerivAt_monomial (c) (k) (x) : HasDerivAt (fun a => c * a^k) (c * k * x^(k-1)) x`——逐项求导模板，`(hasDerivAt_id x).pow k` ＋ `const_mul` ＋ `simpa [mul_assoc]`。
+3. `p7Poly_as_piadd : p7Poly = (fun a => 33a^11) + ((fun a => 12a^9) + … + (fun _ => 1))`（`funext` ＋ `simp only [Pi.add_apply]` ＋ `ring`）。
+4. `hasDerivAt_p7Poly (x) : HasDerivAt p7Poly (dP7 x) x`——`rw [p7Poly_as_piadd]` 后用十项 `HasDerivAt.add` 嵌套拼接，`norm_num at h` 归一，再 `rw [hd]`（`hd : dP7 x = 右结合范式`，由 `unfold dP7; ring` 给）对齐导数式。
+5. `deriv_p7Poly (x) : deriv p7Poly x = dP7 x`（`.deriv`）。
+6. `continuous_p7Poly : Continuous p7Poly`（`unfold p7Poly; fun_prop`）。
+7. `dP7_bern_left (t) : dP7 (−1 + t/2) = <11 项>`（`unfold dP7; ring`，**一次 `ring` 关闭 11 项含 `(1−t)^k` 的展开**）。
+8. `dP7_nonneg_left {x} (hx : x ∈ Icc (−1) (−1/2)) : 0 ≤ dP7 x`——`t := 2(x+1)` 代入，`repeat' apply add_nonneg` ＋ `all_goals positivity`。
+9. `dP7_pos_left {x} (hx : x ∈ Ioo (−1) (−1/2)) : 0 < dP7 x`（strict 版，`t ∈ (0,1)` 时第一项严格正，整体 `positivity`）。
+10. `p7Poly_strictMonoOn_left : StrictMonoOn p7Poly (Icc (−1) (−1/2))`——`strictMonoOn_of_deriv_pos` ＋ `convex_Icc` ＋ `continuousOn` ＋ `interior_Icc` ＋ `deriv_p7Poly`。
+11. `p7Poly_bern_right (t) : p7Poly (−1/2 + t/2) = <12 项>`、`p7Poly_pos_right {x} (hx : x ∈ Ioo (−1/2) 0) : 0 < p7Poly x`。
+12. 端点：`p7Poly_at_neg_one : p7Poly (−1) = −30`、`p7Poly_at_neg_half = 2295/2048`、`p7Poly_at_zero = 1`。
+13. `p7Poly_neg_root_exists : ∃ x ∈ Ioo (−1) 0, p7Poly x = 0`（`intermediate_value_Icc` ＋ 两处 `lt_of_le_of_ne` 排除端点，用 `heq ▸ hx0`／`heq.symm ▸ hx0` 而不是 `rw at hx0`，避免污染假设）。
+14. **主定理** `p7Poly_neg_root_unique : ∃! x ∈ Ioo (−1) 0, p7Poly x = 0`——两零点都须 ≤ `−1/2`（否则落进 `Ioo(−1/2,0)` 被 `p7Poly_pos_right` 否定），再在 `Icc(−1,−1/2)` 上用严格单调取三分解。
+15. **判据失效见证** `p7Poly_not_strictMonoOn : ¬ StrictMonoOn p7Poly (Ioo (−1) 0)`——`P₇(−1/2) < P₇(−1/10)` 与严格单调要求的反向不等式冲突（`unfold p7Poly; norm_num` 实测 `P₇(−1/10) < P₇(−1/2)`）。
+
+计数：1 定义 ＋ 16 定理 ＝ 17 theorem ＋ 1 def（脚本实测 `^theorem` 17 / `^noncomputable def` 1）。
+
+### §287.5 本批三次结构性失误（方法学产出）
+
+三次都不是数学错误，是**模板层**的错，且都被单文件检查当场抓住：
+
+1. **`change` 不能替代 `rw`**。`p7Poly` 的定义体是 `33a^11 + 12a^9 + …`（`HAdd ℝ ℝ` 左结合），而 `(fun a => 33a^11) + ((fun a => 12a^9) + …)` 是 `Pi.add` 嵌套——两者**逐点相等但不同一 instance 路径**，故不是 defeq。第一版直接 `change` 到 `Pi.add` 形式，报 `'change' tactic failed … is not definitionally equal to target`。正解是写一条**函数级等式** `p7Poly_as_piadd`（用 `simp only [Pi.add_apply]` 让 `ring` 在 `ℝ` 上而不是在函数类型上工作），再用 `rw` 换过去。
+   * 附带纠正：`funext a; unfold p7Poly; ring` 对「RHS 是 `Pi.add` 嵌套」的目标**必失败**——`ring` 会把 `((f + g) + h) a` 当成函数层元素相加，报 unsolved。必须先 `simp only [Pi.add_apply]`。
+2. **行首 `+` 与换行 `=` 都是 layout 陷阱**。第一版把 Bernstein 项串写成每行以 `+ ` 开头且第一行以 `= ` 结尾，报出 30 余条 `unknown identifier 't'`——原因是 `theorem … : dP7 (−1 + t/2)` 在换行处被当作**语句结束**，后面的 `= …` 成了新命令，`t` 自然不在 scope。正解两条：`=` 留在定理首行末，项串用**行末 `+`** 续行（`" +
+      "` 拼接）。
+3. **`have` 显式声明类型时必须自己写全**。第一版 `have hrepr : dP7 (−1 + 2*(x+1)/2) = <硬抄 11 项含 t>`，把 `t` 直接抄进 `x` 的表达式，报 `unknown identifier 't'`。正解是**不声明类型**、直接 `have hrepr := dP7_bern_left (2 * (x+1))` 让 Lean 自己实例化 `t`。
+
+另有一条**已验证的 Lean 行为**（本批新增，可复用）：`positivity` 对「首项严格正 ＋ 其余非负」的求和式能给 `0 < 和`；对全部项只 `≥ 0` 的求和式只给 `0 ≤ 和`。因此 `dP7_pos_left`／`p7Poly_pos_right` 必须传**严格**的 `0 < 1 − t`，否则 `positivity` 报 `failed to prove positivity`。
+
+### §287.6 构建与审计真值（第 339 批后）
+
+* 单文件检查：`%TEMP%\lr.ps1` 跑 `KoenigsNegRoot.lean` → **零输出**（无 error、无 warning），exit 0。
+* 单模块：`lake build MUFPFormalization.KoenigsNegRoot` → **3139 jobs / 0 error / 0 warning**（20 秒）。
+* 库根：`lake build MUFPFormalization` → **4213 jobs / 0 error / 10 warning**（23 秒）；10 条仍为既有基线（`ICVerification` 82/86、`SignatureFiber` 342、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 417、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170），新模块零 warning。
+* 审计：`MODULES=672 / CLOSURE=508 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，`672 = 508 + 164` 自洽；声明量 **`8223 theorem / 622 lemma / 947 def`**（`+17 theorem`、`+1 def`）。
+* 库根 `src/MUFPFormalization.lean`：新增 `import MUFPFormalization.KoenigsNegRoot`（尾行），imports **467 → 468**、内容行 **490 → 491**（脚本读回确认）。
+* 代价曲线：`n = 7` 155 行 / `n = 8` 155 行 / `n = 9` 166 行 / **本批 258 行**；单模块 jobs `3139 / 3139 / 3140 / 3139`；库根 `4210 / 4211 / 4212 / 4213`。**行数首次跳增（+92），jobs 不增**——跳增全在 Bernstein 系数串（11 ＋ 12 项，共 23 行）与两段「代入 ＋ rw ＋ positivity」证明脚本，定理条目只多 7 条。这印证 §285.8 的判据「增长只在抄写量与事实数，不在证明侧」。
+
+### §287.7 与「两段式」口径的关系
+
+本批**不产生任何物理数值**，只把一个纯代数事实（`P₇` 负支根唯一）从「数值观测」升为「机检定论」。它落在「算术取值」那一段里：`P_n` 的零点位置属于系数链的内部结构，与 `b = 2`、`σ⁻¹ = 15` 这些外部给定的量无关，因此**不改变两段式的接口位置**，也不影响任何 `σ_score`。
+
+### §287.8 诚实边界
+
+1. **只机检了 `n = 7`**。`P₈`、`P₉` 的 Bernstein 基系数已数值验证全正（`q339.py` 采样），但未进 Lean。判据本身写成通用形状（任意 `n`、任意子区间），扩到 `n = 8/9` 的代价估计是每阶 +23 行系数串 ＋ 两段证明脚本 —— 与 §287.6 的代价曲线一致，可排后续批次。
+2. **`[−1, −1/10]` 段被实测排除**：`dP₇` 在该段有 6 个负基系数（最小 `−1939/500`），故「用一段 Bernstein 覆盖整个 `(−1,0)`」不可行，必须分段。分段点 `−1/2` 是本批选的，不是唯一解。
+3. **`n ≥ 8` 的分段点未定**：`P₈`、`P₉` 的导数变号点（`−0.0295`、`−0.664`）与 `P₇`（`−0.141`）不同，分段点须逐阶重算，不是常数。
+4. **主定理只覆盖实轴负支**。复域未覆盖（同前各批）；正支 `a > 0` 仍由 `p7Poly_pos_of_nonneg`（`KoenigsSeventh`）管，本批未动。
+5. **`P₈`、`P₉` 的负支根「存在性」早已有（端点异号），本批补的是唯一的「唯一性」部分，且只补了 `P₇`**。
+6. **`dP7` 是硬编码的**：作为 `noncomputable def` 逐项写出，未从 `p7Poly` 用 `deriv` 自动导出（`deriv` 在 `Pi.add` 形式下的自动化本批未攻）。
+7. **本批不动任何已登记的开口**（`P_n` 通项、`cDen` 最小性、复域、`s9_recur` 前提最小化、`SPIMD_EQUIV_UNIQUENESS`、`TRUE_SHELL_SWEEP` 等），只新增一条已关闭项并留下 `n ≥ 8` 的续做入口。
+
