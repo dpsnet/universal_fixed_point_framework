@@ -24191,3 +24191,85 @@ s6Closed_ne_zero_of_nonneg (a b) (ha : 0 ≤ a) (hb : b ≠ 0) (hc : cDen a 6 �
 3. 复域仍未覆盖（`ℂ` 上单位根稠密，`cDen_zero_iff_pm_one` 的三分律失效）。
 4. 「`a ≥ 0` 版的非零性」是本批新增的最强档，但**不等于**「`a ≥ 0` 时 `s_n` 全阶非零」：n ≥ 7 未机检。
 5. 配方式 `35a² + 56a + 42 = 35(a+4/5)² + 98/5` 只对本批这个特定六阶分子有效，不是通用配方模板。
+
+## §283 第 335 批：负支零点集（`KoenigsZeroSet`）
+
+### §283.1 补的是哪个缺口
+
+§282.8 第 2 条留的原话是：「`a < 0` 分支的『唯一实根』只说明分子零点唯一，**不说明 `s₅` / `s₆` 在该支整体可解或不可解**——分母 `cDen a n` 在 `a < 0` 时另有零点结构（§278 已机检 `a = −1` 处 `cDen (−1) n` 的窗口 `{0,1,2}`），两者的零点集合是否重叠仍未判定。」
+
+这里的逻辑结构值得先说清：`s₅ = 分子 / cDen a 5`，所以
+
+* 分子有唯一零点 **不等于** `s₅` 有唯一零点——若分母在同一点也取零，那是 `0/0` 型未定，零点可能被「抹掉」或「增生」；
+* 反之，若分母在该区间恒不为零，则 `s₅ = 0 ⟺ 分子 = 0`，分子的 `∃!` 直接抬成 `s₅` 的 `∃!`。
+
+本批就是把后一条做实：两个负区间里 `a ∈ [−11/16, −5/8]` 或 `a ∈ [−9/32, −1/4]`，都远离 `{0, ±1}`，故由 §333 的 `cDen_ne_zero_of_ne_pm_one` 一步得「任意阶分母非零」，重叠问题在这两个区间内**被排除**。
+
+### §283.2 数值证伪（先证伪再证明）
+
+`v335.py`（种子 `3352026`，全程 `Fraction` 精确有理数，不碰浮点），最终 **cases = 11322 / fails = 0**。五段：
+
+| 段 | 内容 | 例数 |
+| --- | --- | --- |
+| A | 五阶区间 1200 组：`cDen a 5 ≠ 0` ＋ `s₅`／`s₆` 零点等价 | 1200 × 2 |
+| B | 六阶区间 1200 组：`cDen a 6 ≠ 0` ＋ `s₆` 等价 ＋ `cDen a 5` 在六阶区间亦不重叠 | 1200 × 3 |
+| C | 一般档 `a ∉ {0, ±1}` 1200 组：`cDen` 全阶非零 ＋ 两组等价 | 1200 × 4 |
+| D | 控制 4 例：`cDen 0 5 = 0`、`cDen 1 5/6 = 0`、`cDen (−1) 5 = 0`、`cDen (−1) 2 ≠ 0` | 4 |
+| E | 区间内有序采样单调复核（300 次抽样去重为 260 点、相邻对 259 × 2） | 518 |
+
+`cDen` 端点实测（`Fraction`）：`cDen(−11/16, 5) = 14740194479578425/72057594037927936`、`cDen(−5/8, 5) = 700619180625/4398046511104`、`cDen(−9/32, 6) = 2678560566108689157117464385/1267650600228229401496703205376`、`cDen(−1/4, 6) = 1274203125/1099511627776`——全非零，与「区间内不重叠」一致。
+
+分段合计自洽：`2400 + 3600 + 4800 + 4 + 518 = 11322`，与脚本输出的 `cases=11322 / fails=0` 一致。
+
+**证伪脚本本身错了三次**，这条要记下来，因为它正好是「证伪脚本不能免检」的实例：
+
+1. 第一版用未排序随机点比较来复核单调性（`fails = 406`）——全部是脚本 bug，不是数学 bug；
+2. 第二版把 C 段判定写反（`if cDen(a,5) != 0: fails`，`fails = 2400`）；
+3. 第三版修正判定方向并按序采样后 **0 失败**。
+
+### §283.3 机检内容
+
+`KoenigsZeroSet.lean`（170 行 / **15 theorem** / 0 def / 0 sorry / 0 warning，命名空间 `MUFPF.KoenigsZeroSet`，`import Mathlib.Tactic` ＋ `KoenigsFifth` ＋ `KoenigsNegBranch`）:
+
+1. 区间落在 `{0, ±1}` 之外：`five_interval_ne_zero`／`five_interval_ne_one`／`five_interval_ne_neg_one`、`six_interval_ne_zero`／`six_interval_ne_one`／`six_interval_ne_neg_one`（6 条）。
+2. 区间上分母任意阶非零：`cDen_five_interval_ne_zero (a) (n) (h)`、`cDen_six_interval_ne_zero`（2 条）。
+3. 一般档零点等价：`s5Closed_zero_iff_of_ne_pm_one (a b) (ha) (h1) (hm) (hb) : s5Closed a b = 0 ↔ fivePoly a = 0`、`s6Closed_zero_iff_of_ne_pm_one` 同构（2 条）。
+4. 区间版（显式假设全部由区间自动给出）：`s5Closed_zero_iff_on_five_interval (a b) (h) (hb)`、`s6Closed_zero_iff_on_six_interval`（2 条）。
+5. **主定理**：`s5Closed_unique_zero_on_interval (b) (hb : b ≠ 0) : ∃! x, x ∈ Icc (−11/16) (−5/8) ∧ s5Closed x b = 0`；`s6Closed_unique_zero_on_interval`（2 条）。
+6. 控制：`cDen_zero_at_zero (n) (hn : 2 ≤ n) : cDen 0 n = 0`（1 条）。
+
+15 条与上文列表 6 + 2 + 2 + 2 + 2 + 1 = 15 对齐。
+
+### §283.4 这条结论在链条上的位置
+
+第 334 批给的是「分子在负区间恰有一个零点」，本批把它抬成「**`s₅`／`s₆` 本身**在负区间恰有一个零点」。差别不在数量，而在性质：
+
+* 第 334 批的 `∃!` 是**关于多项式**的，与 Koenigs 系数链还隔着一个除法；
+* 本批的 `∃!` 是**关于 `s₅`／`s₆`** 的，是 §276–§282 那串「一般档系数闭式」第一次得到「零点集的完整刻画」而不是「零点的一个上界」。
+
+于是 §282.8 第 2 条不再是空白：负支的零点集是**单点集，且位置可由 `fivePoly`／`sixPoly` 的实根锁定**（§282.4 给出的有理区间即定位区间）。
+
+### §283.5 三处证明自纠（方法学，可复用到后续批次）
+
+1. **用错区间端点去否 `a = −1`**。`five_interval_ne_neg_one` 初版用上界 `h.2 : (−1) ≤ −5/8` 推矛盾——但这命题是**真的**（`−1 < −0.625`），`norm_num` 后只剩 `True`，目标 `False` 收不了。正解是用下界 `h.1 : (−11/16) ≤ −1`（假）。六阶同理。教训：否一个点要用**把该点排在外侧的那个端点**，不能凭「反正它在区间外」随手挑一个。
+2. **`div_eq_zero_iff` 给出的析取要显式选支**：`(s5Closed_eq_zero_iff a b).mpr (hpoly.mpr hp)` 期望 `A ∨ B`，实参只有 `A`。正解 `Or.inl`。
+3. **`zero_pow` 的实参在本 toolchain 是 `n ≠ 0` 而非 `0 < n`**（初版传 `Nat.succ_pos k` 报 `Application type mismatch: ... but is expected to have type k + 1 ≠ 0`）；另外 `cDen 0 1 = 1`（`0^0` 空积），故控制定理的陈述必须是 `2 ≤ n → cDen 0 n = 0`，用 `Nat.le_induction` 从 `n = 2` 起归纳、每步用 `cDen_succ` 消去首因子，比展开 `Finset.prod` 去凑「第一个因子为零」更稳（第一个因子 `0^1 − 1 = −1` 并不为零，真正为零的是前置的 `a^(n−1)`）。
+
+### §283.6 构建与审计真值（第 335 批后）
+
+* 单模块：`lake build MUFPFormalization.KoenigsZeroSet` → **3137 jobs / 0 error / 0 warning**。
+* 库根：`lake build MUFPFormalization` → **4209 jobs / 0 error / 10 warning**；10 条逐条核对为既有基线（`ICVerification` 82/86、`SignatureFiber` 342、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 417、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170），新模块零 warning。
+* 审计：`MODULES=668 / CLOSURE=504 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，`668 = 504 + 164` 自洽；声明量 **`8176 theorem / 622 lemma / 944 def`**（`+15 theorem` 与新增模块 15 条闭合）。
+* 库根 `src/MUFPFormalization.lean`：新增 `import MUFPFormalization.KoenigsZeroSet`（尾行），imports **463 → 464**，内容行 487 → 488。
+
+### §283.7 算术说明：为什么 `b ≠ 0` 不能省
+
+`s₅`／`s₆` 的分子整体带因子 `a³ b⁴`／`a³ b⁵`。`b = 0` 时分子恒为零，`s₅ = 0` 对**任意** `a` 成立，零点集退化为整条区间，`∃!` 直接失效。所以 `s5Closed_zero_iff_of_ne_pm_one` 与 `s5Closed_unique_zero_on_interval` 都显式带 `hb : b ≠ 0`。这与 §279 的「`b` 管有没有内容」一致：`b = 0` 是零链档，零点集问题在该档无意义。
+
+### §283.8 诚实边界
+
+1. 本批只覆盖 `s₅`／`s₆` 两个系数、且只在**两个指定有理区间内**；区间外的 `a < 0` 支（例如 `a ∈ (−∞, −1)` 或 `(−1, 0)`）的零点与分母重叠**仍未判定**。§278 的 `cDen_zero_iff_pm_one` 只钉住实数域内必然断裂的窗口 `a ∈ {1, −1}`，不再有别的实数奇点，故区间外「分母非零」可直接由 `cDen_ne_zero_of_ne_pm_one` 得到——但本批未把「区间外的零点是否仍唯一」机检化。
+2. `s₇` 及以上未动：分子的单调性与根位置全未机检。
+3. 复域未覆盖（`ℂ` 上单位根稠密，三分律失效），本批与 §282 一样只在 `ℝ` 上成立。
+4. `s₅`／`s₆` 的零点唯一性**只对实数 `b`** 成立（`b` 出现在分母外的线性标度上，`s5Closed` 对 `b` 是 `b⁴` 的多项式，但 `hb : b ≠ 0` 已经把它排除在零点之外）。
+5. 本批不产生物理数值、不改变任何 `σ_score`，因此不构成理论-实验符合度上的进展，只构成「系数链的零点集被钉死」这一结构进展。
