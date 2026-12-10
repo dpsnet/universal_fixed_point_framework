@@ -470,3 +470,4 @@ import MUFPFormalization.SignatureAllocation
 import MUFPFormalization.SpectralBridgeDimension
 import MUFPFormalization.SchroederKoenigs
 import MUFPFormalization.KoenigsRecursion
+import MUFPFormalization.KoenigsUniform
