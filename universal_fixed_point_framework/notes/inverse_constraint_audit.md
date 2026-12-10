@@ -24618,3 +24618,80 @@ s6Closed_ne_zero_of_nonneg (a b) (ha : 0 ≤ a) (hb : b ≠ 0) (hc : cDen a 6 �
 6. **`dP7` 是硬编码的**：作为 `noncomputable def` 逐项写出，未从 `p7Poly` 用 `deriv` 自动导出（`deriv` 在 `Pi.add` 形式下的自动化本批未攻）。
 7. **本批不动任何已登记的开口**（`P_n` 通项、`cDen` 最小性、复域、`s9_recur` 前提最小化、`SPIMD_EQUIV_UNIQUENESS`、`TRUE_SHELL_SWEEP` 等），只新增一条已关闭项并留下 `n ≥ 8` 的续做入口。
 
+## §288 第 340 批：`P₈` 负支零点定位 —— Bernstein 判据的首次跨阶移植（`KoenigsNegRoot8`）
+
+### §288.1 本批要检验的不是 `P₈`，而是判据
+
+第 339 批在 `n = 7` 上把「§282 的导数配方法」换成 Bernstein 正性并机检成功，但**一档成立不能说明判据通用**——它可能只是 `P₇` 的系数恰好配合。本批换一个分子（`P₈`，17 次 16 项，与 `P₇` 的 11 次 10 项结构完全不同），验证同一判据是否仍然工作。结论：**成立**，且唯一必须逐阶重算的只有分段点与基系数——判据本体（`Σᵢ bᵢ C(d,i) tⁱ (1−t)ᵈⁱ`，基系数全非负 ⇒ 非负）与次数、系数无关。
+
+### §288.2 分段点由脚本筛选，不是手选
+
+`q340b.py` 在 `den ≤ 64` 的全部有理点 `s ∈ (−1, 0)` 上做三条筛选：`dP₈ ≥ 0` 于 `[−1, s]`（基系数全非负）、`P₈ > 0` 于 `[s, 0]`、`P₈(s) > 0`。结果：
+
+* `−1/2` **不可行**、`−3/4` **不可行**；`den = 4` 上唯一可行点是 `−1/4`。
+* `den ≤ 64` 内共 17 个去重可行点（`−1/16, −3/32, −1/8, −5/32, −3/16, −7/32, −1/4, −9/32, −5/16, −5/64, …, −19/64`）。
+* 余量对比：`−1/16` 的基系数最小值只有 `0.0168`（贴边），`−1/4` 为 `5.76`（充裕）。本批取 `−1/4` 是**余量优先**，不是唯一解。
+
+这条筛选流程本身可复用：任何新阶只需跑一次筛选，不必人工猜分段点（§287.8 第 3 条「分段点须逐阶重算」在此落实为脚本，而不是每批重做一遍手算）。
+
+### §288.3 两段基系数（精确有理）
+
+* 左段 `[−1, −1/4]`：`dP₈` 的 **17** 个 Bernstein 基系数全正，最小 `24746870317/4294967296 ≈ 5.76183`（`= dP₈(−1/4)`），首项 `dP₈(−1) = 11188`。
+* 右段 `[−1/4, 0]`：`P₈` 的 **18** 个基系数全正，最小 `9921449475/17179869184 ≈ 0.57750437`（`= P₈(−1/4)`，即首项基系数）。
+
+两端配合端点 `P₈(−1) = −840 < 0 < 0.57750437 = P₈(−1/4)`，根落在 `(−1, −1/4)`；左段严格单增（`dP₈ > 0` 于 `(−1, −1/4)`，首项 `11188` 严格正）⇒ 唯一。右段全正 ⇒ 无零点。
+
+### §288.4 机检结构（`KoenigsNegRoot8.lean`，286 行 / 17 theorem / 1 `noncomputable def` / 0 sorry / 0 warning）
+
+命名空间 `MUFPF.KoenigsNegRoot8`，`import Mathlib.Tactic` ＋ `MUFPF.KoenigsEighth`，`open MUFPF.KoenigsEighth`。
+
+1. `noncomputable def dP8 (a : ℝ) : ℝ`——`P₈` 的形式导数，16 次 15 项（由 sympy 求得，脚本写出）。
+2. `hasDerivAt_monomial (c : ℝ) (k : ℕ) (x : ℝ)`——单项式求导模板（同 §287.4 第 2 条）。
+3. `p8Poly_as_piadd`——`P₈` 的**函数级**右结合和（16 项 `Pi.add` 嵌套），`funext` ＋ `simp only [Pi.add_apply]` ＋ `unfold` ＋ `ring`。
+4. `hasDerivAt_p8Poly (x) : HasDerivAt p8Poly (dP8 x) x`——15 层 `HasDerivAt.add` 链（脚本生成括号）＋ `norm_num at h` ＋ `rw [hd]`。
+5. `deriv_p8Poly (x) : deriv p8Poly x = dP8 x`、`continuous_p8Poly : Continuous p8Poly`（`fun_prop`）。
+6. `dP8_bern_left (t) : dP8 (−1 + 3t/4) = <17 项>`（`unfold dP8; ring` 一次关闭）。
+7. `dP8_nonneg_left`／`dP8_pos_left`（`repeat' apply add_nonneg` ＋ `all_goals positivity`；strict 版靠首项 `11188 * (1−t)^16`）。
+8. `p8Poly_strictMonoOn_left`（`strictMonoOn_of_deriv_pos` ＋ `convex_Icc` ＋ `interior_Icc` ＋ `deriv_p8Poly`）。
+9. `p8Poly_bern_right (t) : p8Poly (−1/4 + t/4) = <18 项>`、`p8Poly_pos_right`（min 基系数就是首项，`positivity` 直接可用）。
+10. 端点：`p8Poly_at_neg_one = −840`、`p8Poly_at_split = 9921449475/17179869184`、`p8Poly_at_zero = 1`。
+11. `p8Poly_neg_root_exists`（`intermediate_value_Icc` ＋ `heq ▸ hx0`／`heq.symm ▸ hx0` 排除端点）。
+12. **主定理** `p8Poly_neg_root_unique : ∃! x ∈ Ioo (−1) 0, p8Poly x = 0`。
+13. **判据失效见证** `p8Poly_not_strictMonoOn : ¬ StrictMonoOn p8Poly (Ioo (−1) 0)`——`P₈(−1/16) ≈ 1.005859010 > 1.003115048 ≈ P₈(−1/32)`，故 `P₈` 在 `(−1, 0)` 上非单调。
+
+计数：1 def ＋ 17 定理 ＝ **17 theorem ＋ 1 def**（`^theorem` 正则实测 17）。
+
+> **订正（本批即时）**：首版把条数记成「18 theorem」，是按「1 def ＋ 17 定理」的名义项数混算所致；脚本与正则实测均为 17 theorem / 1 `noncomputable def`。声明数一律以 `(?m)^theorem` 正则实测为准（同 §285.8「手算项数一律不可信」）。
+
+### §288.5 本批四次生成器失误（方法学产出）
+
+全部落在**脚本层**，与数学无关，且都被单文件检查当场抓住（第一次检查报 3 条，第二次零输出）：
+
+1. **`Poly.terms()` 返回 `(monom_tuple, coeff)`**：`mon` 是 `(指数,)` 元组，直接当次数用会报 `%d format: a real number is required, not tuple`。正解 `mon[0]`。
+2. **`nsimplify` 会把有理基系数算成无理形式**：`sp.nsimplify(...)` 对 `Fraction` 给了 `2162438964843750000*2**(49/55)*3**(3/55)*5**(51/55)*7**(2/55)/1628413597910449`，随后 `sp.Rational` 报 `invalid input`。正解：基系数全程用 Python `Fraction`（`sp.Poly(...).terms()` 取 `co.p/co.q` 转 `Fraction`），不让 sympy 碰化简。
+3. **导数链必须用「原始项」的 `(c, k)`，不能用导数项的**：`dP₈` 的首项是 `7293 * a^16`，若照它写 `hasDerivAt_monomial 7293 16 x`，`norm_num at h` 得到导数 `116688 * x^15`（多乘一次 16），与目标 `7293 * x^16` 类型不匹配。正解：链里传 `429 17`（`P₈` 的项），`dP₈` 的项只用于 `hd` 的 `ring` 目标。
+4. **常数项函数必须 `fun _ : ℝ =>`**：写成 `fun a : ℝ => (1 : ℝ)` 触发 `linter.unusedVariables`（`Variable name 'a' is not explicitly referenced`）——本批唯一一条 warning 就来自此，改 `_` 后消失。
+
+另：见证点的字符串模板用 `abs(num)` 会丢负号，`(-1/16)` 被写成 `1/16`，直接让 `p8Poly_not_strictMonoOn` 变成假命题（`1/16 ∉ Ioo(−1,0)`）——负号必须用 `"(-%d / %d)"` 拼。
+
+### §288.6 构建与审计真值（第 340 批后）
+
+* 单文件检查：`%TEMP%\lr.ps1` → 零输出，exit 0。
+* 单模块：`lake build MUFPFormalization.KoenigsNegRoot8` → **3140 jobs / 0 error / 0 warning**（21 秒）。
+* 库根：`lake build MUFPFormalization` → **4214 jobs / 0 error / 10 warning**（23 秒）；10 条仍为既有基线，新模块零 warning。
+* 审计：`MODULES=673 / CLOSURE=509 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，`673 = 509 + 164` 自洽；声明量 **`8240 theorem / 622 lemma / 947 def`**（`+17 theorem`、`+0 def` —— `dP8` 是 `noncomputable def`，按行首口径不入 `def` 列）。
+* 库根：imports **468 → 469**、内容行 **491 → 492**。
+
+### §288.7 与「两段式」口径的关系
+
+同 §287.7：本批只把纯代数事实（`P₈` 负支根唯一）从数值观测升为机检定论，**不产生任何物理数值**，不改 `b = 2`、`σ⁻¹ = 15` 的接口位置，也不动任何 `σ_score`。
+
+### §288.8 诚实边界
+
+1. **`P₉` 未机检**：分段点已筛出 `−13/16`（`den ≤ 64` 全部可行点里分母最小，min 基系数 `257.638`、`P₉(−13/16) ≈ 32.81`），且 `P₉` **不存在** `den ≤ 8` 的可行点（`q340b.py` 实测 11 条去重后仅 6 个点，全在 `den ≥ 16`）。这是第 341 批的第一项。
+2. **`P₈` 的根位置只到区间 `(−1, −1/4)`**：未给更窄区间，也未解出闭式根（`P_n` 通项仍未给）。
+3. **`dP8` 仍是硬编码**：未从 `p8Poly` 用 `deriv` 自动导出（与 `dP7` 同）。
+4. **复域未覆盖**；正支 `a > 0` 由 `p8Poly_pos_of_nonneg`（`KoenigsEighth`）管，本批未动。
+5. **`b ≠ 0` 仍是硬前提**（同前各批）；`b = 0` 支由 §279 四格表管。
+6. **本批不动任何已登记开口**，只新增一条已关闭项（`P₈` 负支唯一）并把「分段点须逐阶重算」从手算降级为脚本（`q340b.py` 可复用）。
+
