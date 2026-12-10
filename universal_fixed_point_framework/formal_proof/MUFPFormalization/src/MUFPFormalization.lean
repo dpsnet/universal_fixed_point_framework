@@ -485,3 +485,4 @@ import MUFPFormalization.KoenigsFourth
 import MUFPFormalization.KoenigsFifth
 import MUFPFormalization.KoenigsNegBranch
 import MUFPFormalization.KoenigsZeroSet
+import MUFPFormalization.KoenigsSeventh
