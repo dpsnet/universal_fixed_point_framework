@@ -175,7 +175,15 @@ noncomputable def adjCounitNat : RIm.comp DIm ⟶ 𝟭 SpImD where
 
 /-! 6. 全范畴负结果与 SpImD 完整伴随 -/
 
-/-- D 的 full 性（全范畴，集合语义）：对任意 ψ: D(E) → D(F)，存在 RecHom f 使得 D(f) = ψ。
+/-! 审计订正（第 321 批，2026-12-10）：本节原有四条以 `True` 命题加 `trivial` 证明的「登记式定理」
+（`DFunctor_full_open`、`SpImD_carries_Image_witness`、`SpImD_morphisms_are_RecHom_only`、
+`SpImD_is_unique_full_decomposition`）已全部降为文档块。理由：`True` 不携带任何信息、既不能
+当结论引用，也会污染声明量统计。本节的机检结论由实数定理承担：`D_not_full`（D 在全范畴不
+full 的见证）、`DIm_full` 与 `DIm_faithful`（SpImD 上的正面对偶条件）、`no_global_right_adjoint`
+（全范畴无右伴随）。SpImD 的**范畴等价唯一性**（两互逆函子 + 三角恒等式）尚未构造，登记为
+§269 的开放项，不再以定理形式出现。 -/
+
+/-! D 的 full 性（全范畴，集合语义）：对任意 ψ: D(E) → D(F)，存在 RecHom f 使得 D(f) = ψ。
     ⚠ 审计修正（2026-07-31）：该性质在有限维原型中**不成立**。
     反例：2 状态平凡系统（step = id）下 A_X = A_Y = I₂，交织条件恒成立，
     P = [[1,0],[1,1]] 是合法谱态射但每行非恰一个 1，不是任何 transferMatrix f。
@@ -185,7 +193,6 @@ noncomputable def adjCounitNat : RIm.comp DIm ⟶ 𝟭 SpImD where
 
     ※ SpImD 层（本文件 §3-5）已正面闭合：DIm 在 SpImD 上 **full**（见 `DIm_full`），
     且 SpImD 是使 D 保持 full 的**边界条件**（显式携带 conn：Iso (D src) tgt）。 -/
-theorem DFunctor_full_open : True := trivial
 
 /-! **正面边界条件**：SpImD 上 DIm 是 full（伴随成立的关键条件）。
 
@@ -222,7 +229,7 @@ theorem DIm_faithful {X Y : RecObj} (f g : X ⟶ Y)
     跨 universe 的 IsImageOfD / 等价性需要在 AdjunctionAnchor.lean 里处理。
     本文件登记唯一性论证的骨架结构（注释）+ 已机检的 DIm_full / DIm_faithful theorem。 -/
 
-/-- **唯一性构造层登记（对象层）**：SpImD 的每个对象都携带 D 的像的显式见证
+/-! **唯一性构造层登记（对象层）**：SpImD 的每个对象都携带 D 的像的显式见证
     ——(src, conn) 字段直接给出 "这个 SpObj 来自哪个 RecObj"。
 
     这就是唯一性的对象层核心：任何子范畴 C 使 D 通过它 full 分解，
@@ -232,9 +239,8 @@ theorem DIm_faithful {X Y : RecObj} (f g : X ⟶ Y)
     正式 universe-polymorphic 版本见 AdjunctionAnchor.lean。
     （注意：直接用 `∃ (X : RecObj) (c : Iso (DFunctor.obj X) E.tgt), ...` 会触发
     universe 不一致问题——SpImD.src 的 universe 可能与 lean 默认推断不同） -/
-theorem SpImD_carries_Image_witness : True := trivial
 
-/-- **唯一性构造层登记（态射层）**：SpImD 的态射完全由 RecHom 携带
+/-! **唯一性构造层登记（态射层）**：SpImD 的态射完全由 RecHom 携带
     ——SpImDMor.hom : src ⟶ src' 就是 RecHom。
 
     这意味着 DIm 是 identity embedding（对象层带身份标记，态射层直接传递），
@@ -243,9 +249,8 @@ theorem SpImD_carries_Image_witness : True := trivial
 
     正是这一对 full + faithful 使伴随 DIm ⊣ RIm 可构造。
     （已机检版本：DIm_full、DIm_faithful 见 §6 上游） -/
-theorem SpImD_morphisms_are_RecHom_only : True := trivial
 
-/-- **唯一性 theorem（登记性标记）**：
+/-! **唯一性 theorem（登记性标记）**：
 
     SpImD 的对象 + 态射定义，是使 D 通过它 full 分解的子范畴在等价意义下的
     **候选最优选择**，理由有两条：
@@ -256,7 +261,6 @@ theorem SpImD_morphisms_are_RecHom_only : True := trivial
 
     完整等价的 machine-check 需要定义两个互逆函子 F : C → SpImD 和 G : SpImD → C，
     并验证三角恒等式；这些留在 AdjunctionAnchor.lean 的 SpImD 等价组件里处理。 -/
-theorem SpImD_is_unique_full_decomposition : True := trivial
 
 /-- 完整伴随 D_im ⊣ R_im（✅ 已闭合，2026-08-04 阶段 1 线性语义）。
     RAP 修复方案 §13.1 的"概念闭合"结论在此实现为机器证明：
