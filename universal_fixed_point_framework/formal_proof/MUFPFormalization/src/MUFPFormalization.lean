@@ -475,3 +475,4 @@ import MUFPFormalization.KoenigsPow
 import MUFPFormalization.KoenigsComp
 import MUFPFormalization.KoenigsStep
 import MUFPFormalization.KoenigsScale
+import MUFPFormalization.KoenigsScaleBi

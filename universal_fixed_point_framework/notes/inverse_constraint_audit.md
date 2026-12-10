@@ -23456,3 +23456,49 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 §273.7 对开口清单的推进。
 
 §272.6 第 1 条（`s_k` 组合闭式）：本批把它拆成「`b` 方向」与「`a` 方向」两半，`b` 方向关闭（分离结构机检），`a` 方向（`c_n(a)` 的闭式）仍全开。故该条由「未动」降为「半关闭」，并留下明确的下一步：把 `c_n(a)` 定义成 `b = 1` 递推的解，再攻「`a` 方向」。
+
+## §274 第 326 批：`b` 方向的往返闭合（`KoenigsScaleBi`）
+
+§274.1 动机。
+
+§273 证的是单向：`s` 在 `(a,b)` 下满足方程 ⟹ `sScale s b` 在 `(a,1)` 下满足方程。单向只说明「`b` 可以消掉」，不能说明「`b` 可以还原」——后者才能把 `b` 的方向真正封成同构。本批补反向。
+
+§274.2 模块内容（`KoenigsScaleBi.lean`，95 行 / 7 theorem / 1 def / 0 sorry / 0 warning，命名空间 `MUFPF.KoenigsScaleBi`，import `Mathlib.Tactic` ＋ `MUFPFormalization.KoenigsScale`）。
+
+1. `sUnscale t b n := t n * b^{n−1}`（`noncomputable def`）、`sUnscale_succ`。
+2. `sScale_sUnscale`、`sUnscale_sScale`：`b ≠ 0` 时两向互逆（`sScale` 与 `sUnscale` 构成置换）。
+3. `term_unscale`：`(t_{k+1}·b^k)·(b^{N−k}·X) = (t_{k+1}·X)·b^N`（逐步 `mul_assoc` ＋ `hp` ＋ `mul_comm`，不用 `ring`——`b^{N−k}` 这种变量指数幂在 `ring` 里不是可合并原子）。
+4. `Rsum_unscale`：`Rsum (sUnscale t b) N a b = Rsum t N a 1 * b^N` ——与 §273 `Rsum_scale` 互为反向。
+5. `step_solvable_unscale`：`t` 在 `(a,1)` 下可解 ⟹ `sUnscale t b` 在 `(a,b)` 下可解。
+6. `koenigs_scale_bi_verdict`：打包四条（两个求和级齐次性 ＋ 两个互逆）。
+
+§274.3 数学含义。
+
+§273 说「`b` 不承载结构」，本批把它加强为「`b` 方向的分离是**双向同构**」：`(a,b)` 的解族与 `(a,1)` 的解族一一对应，`b` 只改标度、可任意往返。故 `b ≠ 0` 是一个**可逆标度参数**，其取值既不改变任何结构性质，也不被任何结构性质约束。
+
+这比单向结论更硬：单向只排除「`b` 决定结构」，双向还排除「还原 `b` 会引入新的自由度」。`b = 2` 的地位由此完全定死——它是外部给定的标度，不是递推的内生参数，也不是「不可逆的塌缩点」。
+
+§274.4 数值证伪（`v326.py`，种子 `3262026`，`Fraction` 精确）。
+
+- `Rsum_unscale`：随机 3000 例 ＋ 边界 16 例 = 3016 例；
+- 互逆：随机 200 例（`n ∈ [0,9]`，含 `n = 0` 的 `b^0 = 1` 边界）；
+- 合计 **3216 例 / 0 失败**。
+
+§274.5 构建与审计。
+
+- 单模块：**3052 jobs / 0 error / 0 warning**。
+- 同口径全库：**4200 jobs / 0 error / 10 warning**（10 条全落既有基线）。
+- 落盘：95 行、纯 LF、无 BOM。
+- 审计：`MODULES=659 / CLOSURE=495 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`；声明 **8063 theorem / 622 lemma / 942 def（行首口径）**；库根 **478 行 / 455 imports**。
+
+§274.6 边界（诚实）。
+
+1. 互逆是**置换级**（`sScale`／`sUnscale` 作为 `ℕ → ℝ` 的算子），不是「解族作为集合的同构」的形式陈述——后者需要把 `Rsum` 方程的解集写成 `Set` 并给双射，本批未做。
+2. `b = 0` 仍排除（`sUnscale t 0 n = t n * 0^{n−1}`，`n = 1` 起为 0，退化档）。
+3. `b ≠ 0` 是唯一前提；未讨论 `b` 为复数或非交换标量的情形（框架内 `b` 取 `ℝ`）。
+4. `Rsum_unscale` 的 `_hb` 参数未被证明使用（`term_unscale` 不依赖 `b ≠ 0`），故该前提在求和级是冗余的——保留只为与 `Rsum_scale` 对称；此为诚实记录，非缺陷。
+5. `c_n(a)` 的 `a` 方向闭式仍全开，本批不动。
+
+§274.7 对开口清单的推进。
+
+§273.6 第 1 条（「解族唯一地按 `b^{n−1}` 分层」的完整表述）：本批把「分层」的两向都机检（可消可还原），但仍是算子级而非解集级；该条由「未动」升为「两向算子级闭合，解集级仍开」。`a` 方向（`c_n(a)` 闭式）成为唯一剩下的主战场。
