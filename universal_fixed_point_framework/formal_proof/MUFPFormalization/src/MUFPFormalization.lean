@@ -482,3 +482,4 @@ import MUFPFormalization.KoenigsWindow
 import MUFPFormalization.KoenigsRealTrichotomy
 import MUFPFormalization.KoenigsLinear
 import MUFPFormalization.KoenigsFourth
+import MUFPFormalization.KoenigsFifth
