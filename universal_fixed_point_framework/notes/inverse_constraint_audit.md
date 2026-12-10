@@ -23236,3 +23236,40 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 
 §269.5 诚实边界。①本批不产生新数学，只把零信息声明变成不可引用的文档；②第 4 条（SpImD 等价唯一性）**仍未构造**，登记为开放项；③删声明会让「声明量」这条外部可比的数字下降 4，这不是退步而是把统计从「含空壳」校正为「不含空壳」——此后任何批次的 theorem 增量都应在 8015 的基线上读；④未扫其他文件中是否还有同类空壳（本批只做已识别的那一处）。
 
+## §270 第 322 批：Koenigs 幂展开工具层 + 全库 `True :=` 空壳普查
+
+§270.1 位置与目的。§267／§268 把 Koenigs 的系数链做到「前四阶闭式 ＋ 任意阶唯一性 ＋ 可积档精确解 ＋ n ≤ 6 残余见证」，但**通式**一直缺一块：`(a x + b x²)^k` 的系数没有在 Lean 里写成闭式，于是截断残余只能在固定 N 上逐项算。本批补这一层，产出 `KoenigsPow.lean`。
+
+§270.2 数学内容。
+
+- 载体：`phiP a b := C b * X^2 + C a * X`，机检等于 `monomial 2 b + monomial 1 a`（`phiP_eq_monomial`）。
+- 展开：`(phiP a b)^k = Σ_{m ∈ range(k+1)} monomial (k+m) (b^m · a^(k-m)) · C(k,m)`（`phiP_pow_expand`）。这是 `add_pow` 的直接产物，`x = monomial 1 a` 作 `m` 次、`y = monomial 2 b` 作 `k-m` 次，指数 `m + 2(k-m) = k + m`。令 `j = k - m` 即得第 319 批使用的 `Σ_j C(k,j) a^j b^{k-j} X^{2k-j}`——两种下标是同一个和式的重排，本批采用 `m`（即 `b` 的幂次）作为主下标，因为它是 `add_pow` 的原生参数，免掉一次 `Finset` 反射换元。
+- 系数闭式：`(phiP a b)^k` 的第 `n` 项系数，当 `k ≤ n ≤ 2k` 时为 `b^(n-k) · a^(2k-n) · C(k, n-k)`，当 `n < k` 或 `2k < n` 时为 `0`（`phiP_pow_coeff_mem` / `_lt` / `_gt`，合并为 `koenigs_pow_verdict`）。这条就是第 323 批残余通式所需的唯一构件：残余的 `x^{N+1}` 系数等于 `Σ_k s_k · [上面这条闭式在 n = N+1 处取值]`。
+
+§270.3 机检清单（12 theorem / 1 def / 0 sorry / 0 warning，纯 LF 无 BOM，148 行）。
+
+1 `phiP_eq_monomial`（载体两种写法）／2 `coeff_X_pow_mul_C`（`X^e * C s₀` 的系数）／3 `coeff_monomial_mul_natCast`（单项式乘多项式环内自然数标量的系数）／4 `phiP_pow_expand`／5 `phiP_pow_coeff_mem`／6 `phiP_pow_coeff_lt`／7 `phiP_pow_coeff_gt`／8 `witness_sq_coeff_three`（`(2X+X²)^2` 的 x³ 系数 = 4）／9 `witness_cube_coeff_four`（`(2X+X²)^3` 的 x⁴ 系数 = 12）／10 `witness_cube_coeff_five`（x⁵ 系数 = 6）／11 `coeff_one_eq`（一次项系数 = `a`）／12 `koenigs_pow_verdict`。
+
+其中 2、3 是本批真正新建的**系数工具**：Mathlib 没有 `Polynomial.coeff_comp`，也没有「单项式乘标量」的现成系数引理，两条都得自建（`coeff_C_mul` ＋ `coeff_X_pow` ＋ `mul_comm` 三步）。
+
+§270.4 数值证伪（先证伪再证明）。`v322.py` 用整数多项式暴力展开 `(a x + b x²)^k` 与闭式逐项比对，种子 3222026：随机档 3000 例（`a ∈ [-6,6]\{0}`、`b ∈ [-6,6]`、`k ∈ [1,8]`）＋ 退化档（`a ∈ {±1,2,3}`、`b ∈ {−2,1,4}`、`k ≤ 6`）＋ 纯线性档（`b = 0`），共 **37048 项全过，0 失败**。注意这里核的不是定理本身（Lean 已证），而是**语义**：`phiP` 的显式展开与理论里的 `φ(x) = a x + b x²` 逐项一致，防止定理证的是一个错对象。
+
+§270.5 审计真值（第 322 批后实测）。`MODULES=655`（654 → 655）、`CLOSURE=491`（490 → 491）、`ORPHANS=164`（不变）、`MISSING_OLEAN=1`（仍为 `Scratch198`）、`SORRY_LINES=0`、`BROAD_SORRY_HITS=0`；声明量 `8027 theorem / 622 lemma / 942 def`（theorem 8015 → 8027，+12）；全库 **4196 jobs / 0 error / 10 warning**（warning 条数与位置均未变，仍全落既有十处）；库根 474 行 / 451 imports，末行 `import MUFPFormalization.KoenigsPow`。
+
+§270.6 诚实边界。
+
+1 本批只做**单项幂** `(phiP)^k` 的系数，**不含** `σ(φ)` 的复合。复合要 `Polynomial.comp` 的展开桥（`sigmaTrunc.comp (phiP a b) = Σ_k C(s_k) · (phiP)^k`），Mathlib 无 `coeff_comp`，桥留第 323 批。
+2 `b` 仍无 MUFPF 内部的物理来源，只作形式参数——与 §267／§268 同一条边界，未因本批改变。
+3 系数闭式对 `a` 无任何前提（`a = 0`、`a = 1`、`a = -1` 全部成立），这是**纯代数**陈述，不含「Koenigs 解存在」的解析内容；解析侧边界仍归 §268 的 `minus_one_obstruction`。
+
+§270.7 全库 `True :=` 空壳普查（第 321 批留下的第 9 号开口，本批补做）。
+
+第 321 批只清了 `RAP5a_explicit_adjunction.lean` 已识别的 4 处，未全库扫。本批对 `src/` 下 655 个 `.lean` 做 `: True :=` 字面扫描，命中 **58 处，分布 30 个模块**（`ActiveFixSignature` 4、`AdjunctionAnchor` 4、`LayersNotRecursive` 3、`RecTimeDecision` 3、`SignatureClifford` 3、`ThreeCliffordGap` 5、`UniqueTerminalNecessity` 3、`GelfandDuality` 3、`EFTCodomainFiber` 3、`SelfRefUniqueness` 2、`InfinityReflection` 2、`SilenceHierarchy` 2、`DepthExistence` 2、`OperatorTheory` 2，其余 `CoherenceToBranching`、`DomainExtension`、`ErgodicTheory`、`ForceUnification`、`HigherDecursionFunctor`、`ICVerification`、`KerrFiber`、`LeaverComplexity`、`NoiseCategory` 2、`RAP2_moran_nonrigidity`、`RecOrderExtraction`、`RecTimeDepth`、`SignatureFiber`、`StaticTopologyFormalization`、`TestApplications`、`TotalParameterFiber` 各 1）。
+
+处置原则（沿用第 321 批的四分类判定）：①真命题已判否 → 删声明、留注释；②纯字段投影/定义展开 → 删声明；③真命题已有机检版本 → 删空壳、指向实数定理；④确实未做的证明 → 删空壳、降为开放项登记。**不一次全删**：58 条逐条判定要读上下文，且部分模块的上下游引用需同步改，按每批 8–10 条分批清理。本批完成普查与分类框架，未删任何一条。
+
+§270.8 口径缺陷（本批顺带暴露，需裁决）。
+
+`s257_sorry_scan.py` 的声明量正则只认行首 `^theorem `／`^lemma `／`^def `，因此**所有 `noncomputable def` 都不计入 `def` 计数**。实测全库 `noncomputable def` 有 **1048** 处（另有 `private def` 2、`abbrev` 107、`instance` 92）。也就是说「942 def」是行首 `def` 这一子类的计数，不是 def 类声明的总数；本批新增的 `phiP` 正是 `noncomputable def`，所以 `def` 计数仍停在 942 而 theorem 从 8015 跳到 8027。
+
+这不影响任何定理的真值，但影响「声明量」作为可对外比较的数字的可信度。两个选项：(A) 保留现口径，在状态文件里把「942 def」改标为「942 行首 def（另有 1048 noncomputable def 未计入）」；(B) 扩正则把 `noncomputable def`／`abbrev`／`instance` 一并计入，代价是历史序列整体跳变（8027 之类）不可与旧记录直接比较。**本批不擅自改脚本**，等裁决。
