@@ -483,3 +483,4 @@ import MUFPFormalization.KoenigsRealTrichotomy
 import MUFPFormalization.KoenigsLinear
 import MUFPFormalization.KoenigsFourth
 import MUFPFormalization.KoenigsFifth
+import MUFPFormalization.KoenigsNegBranch
