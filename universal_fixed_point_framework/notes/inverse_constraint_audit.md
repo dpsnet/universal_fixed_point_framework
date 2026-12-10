@@ -23273,3 +23273,71 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 `s257_sorry_scan.py` 的声明量正则只认行首 `^theorem `／`^lemma `／`^def `，因此**所有 `noncomputable def` 都不计入 `def` 计数**。实测全库 `noncomputable def` 有 **1048** 处（另有 `private def` 2、`abbrev` 107、`instance` 92）。也就是说「942 def」是行首 `def` 这一子类的计数，不是 def 类声明的总数；本批新增的 `phiP` 正是 `noncomputable def`，所以 `def` 计数仍停在 942 而 theorem 从 8015 跳到 8027。
 
 这不影响任何定理的真值，但影响「声明量」作为可对外比较的数字的可信度。两个选项：(A) 保留现口径，在状态文件里把「942 def」改标为「942 行首 def（另有 1048 noncomputable def 未计入）」；(B) 扩正则把 `noncomputable def`／`abbrev`／`instance` 一并计入，代价是历史序列整体跳变（8027 之类）不可与旧记录直接比较。**本批不擅自改脚本**，等裁决。
+
+## §271 第 323 批：σ 截断与复合的桥，及残余通式（`KoenigsComp.lean`）
+
+§271.1 本批目标与定位。
+
+第 322 批给出 `(phiP a b)^k` 的系数闭式（`phiP_pow_coeff_mem`、`phiP_pow_coeff_lt`、`phiP_pow_coeff_gt`），但要把它拼成「`σ(φ) − a σ` 的 `N+1` 次残余」还缺一条桥：`(sigmaTrunc s N).comp q = Σ_k C(s_{k+1}) · q^{k+1}`。Mathlib 本环境实测无 `Polynomial.coeff_comp`、无 `Polynomial.comp_add`、无 `Polynomial.comp_mul`、无 `Finset.sum_hom`，故本批自建这组桥。
+
+§271.2 模块结构（143 行 / 9 theorem / 1 noncomputable def / 0 sorry / 0 warning）。
+
+命名空间 `MUFPF.KoenigsComp`，`import Mathlib.Tactic` ＋ `import MUFPFormalization.KoenigsPow`（后者的 `phiP` 与三条系数引理直接复用）。
+
+- `sigmaTrunc (s : ℕ → ℝ) (N : ℕ) : ℝ[X] := Σ_{k ∈ range N} C(s (k+1)) · X^{k+1}`（`noncomputable def`）
+- `comp_add'`：`(p+q).comp r = p.comp r + q.comp r`（`simp [Polynomial.comp, eval₂_add]`）
+- `comp_finset_sum`：`comp` 对 Finset 求和分配（`Finset.induction_on` ＋ `comp_add'`）
+- `comp_C_mul_X_pow`：`(C c · X^m).comp q = C c · q^m`（`eval₂_mul/C/X/pow`）
+- `comp_sigmaTrunc`：桥主式 `(sigmaTrunc s N).comp q = Σ_{k ∈ range N} C(s (k+1)) · q^{k+1}`
+- `coeff_sigmaTrunc`：`(sigmaTrunc s N).coeff n = if 1 ≤ n ∧ n ≤ N then s n else 0`
+- `coeff_comp_sigmaTrunc`：`((sigmaTrunc s N).comp q).coeff n = Σ_{k ∈ range N} s (k+1) · (q^{k+1}).coeff n`
+- `coeff_sigmaTrunc_shift`：`(sigmaTrunc s N).coeff (N+1) = 0`
+- `coeff_residual_decomp`：`(σ_N(φ) − a σ_N).coeff (N+1) = Σ_{k ∈ range N} s (k+1) · ((phiP a b)^{k+1}).coeff (N+1)`
+- `coeff_residual_general`：残余通式，见 §271.3
+
+§271.3 残余通式与指数对齐。
+
+取 `K = k+1`（幂次）、`n = N+1`（阶）。第 322 批 `phiP_pow_coeff_mem` 要求 `K ≤ n ≤ 2K`：前者恒成立（`k+1 ≤ N+1 ⟸ k < N`），后者 ⟺ `N ≤ 2k+1`。窗口内
+
+\[
+[(phiP\, a\, b)^{k+1}]_{N+1} = b^{\,N-k}\; a^{\,2k+1-N}\; inom{k+1}{N-k},
+\]
+
+两处 nat 减法由 `omega` 给出（`N+1−(k+1) = N−k`、`2(k+1)−(N+1) = 2k+1−N`）；窗口外由 `phiP_pow_coeff_gt` 判 0（`2(k+1) < N+1 ⟺ ¬(N ≤ 2k+1)`）。故
+
+\[
+[\sigma_N(arphi) - a\,\sigma_N]_{N+1}
+  = \sum_{\substack{k<N\ N \le 2k+1}} s_{k+1}\; b^{\,N-k}\; a^{\,2k+1-N}\; inom{k+1}{N-k}.
+\]
+
+结构含义三条：
+1. `a` 的指数 `2k+1−N` 随 `N` 增大而收缩，`b` 的指数 `N−k` 随 `k` 增大而收缩——残余是「低阶 `s` 靠 `b`、高阶 `s` 靠 `a`」的加权和。
+2. 有效下界 `k ≥ ⌈(N−1)/2⌉`：`N=1` 时全部 `k ≥ 0` 项进入；`N=2` 时 `k ≥ 1`（`k=0` 被窗口排除，因 `(phiP)^{1}` 只有 1、2 次项）；`N=3` 时 `k ≥ 1`。
+3. 残余对 `s` 是**线性**的：`[σ_N(φ) − a σ_N]_{N+1}` 关于未知 `s_1..s_N` 是线性组合，故第 `N+1` 项方程是一条线性方程——这是把「截断残余」写成可解性问题（第 324 批）的入口。
+
+§271.4 数值证伪（先证伪再证明）。
+
+`v323.py`（种子 3232026，全程 `Fraction` 精确有理数）：路径 A 用通式，路径 B 用朴素多项式卷积把 `σ_N` 复合进 `φ` 后取 `N+1` 次系数（B 路径不作任何闭式推导，与 A 完全独立）。
+
+- `coeff_residual_general`：随机档 3000 ＋ 边界档（`N=1..9` × `a∈{0,1,−1,2}` × `b∈{0,1,−1,2}`，144）＋ 非整数有理系数档 1200 = **4344 例 / 0 失败**。
+- `coeff_sigmaTrunc`：1500 例 / 0 失败。
+
+§271.5 构建与审计。
+
+- 单模块 `MUFPFormalization.KoenigsComp`：**3049 jobs / 0 error / 0 warning**。
+- 同口径全库 `lake build MUFPFormalization`：**4197 jobs / 0 error / 10 warning**（10 条全落既有基线模块，本批未触碰，位置未变；增量构建不重放 warning）。
+- `lake build`（默认目标，含依赖 facet）：7094 jobs / 0 error。
+- 落盘校验：143 行、纯 LF（`CR=0`）、无 BOM。
+- 审计：`MODULES=656 / CLOSURE=492 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`；声明 **8036 theorem / 622 lemma / 942 def（行首口径，另有 1048 处 `noncomputable def` 未计入，见 §270.8）**；库根 **475 行 / 452 imports**（末行 `import MUFPFormalization.KoenigsComp`）。
+
+§271.6 边界（诚实）。
+
+1. 仍不给 `s_k` 的一般组合闭式（把 `σ ∘ φ = a σ` 的系数递推解成 `k` 阶通式）；本批只解决「给定 `s` 时的残余」。
+2. 仍不给截断残余的收敛性／可解性判据：通式把第 `N+1` 项方程变成关于 `s_1..s_N` 的一条线性方程（§271.3 第 3 条），但「该方程能否被后续 `s` 吸收、何时不可吸收」需要把 `s` 当未知量处理，属第 324 批。
+3. 截断仍然只是截断：`sigmaTrunc s N` 与真正的 σ 的差别不在本模块结论内（第 319 批已登记为开放项）。
+4. `N = 0` 退化档：`sigmaTrunc s 0 = 0`，残余通式求和为空，与「一阶方程」无冲突，但未单列定理。
+5. `sigmaTrunc` 是 `noncomputable def`，按口径 A 不计入 `def` 计数列（§270.8 已登记）。
+
+§271.7 对开口清单的推进。
+
+第 322 批为「截断残余通式」登记的两条前置——`phiP_pow_coeff_mem`（幂系数闭式）与 `comp` 桥——现均到位；「截断残余通式」这一开口由本批关闭（以 §271.3 的求和形式）。§271.6 第 1、2 条是它的两个不同层次（`s` 的通式 vs `s` 的可解性），仍未关闭。

@@ -529,6 +529,16 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **下一批（323）的入口**：`Polynomial.comp` 展开桥 `sigmaTrunc.comp (phiP a b) = Σ_k C(s_k)·(phiP)^k`，桥成之后「截断残余通式」直接由本批的 `phiP_pow_coeff_mem` 逐项求和得出，不再需要 §267 的定点截断见证。
 
+**第 323 批后的读法（2026-12-10）**
+
+第 323 批（`KoenigsComp.lean`，143 行 / 9 theorem / 1 `noncomputable def` / 0 sorry / 0 warning）把第 322 批写下的「下一批入口」做完了：`sigmaTrunc` 与 `Polynomial.comp` 的桥全部自建（`comp_add'`、`comp_finset_sum`、`comp_C_mul_X_pow`、`comp_sigmaTrunc`、`coeff_comp_sigmaTrunc`；Mathlib 本环境无 `coeff_comp`／`comp_add`／`comp_mul`／`sum_hom`）。桥一成，残余连升两级：`coeff_residual_decomp`（`N+1` 次残余 = 逐阶贡献之和）→ `coeff_residual_general`（闭式 `Σ_{k<N, N≤2k+1} s_{k+1} · b^{N−k} · a^{2k+1−N} · C(k+1, N−k)`）。数值证伪 4344 例（随机 3000 ＋ 边界 144 ＋ 有理 1200，`Fraction` 精确，A/B 双路径独立）＋ `coeff_sigmaTrunc` 1500 例，全 0 失败。构建：单模块 3049 jobs / 0 error / 0 warning；同口径全库 4197 jobs / 0 error / 10 warning（基线十处未动）。审计：`MODULES=656`／`CLOSURE=492`／`ORPHANS=164`／`MISSING_OLEAN=1`／`SORRY_LINES=0`，声明 `8036 theorem / 622 lemma / 942 def`（行首口径），库根 475 行 / 452 imports。
+
+**结构性收获（对后续批次的口径影响）**：残余通式表明第 `N+1` 项方程是未知 `s_1..s_N` 的**线性方程**（`b` 的指数 `N−k`、`a` 的指数 `2k+1−N`，有效 `k ≥ ⌈(N−1)/2⌉`）。这意味着「截断残余能否被吸收」从「求和是否为零」变成「一条线性方程的秩问题」——第 324 批应沿此推进，而不是继续逐阶枚举。
+
+**仍未关闭的两层**：① `s_k` 的一般组合闭式（把 `σ∘φ = aσ` 的系数递推解成 `k` 阶通式）；② 截断残余的可解性判据（线性方程何时可被后续 `s` 吸收）。本批只关闭「给定 `s` 时的残余通式」这一层，两层仍计入开口。
+
+**口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
+
 ## 7. 待裁决八组
 
 ① 「读数非零」是否升格为 `B_耦合` 判据公设；② `B⁴ = 1` 是否接受；③ 层标号取类型设计还是结构定理；
