@@ -503,6 +503,20 @@ B1／B2 仍不结清、条目数仍 2。变化在第一段的一般档：`b ≠ 
 
 B1／B2 仍不结清、条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 的来源本批不生成，账本不动。
 
+第 321 批后的读法：本批不清开口，清的是「假开口」。
+
+`RAP5a_explicit_adjunction.lean` 里四条以 `True` 命题加 `trivial` 证明的「登记式定理」已全部降为文档块：`DFunctor_full_open`、`SpImD_carries_Image_witness`、`SpImD_morphisms_are_RecHom_only`、`SpImD_is_unique_full_decomposition`。它们不是 sorry（`SORRY_LINES=0` 一直干净），但 `True` 不携带信息、不能被下游引用，却以 theorem 名义计入声明量——属于「登记式收尾」，与既定纪律相违。
+
+四条的实际身份：①第一条的真命题早机检为否（`D_not_full`、`no_bijection_homSp_homRec`），空壳把「已判否」包装成「未定」；②第二条是 `SpImD` 字段投影的直接展开（`E.src` / `E.tgt` / `E.conn`），无可证内容；③第三条的真命题版本已机检（`DIm_full`、`DIm_faithful`）；④第四条是**未做的证明**（需两互逆函子 + 三角恒等式），被写成空壳。第④条此后按开放项处理，**不再以定理形式出现**。
+
+机检影响：声明量 `8019 → 8015 theorem`（−4），`622 lemma` / `942 def` 不变；`MODULES=654 / CLOSURE=490 / ORPHANS=164 / SORRY_LINES=0` 全部不变（改的是既有闭包模块内部，不新增文件）；全库 4195 jobs / 0 error / 10 warning，warning 条数不变，但 `RAP5a` 的 `haveI` linter 位置由 L413 移到 L417（删 4 行、插入 4 行说明）。
+
+读数订正：此后任何批次的 theorem 增量都以 **8015** 为基线，不再以 8019 读；`basic 10 warning` 的「位置固定」表述对本条改为「同一 warning，行号随编辑位移」。
+
+新登记开放项：`SPIMD_EQUIV_UNIQUENESS` —— SpImD 作为「使 D full 分解的子范畴」的等价唯一性（两互逆函子 + 三角恒等式），未构造，需在 `AdjunctionAnchor.lean` 侧处理 universe 问题。
+
+B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生成，账本不动。
+
 ## 7. 待裁决八组
 
 ① 「读数非零」是否升格为 `B_耦合` 判据公设；② `B⁴ = 1` 是否接受；③ 层标号取类型设计还是结构定理；

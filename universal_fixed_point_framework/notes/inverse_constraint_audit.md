@@ -23213,3 +23213,26 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 
 边界（承 §267.6，仅第 2 条被部分解除）：①`a = -1` 档的四阶及更高阶相容性未机检，本批只证「三阶已不可满足」；②逐阶唯一只给形式系数，**不给收敛、不给整体解唯一**（后者是 Koenigs 定理／复动力系统基建的事，Mathlib 无该处基建）；③`b` 的物理来源仍无定义；④可积档外无精确解证据（§267.8 结论不变）。
 
+## §269 第 321 批：登记式空壳清理（`RAP5a_explicit_adjunction.lean`）
+
+§269.1 动机。此前审计核查中在 `RAP5a_explicit_adjunction.lean` 识别出四条 `: True := trivial` 的「登记式定理」：`DFunctor_full_open`（L188）、`SpImD_carries_Image_witness`（L235）、`SpImD_morphisms_are_RecHom_only`（L246）、`SpImD_is_unique_full_decomposition`（L259）。它们不是 sorry，故 `SORRY_LINES=0` 一直是干净的；但 `True` 命题不携带任何信息——既不能被任何下游证明当结论引用，又会以「theorem」的名义进入声明量统计。本批按此前记的「应进账本待清」执行清理。
+
+§269.2 四条各自到底是什么。
+
+1 `DFunctor_full_open`：名字暗示「D 的 full 性是开放问题」，而注释自己写着该性质**不成立**，并已有机检反例 `D_not_full`（P = [[1,0],[1,1]] 是合法谱态射但不是任何 transferMatrix）与 `no_bijection_homSp_homRec`（Hom 基数不匹配）。即：这条空壳对应的真命题早已机检，空壳只是把「已判否」包装成「未定」。
+2 `SpImD_carries_Image_witness`：内容「SpImD 每个对象携带 (src, tgt, conn)」。这是 `SpImD` 结构体字段的**直接展开**——`E.src`、`E.tgt`、`E.conn` 三个投影就是它，没有可证内容。
+3 `SpImD_morphisms_are_RecHom_only`：内容「SpImD 的态射 hom 字段就是 RecHom，故 `DIm_map` 是恒等嵌入」。这句话的真命题版本已机检为 `DIm_full`（满射，取 `φ.hom`，`rfl` 收口）与 `DIm_faithful`（`congrArg SpImDMor.hom` 后 `dsimp` 收口）。
+4 `SpImD_is_unique_full_decomposition`：内容「SpImD 是使 D full 分解的等价意义下唯一子范畴」。注释自己说明机检需要两个互逆函子 F、G 加三角恒等式，而这些留在 `AdjunctionAnchor.lean`。即：这条是**未做的证明**，被写成了空壳定理。
+
+§269.3 处理方式。四条全部**降为文档块**（`/-! … -/`，Lean 里合法的模块级注释，可出现在文件中间），定理声明连同 `:= trivial` 一起删除，注释原文一字不改保留。同时在 `/-! 6. 全范畴负结果与 SpImD 完整伴随 -/` 之后插入一段「审计订正（第 321 批）」说明：讲清为什么删（`True` 零信息、污染声明量）、删后由哪三条实数定理承担本节结论（`D_not_full`、`DIm_full` 与 `DIm_faithful`、`no_global_right_adjoint`）、以及第 4 条的「范畴等价唯一性」被登记为开放项而不再以定理形式出现。
+
+这不改任何理论结论：`D` 在全范畴不 full、SpImD 上 `DIm ⊣ RIm` 成立、全范畴无右伴随，三条都仍是机检定理，位置与名字未动。
+
+§269.4 机检影响（必须记账，因为它改的是计数器）。
+
+- 声明量 `8019 → 8015 theorem`（−4），`622 lemma` / `942 def` 不变；`MODULES=654` / `CLOSURE=490` / `ORPHANS=164` / `MISSING_OLEAN=1` / `SORRY_LINES=0` 全部不变（这次改的是既有闭包模块内部，不新增文件）。
+- 全库 **4195 jobs / 0 error / 10 warning**，warning 条数不变；但 `RAP5a_explicit_adjunction` 的 `haveI` linter 位置从 L413 移到 **L417**（删 4 行、插入 4 行说明，净持平后行号下移 4）。状态文件里「基线位置固定」的表述需按此订正为「同一 warning，行号 413 → 417」。
+- 单文件检查：删后与新增说明块后两次均零 error，唯一输出是既有的 `haveI` 风格提示。
+
+§269.5 诚实边界。①本批不产生新数学，只把零信息声明变成不可引用的文档；②第 4 条（SpImD 等价唯一性）**仍未构造**，登记为开放项；③删声明会让「声明量」这条外部可比的数字下降 4，这不是退步而是把统计从「含空壳」校正为「不含空壳」——此后任何批次的 theorem 增量都应在 8015 的基线上读；④未扫其他文件中是否还有同类空壳（本批只做已识别的那一处）。
+
