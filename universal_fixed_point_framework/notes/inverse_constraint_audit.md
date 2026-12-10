@@ -23341,3 +23341,56 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 §271.7 对开口清单的推进。
 
 第 322 批为「截断残余通式」登记的两条前置——`phiP_pow_coeff_mem`（幂系数闭式）与 `comp` 桥——现均到位；「截断残余通式」这一开口由本批关闭（以 §271.3 的求和形式）。§271.6 第 1、2 条是它的两个不同层次（`s` 的通式 vs `s` 的可解性），仍未关闭。
+
+## §272 第 324 批：Koenigs 一般档的一阶递推与显式解（`KoenigsStep`）
+
+§272.1 动机。
+
+§271 把第 `N+1` 阶的残余写成对 `s_1..s_N` 的求和（`coeff_residual_general`），从而把「第 `N+1` 项方程」变成一条线性方程，但只给出「残余」这一半。要把它变成真正的**求解步骤**，还缺三样东西：把截断从 `N` 阶升到 `N+1` 阶的载体（`sigmaStep`）、`φ^k` 在 `n = k` 处的对角系数（`(phiP a b)^k` 的 `x^k` 系数恰为 `a^k`）、以及「解出 `s_{N+1}`」这一步的等价改写（含分母条件）。
+
+本批补齐这三样，得到**显式递推**：`s_{N+1} = −R_{N+1}/(a^{N+1} − a)`，其中 `R_{N+1} = Σ_{k ≤ N} s_{k+1} · [(phiP a b)^{k+1}]_{N+1}`。
+
+§272.2 模块内容（`KoenigsStep.lean`，114 行 / 8 theorem / 1 def / 0 sorry / 0 warning，命名空间 `MUFPF.KoenigsStep`，import `Mathlib.Tactic` ＋ `MUFPF.KoenigsComp`）。
+
+1. `sigmaStep (s : ℕ → ℝ) (N : ℕ) : ℝ[X] := sigmaTrunc s N + C (s (N + 1)) * X ^ (N + 1)` ——把截断升一阶，末项显式带出 `s_{N+1}`。`noncomputable def`。
+2. `coeff_sigmaStep`：`(sigmaStep s N).coeff n = (sigmaTrunc s N).coeff n + (if n = N + 1 then s (N + 1) else 0)`。
+3. `comp_sigmaStep`：`(sigmaStep s N).comp q = (sigmaTrunc s N).comp q + C (s (N + 1)) * q ^ (N + 1)`（复用 §271 自建的 `comp_add'`／`comp_C_mul_X_pow`）。
+4. `phiP_pow_self_coeff (a b : ℝ) (k : ℕ) : ((phiP a b) ^ k).coeff k = a ^ k` ——对角系数。这是递推能解出的**关键**：`σ_{N+1}` 自身的贡献落在 `a^{N+1}`，而右端 `a σ` 贡献 `a · s_{N+1}`，两者之差就是分母 `a^{N+1} − a`。
+5. `step_solvable (s) (N) (a b) (_hden) : ((sigmaStep s N).comp (phiP a b)).coeff (N+1) = (C a * sigmaStep s N).coeff (N+1) ↔ s (N+1) * (a ^ (N+1) − a) = −Σ_{k ∈ range N} s (k+1) * ((phiP a b)^(k+1)).coeff (N+1)` ——**匹配条件 ↔ 线性方程**的双向等价，是「可解」的准确定义。
+6. `step_explicit`：在 `step_solvable` 左端成立且 `a^{N+1} − a ≠ 0` 时，`s (N+1) = −(Σ ...)/(a^{N+1} − a)`。
+7. `witness_s2_coeff : ((phiP 2 1) ^ 1).coeff 2 = 1`、`witness_step_two : (−1/2)·(2² − 2) = −(1 · ((phiP 2 1)^1).coeff 2)` ——`N = 1`、`a = 2`、`b = 1` 的最小见证，与第 319 批 `s₂ = −b/(a² − a) = −1/2` 对齐。
+8. `koenigs_step_verdict`：把 `step_solvable` 与 `phiP_pow_self_coeff` 打包成一条判词。
+
+§272.3 数学含义。
+
+1. **递推是良定义的**：第 `N+1` 阶方程只含 `s_1..s_{N+1}`，且 `s_{N+1}` 的系数恰为 `a^{N+1} − a`（不含 `b`）。故 `b` 只影响右端（即只影响「值」），不影响「能否解」——可解性完全由 `a` 决定。
+2. **分母族与第 319–320 批同一支**：`a^{N+1} − a = a(a^N − 1)`。`a ∉ {0}` 且 `a ∉ {N 次单位根}` 时可解；`a = −1, b ≠ 0` 的 `N = 1` 档即第 320 批 `minus_one_obstruction` 的同一障碍在 `N ≥ 1` 的推广形态（`a^{2} − a = 2 ≠ 0`，故 `N = 1` 无碍；障碍出现在使 `a^{N+1} = a` 的档）。
+3. **与可积档自洽**：`a = 2, b = 1` 时递推解出 `s_n = (−1)^{n+1}/n`，与第 319 批 `koenigs_log_phi_two`（`σ = log(1+x)`、`σ(φ) = 2σ`、形式系数 `s_n = (−1)^{n+1}/n` 机检到 `n = 6`）逐项一致。本批则把它升到「由递推本身生成」，不再依赖先猜 `log(1+x)` 再验证。
+4. **仍不是一般闭式**：本批给的是「一阶递推 ＋ 显式一步」，不是 `s_k` 的 `k` 阶组合闭式（后者需把 `R_{N+1}` 的求和化简成单一表达式）。
+
+§272.4 数值证伪（`v324.py`，种子 `3242026`，`Fraction` 精确）。
+
+设计：按本批公式**递推**解出 `s_1..s_{N+1}`（`s_1 = 1` 规范），再走**独立路径**（朴素多项式卷积 `poly_comp`）算 `σ_{N+1}(φ)` 的全部系数，检查 `n = 2..N+1` 各阶是否满足 `a · s_n`。这是语义核对，不是公式自证。
+
+- 随机整数档 2000 例（`N ∈ [1,7]`、`a ∈ [2,6]`、`b ∈ [−4,4]`）、非整数有理档 1200 例、框架档 `a = 2, b = 1` 到 `N = 10`、`s_2 = −b/(a² − a)` 闭式对照 200 例：合计 **3260 例 / 0 失败**。
+- 退化档（`a^{m} = a`，即 `a` 为低阶单位根）跳过 141 例，与本批 `_hden` 前提一致；跳过数单列，不计入通过数。
+- `a = 2, b = 1` 的递推输出：`s_1..s_8 = 1, −1/2, 1/3, −1/4, 1/5, −1/6, 1/7, −1/8`，与 `(−1)^{n+1}/n` 完全吻合——与第 319 批解析档独立对齐。
+
+§272.5 构建与审计。
+
+- 单模块 `MUFPFormalization.KoenigsStep`：**3050 jobs / 0 error / 0 warning**。
+- 同口径全库 `lake build MUFPFormalization`：**4198 jobs / 0 error / 10 warning**（10 条全落既有基线，本批未触碰）。
+- 落盘校验：114 行、纯 LF（`CR=0`）、无 BOM。
+- 审计：`MODULES=657 / CLOSURE=493 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`；声明 **8044 theorem / 622 lemma / 942 def（行首口径）**；库根 **476 行 / 453 imports**（末行 `import MUFPFormalization.KoenigsStep`）。
+
+§272.6 边界（诚实）。
+
+1. 只到「一阶递推 ＋ 显式一步」，不给 `s_k` 的 `k` 阶组合闭式。
+2. 只给**形式**解的存在唯一条件（分母非零），不给解析收敛性：Koenigs 定理的解析存在性（在 `|a| ≠ 1` 附近的收敛半径）仍未机检。本批全套结论都在 `ℝ[X]` 形式幂级数层面成立，不涉及收敛。
+3. `a^{N+1} − a ≠ 0` 是逐档条件，本批未给出「对所有 `N ≤ M` 同时成立」的单一充分条件（显然 `a ∉ {0} ∪ 单位根全集` 即可，但「单位根全集」不可有限枚举）。
+4. `s_1 = 1` 是规范选取（`σ'(0) = 1`，Koenigs 规范），未证「其他规范化给出同一族解」。
+5. `sigmaStep` 是 `noncomputable def`，按口径 A 不计入 `def` 计数列（§270.8）。
+
+§272.7 对开口清单的推进。
+
+§271.6 第 2 条「截断残余的可解性判据（线性方程何时可被后续 `s` 吸收、秩问题）」：本批给出**单档判据**（分母非零）与**单步显式**，属于该条的第一步落地；仍未给「整族同时可解」的充要条件与秩结构，故该条由「未动」降为「部分关闭」。§271.6 第 1 条（`s_k` 组合闭式）仍全开。
