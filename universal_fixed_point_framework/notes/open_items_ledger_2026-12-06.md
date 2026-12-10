@@ -539,6 +539,23 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+### 第 334 批后的读法（2026-12-11）
+
+`KoenigsNegBranch` 把第 333 批读法第 6 条留下的 `a < 0` 缺口关掉了：`s₅`、`s₆` 的分子在 `ℝ` 上**各恰有一个零点**，且被钉在有理区间内。
+
+- `fivePoly a = 7a³ + 2a + 3`：唯一实根 `≈ −0.6289992896`，`∈ Icc (−11/16) (−5/8)`（端点值 `−2661/4096` 与 `21/512`）。
+- `sixPoly a = 21a⁷ + 7a⁵ + 14a⁴ + 14a³ + 3a + 1`：唯一实根 `≈ −0.2654736230`，`∈ Icc (−9/32) (−1/4)`（端点值 `−2846891245/34359738368` 与 `1275/16384`）。
+
+读法要点：
+
+1. 两条 `∃!` 定理（`fivePoly_root_bracket`、`sixPoly_root_bracket`）是「存在 + 唯一」的完整闭合：存在靠 `intermediate_value_Icc`，唯一靠 `StrictMono`。此前 §333 只给「`a > 0` 时非零」，零点集在负半轴是空白；现在空白被填成单点区间。
+2. **非零性档位升级**：`s5Closed_ne_zero_of_nonneg` / `s6Closed_ne_zero_of_nonneg` 把前提从 `a > 0` 降到 `a ≥ 0`。`a = 0` 的情形由 `hc : cDen a n ≠ 0` 直接排除（`cDen 0 n = 0`），故「正半轴零缺口」在 n = 5、6 已是定理。**这不是「全阶非零」**，n ≥ 7 未机检（§282.8 第 4 条）。
+3. **零点集形态变了**：`s₅`/`s₆`（n ≤ 6）的零点集 = 「分母零点」∪「唯一分子零点」，前者由 §278 定在 `a ∈ {1, −1}` 的窗口上，后者由本批定在 `a ≈ −0.63 / −0.27`。两支是否重叠仍未判定（§282.8 第 2 条），这是下一层开口。
+4. 手段上确认：`HasDerivAt` 组合 ＋ `strictMono_of_hasDerivAt_pos` 是比 `deriv` 求值更稳的路（本 toolchain `simp` 对 `deriv` 无进展，`hasDerivAt_pow` 不存在）。`intermediate_value_Icc` 可用，但 `Polynomial.continuous`、`ContinuousOn.intermediate_value_Icc` 不存在，连续性只能 `fun_prop`。
+5. 数值证伪 8623 例 0 失败（种子 3342026，`Fraction` 精确）：单调 1995×2、导数正 2000×2、区间外符号 315 / 318；根位置另由 sympy `CRootOf` 与 `Fraction` 二分独立交叉，与 Lean 区间一致。
+6. 仍缺：n ≥ 7 的分子单调性与根位置；复域（`ℂ` 上单位根稠密）；`a < 0` 支分母零与分子零是否重叠；`P_n(a)` 因子式通项；「cDen 最小公分母」仍只在 n ≤ 6 有机检支点。
+7. 踩坑新增：`convert … <;> ring` 触发 `unnecessarySeqFocus`，必须写 `convert … using 1; ring`；`mul_ne_zero` 嵌套须与分子左结合括号一致（`2 * a ^ 3 * b ^ 4 * fivePoly a` 是四层，别写成四元一次）；端点值须先 `unfold` 再 `norm_num`。
+
 ### 第 333 批后的读法（2026-12-11）
 
 `KoenigsFifth` 把第 332 批的通分多项式化从 n ≤ 4 推到 n ≤ 6：

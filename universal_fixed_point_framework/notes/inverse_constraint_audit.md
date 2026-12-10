@@ -24092,3 +24092,102 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 3. `s₇` 及以上未机检（sympy 侧已见至 n = 9 为多项式）。
 4. 复域未覆盖：`ℂ` 上单位根稠密，`cDen_zero_iff_pm_one` 的「只有 ±1」结论不成立。
 5. `s5Closed_ne_zero` / `s6Closed_ne_zero` 只在 `a > 0` 分支成立；`a < 0` 时分子三次/七次多项式可能有实根（`7a³ + 2a + 3` 在 `a ≈ −0.6` 附近变号），该分支未刻画。
+
+## §282 第 334 批：Koenigs 系数分子的零点定位（`a < 0` 分支）
+
+§281.7 第 5 条留下的开口：`s5Closed_ne_zero` / `s6Closed_ne_zero` 只在 `a > 0` 分支成立，`a < 0` 时五阶分子 `7a³ + 2a + 3`、六阶分子 `21a⁷ + 7a⁵ + 14a⁴ + 14a³ + 3a + 1` 可能有实根，该分支未刻画。本批把这两个分子多项式作为独立对象机检，给出「唯一实根 + 有理区间定位 + 正半轴正性」三件事，并把 `s₅` / `s₆` 的非零性从 `a > 0` 延伸到 `a ≥ 0`。
+
+## §282.1 对象定义与导数（`HasDerivAt` 显式构造）
+
+模块 `KoenigsNegBranch.lean`（256 行 / 21 theorem / 2 def / 0 sorry / 0 warning），命名空间 `MUFPF.KoenigsNegBranch`：
+
+```
+fivePoly a := 7 * a ^ 3 + 2 * a + 3
+sixPoly  a := 21 * a ^ 7 + 7 * a ^ 5 + 14 * a ^ 4 + 14 * a ^ 3 + 3 * a + 1
+```
+
+两条导数以 `HasDerivAt` 显式给出（不是 `deriv` 求值，本 toolchain 上 `simp` 对 `deriv` 无进展）：
+
+- `hasDerivAt_fivePoly x : HasDerivAt fivePoly (21 * x ^ 2 + 2) x`
+- `hasDerivAt_sixPoly x : HasDerivAt sixPoly (147 * x ^ 6 + 35 * x ^ 4 + 56 * x ^ 3 + 42 * x ^ 2 + 3) x`
+
+七项幂链的构造路径是 `(hasDerivAt_id x).pow n` ＋ `simpa [Pi.pow_def, id_eq]`，再逐项 `.const_mul` / `.add` / `.add_const`，最后 `convert h using 1; ring` 收尾（注意 `convert … <;> ring` 会触发 `unnecessarySeqFocus` 警告，必须写 `convert … using 1; ring`）。
+
+## §282.2 导数处处为正
+
+- `fivePoly_deriv_pos a : 0 < 21 * a ^ 2 + 2`：`nlinarith [sq_nonneg a]`。
+- `sixPoly_deriv_pos a : 0 < 147 * a ^ 6 + 35 * a ^ 4 + 56 * a ^ 3 + 42 * a ^ 2 + 3`：先把二次块配方 `35a² + 56a + 42 = 35(a + 4/5)² + 98/5`，再 `a²(35a² + 56a + 42) ≥ 0`、`147a⁶ ≥ 0`，最后一式 `linarith`。这是本批唯一需要手工配方的地方。
+
+## §282.3 严格单调与唯一性
+
+- `fivePoly_strictMono : StrictMono fivePoly`、`sixPoly_strictMono : StrictMono sixPoly`，经 `strictMono_of_hasDerivAt_pos`。
+- `fivePoly_root_unique` / `sixPoly_root_unique`：两个零点必相等（`by_contra` ＋ `lt_or_gt_of_ne` ＋ 单调性制造 `a < a`）。
+- 由此每个分子在 `ℝ` 上至多一个零点。
+
+## §282.4 根存在与区间定位（端点值精确、IVT 收口）
+
+四个端点值全部 `norm_num` 精确：
+
+| 多项式 | 左端点 | 值 | 右端点 | 值 |
+| --- | --- | --- | --- | --- |
+| `fivePoly` | `−11/16` | `−2661/4096` | `−5/8` | `21/512` |
+| `sixPoly` | `−9/32` | `−2846891245/34359738368` | `−1/4` | `1275/16384` |
+
+- `fivePoly_root_exists : ∃ x ∈ Icc (−11/16) (−5/8), fivePoly x = 0`
+- `sixPoly_root_exists : ∃ x ∈ Icc (−9/32) (−1/4), sixPoly x = 0`
+
+两条都走 `intermediate_value_Icc`（`import Mathlib.Topology.Order.IntermediateValue`），连续性用 `fun_prop`，零落在端点值之间由 `rw [端点值]; norm_num` 收口，最后 `simp only [mem_image, mem_Icc] at this; exact this`。
+
+- `fivePoly_root_bracket : ∃! x, x ∈ Icc (−11/16) (−5/8) ∧ fivePoly x = 0`
+- `sixPoly_root_bracket : ∃! x, x ∈ Icc (−9/32) (−1/4) ∧ sixPoly x = 0`
+
+唯一性由 §282.3 供给，故「存在」＋「唯一」在本批完整闭合：两个分子的实零点是**唯一且被定位到有理区间**的。
+
+## §282.5 正半轴正性 → `s₅`/`s₆` 非零延拓到 `a ≥ 0`
+
+- `fivePoly_pos_of_nonneg {a} (ha : 0 ≤ a) : 0 < fivePoly a`（锚点 `fivePoly 0 = 3`）
+- `sixPoly_pos_of_nonneg {a} (ha : 0 ≤ a) : 0 < sixPoly a`（锚点 `sixPoly 0 = 1`）
+
+两式都是「`a = 0` 取值 ＋ `StrictMono` 推严格大于」。结合 §333 的 `s5Closed_eq_zero_iff` / `s6Closed_eq_zero_iff`（零点 ≡ 分子零或分母零），得到本批的两条主定理：
+
+```
+s5Closed_ne_zero_of_nonneg (a b) (ha : 0 ≤ a) (hb : b ≠ 0) (hc : cDen a 5 ≠ 0) : s5Closed a b ≠ 0
+s6Closed_ne_zero_of_nonneg (a b) (ha : 0 ≤ a) (hb : b ≠ 0) (hc : cDen a 6 ≠ 0) : s6Closed a b ≠ 0
+```
+
+收口逻辑：`a = 0` 时 `cDen 0 n = 0`（与本批的 `hc` 直接冲突，`unfold cDen; norm_num` 否掉），故 `a > 0`；分子为 `2a³b⁴·fivePoly a`（五阶）与 `−2a³b⁵·sixPoly a`（六阶），各因子非零，于是 `div_eq_zero_iff` 的两支都被否掉。
+
+**分支判定由此更新**：`s₅` / `s₆` 的零点集合不再有「`a > 0` 的限定缺口」——正半轴（含 `a = 0`，此时分母已断）无零点；负半轴各有唯一零点，位置由 §282.4 钉死。也就是说 `s_n`（n ≤ 6）的零点集是**离散且完全定位**的。
+
+## §282.6 工具口（本 toolchain 实测，逐条都是踩坑结论）
+
+1. `intermediate_value_Icc : a ≤ b → ContinuousOn f (Icc a b) → Icc (f a) (f b) ⊆ f '' Icc a b` 可用，但 **`Polynomial.continuous` 与 `ContinuousOn.intermediate_value_Icc` 不存在**，连续性只能 `fun_prop`。
+2. **`strictMono_of_deriv_pos` 只在 `Mathlib.Analysis.Calculus.Deriv.MeanValue` 下可见**（只 `import Mathlib.Analysis.Calculus.MeanValue` 会 `unknownIdentifier`）；本批改用 **`strictMono_of_hasDerivAt_pos`**，只需 `∀ x, HasDerivAt f (f' x) x` ＋ `∀ x, 0 < f' x`。
+3. **`hasDerivAt_pow` 不存在**；`(hasDerivAt_id x).pow n` 之后必须 `simpa [Pi.pow_def, id_eq]`，否则 `id ^ 3` 与 `fun a => a ^ 3` 类型不匹配。
+4. **`deriv` 不能 `simp` 求值**（`simp made no progress`）；`deriv_pow_field` 存在但本批未用——走 `HasDerivAt` 组合比走 `deriv` 可靠。
+5. `mul_ne_zero` 的嵌套口径：`mul_ne_zero (mul_ne_zero (mul_ne_zero h₁ h₂) h₃) h₄` 与本批分子 `2 * a ^ 3 * b ^ 4 * fivePoly a` 的左结合括号一致，不要写成四元 `mul_ne_zero`。
+6. 端点值必须 `unfold fivePoly; norm_num`（先展开定义再算），直接 `norm_num` 不认识 `fivePoly`。
+
+## §282.7 数值证伪（先证伪、后证明）
+
+`v334.py`（种子 `3342026`，`Fraction` 精确有理数，不用浮点）：
+
+| 检查 | 样本数 | 失败 |
+| --- | --- | --- |
+| `fivePoly` 单调（随机 `x < y`） | 1995 | 0 |
+| `sixPoly` 单调 | 1995 | 0 |
+| `fivePoly` 导数正性 | 2000 | 0 |
+| `sixPoly` 导数正性 | 2000 | 0 |
+| 区间外符号（`fivePoly`） | 315 | 0 |
+| 区间外符号（`sixPoly`） | 318 | 0 |
+| **合计** | **8623** | **0** |
+
+根位置另由 sympy（`CRootOf`）与 `Fraction` 二分独立交叉：`fivePoly` 唯一实根 `≈ −0.6289992896`（二分区间宽 `1.421e-14`）；`sixPoly` 唯一实根 `≈ −0.2654736230`（宽 `2.132e-14`）。均落在 §282.4 给出的有理区间内，与 Lean 侧区间一致。
+
+## §282.8 诚实边界
+
+1. 本批只处理五阶、六阶两个分子的**实数域**零点；`n ≥ 7` 的分子未机检（sympy 侧已见 n ≤ 9 为多项式，但根位置与单调性均未机检）。
+2. `a < 0` 分支的「唯一实根」只说明分子零点唯一，**不说明 `s₅` / `s₆` 在该支整体可解或不可解**——分母 `cDen a n` 在 `a < 0` 时另有零点结构（§278 已机检 `a = −1` 处 `cDen (−1) n` 的窗口 `{0,1,2}`），两者的零点集合是否重叠仍未判定。
+3. 复域仍未覆盖（`ℂ` 上单位根稠密，`cDen_zero_iff_pm_one` 的三分律失效）。
+4. 「`a ≥ 0` 版的非零性」是本批新增的最强档，但**不等于**「`a ≥ 0` 时 `s_n` 全阶非零」：n ≥ 7 未机检。
+5. 配方式 `35a² + 56a + 42 = 35(a+4/5)² + 98/5` 只对本批这个特定六阶分子有效，不是通用配方模板。
