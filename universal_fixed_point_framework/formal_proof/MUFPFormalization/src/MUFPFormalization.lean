@@ -472,3 +472,4 @@ import MUFPFormalization.SchroederKoenigs
 import MUFPFormalization.KoenigsRecursion
 import MUFPFormalization.KoenigsUniform
 import MUFPFormalization.KoenigsPow
+import MUFPFormalization.KoenigsComp
