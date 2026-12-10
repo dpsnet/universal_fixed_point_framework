@@ -23394,3 +23394,65 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 §272.7 对开口清单的推进。
 
 §271.6 第 2 条「截断残余的可解性判据（线性方程何时可被后续 `s` 吸收、秩问题）」：本批给出**单档判据**（分母非零）与**单步显式**，属于该条的第一步落地；仍未给「整族同时可解」的充要条件与秩结构，故该条由「未动」降为「部分关闭」。§271.6 第 1 条（`s_k` 组合闭式）仍全开。
+
+## §273 第 325 批：`b` 的纯标度结构（`KoenigsScale`）
+
+§273.1 动机与探查。
+
+§272.6 第 1 条（`s_k` 的组合闭式）是全开状态。开工前先做了一次结构探查：把 `s_n` 看成 `b` 的多项式（`a` 取具体有理数），对 `a ∈ {3, 2, −2, 5/2}`、`n ≤ 7` 逐一算。结果是**干净的单项式结构**——`s_n` 只含 `b^{n−1}`，其余 `b` 幂次全为 0：
+
+| `a` | `b` 次数列（`n = 1..7`） | 最低非零次 |
+|---|---|---|
+| 3 | 0,1,2,3,4,5,6 | 同左 |
+| 2 | 0,1,2,3,4,5,6 | 同左 |
+| −2 | 0,1,2,3,4,5,6 | 同左 |
+| 5/2 | 0,1,2,3,4,5,6 | 同左 |
+
+即 `s_n = c_n(a) · b^{n−1}`，`c_n` 只依赖 `a`。复核：`a = 3, b = 1` 的 `c_n` 与 `a = 3, b = 2` 的 `s_n / 2^{n−1}` **逐项相同**（`1, −1/6, 1/24, −23/1872, 33/8320, −4915/3624192, 636535/1319205888`）。
+
+这个结构不是巧合，是递推的线性性与 `phiP` 的齐次性共同决定的。本批把它机检化。
+
+§273.2 模块内容（`KoenigsScale.lean`，126 行 / 12 theorem / 2 def / 0 sorry / 0 warning，命名空间 `MUFPF.KoenigsScale`，import `Mathlib.Tactic` ＋ `MUFPFormalization.KoenigsComp` ＋ `MUFPFormalization.KoenigsStep`）。
+
+1. `Rsum s N a b := Σ_{k∈range N} (if N ≤ 2k+1 then s(k+1) · (b^{N−k} · a^{2k+1−N} · C(k+1, N−k)) else 0)` ——与 §271 `coeff_residual_general` 右端**同形**的把 `b` 显式提为参数的残余。
+2. `Rsum_eq_residual`：`Rsum s N a b = ((sigmaTrunc s N).comp (phiP a b) − C a * sigmaTrunc s N).coeff (N+1)` ——由 `coeff_residual_general` 一步给出，把本批的对象钉回第 323 批的残余。
+3. `sScale s b n := s n / b^{n−1}`（`noncomputable def`）、`sScale_succ : sScale s b (k+1) = s(k+1)/b^k`、`sScale_one : sScale s 1 = s`。
+4. `pow_mul_pow_sub : b^{N−k} · b^k = b^N`（`k ≤ N`，由 `← pow_add` 与 `Nat.sub_add_cancel`）、`pow_mul_pow_sub'`（交换序版）、`pow_div_pow : b^{N−k}/b^N = 1/b^k`（`b ≠ 0`）。
+5. `term_scale`：`(s_{k+1}/b^k) · X = (s_{k+1} · (b^{N−k} · X)) / b^N` ——逐项齐次性。
+6. `Rsum_scale`：`Rsum (sScale s b) N a 1 = Rsum s N a b / b^N` ——**主结论**，求和级齐次性。
+7. `Rsum_scale_one`：`b = 1` 档自洽。
+8. `step_solvable_scale`：`s(N+1)·(a^{N+1}−a) = −Rsum s N a b` ⟹ `sScale s b (N+1)·(a^{N+1}−a) = −Rsum (sScale s b) N a 1` ——**方程级**的同一性：两侧只差整体因子 `b^N`。
+9. `witness_scale_two`：`n = 3, b = 2` 时标度因子 `= 4`。
+10. `koenigs_scale_verdict`：打包 `Rsum_eq_residual` 与 `Rsum_scale`。
+
+§273.3 数学含义。
+
+1. **`b` 是纯标度，不承载结构**。把 `b` 改成 `b'` 只相当于把系数列整体乘 `(b'/b)^{n−1}`，方程的可解性判据（`a^{N+1} − a ≠ 0`）完全不动。结构全部在 `a` 与 `b = 1` 的 `c_n(a)` 里。
+2. **这解释了 `b = 2` 的地位**：在 Koenigs 递推内部，`b = 2` 与 `b = 1` 是同一族解的两个标度，递推不给它任何特权。故 `b` 的特定取值（如 `b = 2`，幂基）**只能由外部给定**——这与 §272 的「可解性只由 `a` 定」是同一事实的两种说法。
+3. **不越权**：本批只证「在本族方程内 `b` 无结构」。这不等于断言「`b` 在物理上无来源」——`b` 的物理对应（`φ` 二阶系数在框架里代表什么）仍是须裁决项，本批只是把「为什么递推推不出 `b = 2`」这一问题从猜测变成机检结论。
+
+§273.4 数值证伪（`v325.py`，种子 `3252026`，`Fraction` 精确）。
+
+- 断言 `scale_residual`：`b ≠ 0` 时
+  `Σ_k (if N ≤ 2k+1) (s_{k+1}/b^k)·(a^{2k+1−N}·C(k+1,N−k)) = (Σ_k (if N ≤ 2k+1) s_{k+1}·(b^{N−k}·a^{2k+1−N}·C)) / b^N`。
+- 随机 3000 例（`N ∈ [1,9]`、`a ∈ {−3,−2,2,3,5}` 与分数分母、`b ∈ [−4,4]\{0}`、`s_k` 随机有理）＋ 边界穷举（`N ∈ {1,2,3,4}` × `b ∈ {2, −2, 3/2, −1/3}`）：**3016 例 / 0 失败**。
+- 结构复核：`a = 3` 下 `b = 1` 的 `c_n` 与 `b = 2` 的 `s_n/2^{n−1}` 逐项相同（见 §273.1 表）。
+
+§273.5 构建与审计。
+
+- 单模块 `MUFPFormalization.KoenigsScale`：**3051 jobs / 0 error / 0 warning**。
+- 同口径全库 `lake build MUFPFormalization`：**4199 jobs / 0 error / 10 warning**（10 条全落既有基线）。
+- 落盘校验：126 行、纯 LF（`CR=0`）、无 BOM。
+- 审计：`MODULES=658 / CLOSURE=494 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`；声明 **8056 theorem / 622 lemma / 942 def（行首口径）**；库根 **477 行 / 454 imports**。
+
+§273.6 边界（诚实）。
+
+1. 只证**求和级**与**方程级**的齐次性，未证「解族唯一地按 `b^{n−1}` 分层」的完整表述（需要把 `c_n(a)` 独立定义为 `b = 1` 递推的解，并把「任意解 ⟹ 该形」说成定理）。
+2. `b = 0` 被排除（`sScale` 无定义）。`b = 0` 档对应 `phiP a 0 = a x`（线性 `φ`），是 §266 的单项共变档，不在本批范围。
+3. `c_n(a)` 自身的闭式仍未给——本批给的是「`b` 分离」，不是「`a` 方向求和化成单一表达式」。
+4. §273.1 的多项式探查只在 `a` 的四个取值、`n ≤ 7` 上做，属**数证**；机检结论只覆盖 `Rsum_scale` 陈述本身（对任意 `N`）。
+5. `sScale`／`Rsum` 均为 `noncomputable def`，按口径 A 不计入 `def` 计数列。
+
+§273.7 对开口清单的推进。
+
+§272.6 第 1 条（`s_k` 组合闭式）：本批把它拆成「`b` 方向」与「`a` 方向」两半，`b` 方向关闭（分离结构机检），`a` 方向（`c_n(a)` 的闭式）仍全开。故该条由「未动」降为「半关闭」，并留下明确的下一步：把 `c_n(a)` 定义成 `b = 1` 递推的解，再攻「`a` 方向」。
