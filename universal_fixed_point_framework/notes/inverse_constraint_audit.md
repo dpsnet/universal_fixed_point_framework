@@ -23969,3 +23969,57 @@ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，声明 `7993 theorem / 622 lemma / 942 def
 2. `s_1` 自由这一点只描述、未机检成定理（需要「方程对 `s_1` 无约束」的陈述，属下一批候选）。
 3. 仍是形式级数层面，收敛性未机检。
 4. 本批没有触碰 `c_n(a)` 分子通式 —— 那仍是 `a` 方向唯一剩下的实质开口。
+
+## §280 Koenigs 系数闭式的通分形式（第 332 批）
+
+### §280.1 本批定位
+
+§275.7 第 2 条把一个待机检的结构断言留在架上：`c_n · cDen` 是多项式。本批把它在 n ≤ 4 上机检化，并顺手把四阶系数的纯分式闭式（sympy 探得的 `s_4 = −a b³(5a²+1)/cDen a 4`）放进了层内。
+
+本批产出 `KoenigsFourth.lean`：148 行／16 theorem／3 个 `noncomputable def`／0 sorry／0 warning（import `Mathlib.Tactic` + `KoenigsDenom`，命名空间 `MUFPF.KoenigsFourth`）。
+
+### §280.2 通分式（主结构定理三条）
+
+- `s2_denom (a b) (ha : a ≠ 0) (h1 : a ≠ 1) : s2Closed a b * cDen a 2 = −b`
+- `s3_denom (a b) (ha) (h1) (h2 : a² − 1 ≠ 0) : s3Closed a b * cDen a 3 = 2 a b²`
+- `s4_denom (a b) (ha) (h1) (h2) (h3 : a³ − 1 ≠ 0) : s4Closed a b * cDen a 4 = −a b³ (5a² + 1)`
+
+三条的右端全是 `a`、`b` 的多项式，不含任何有理函数残渣；即 `c_n` 的分母恰为累积分母 `cDen`，未多未少。这是「分母可统一到 `cDen`」的首次机检投影。
+
+### §280.3 递推一致性
+
+- `s3_recur : s3Closed a b * (a³ − a) = −(2 * (s2Closed a b * (a * b)))`
+- `s4_recur : s4Closed a b * (a⁴ − a) = −(s2Closed a b * b² + s3Closed a b * (3 a² b))`
+
+两条说明闭式确实满足 §272 的 `step_solvable` 所规定的逐阶方程（对应系数 `c(2,3) = a b`、`c(2,4) = b²`、`c(3,4) = 3 a² b`，与 §269 `phiP_pow_coeff_mem` 的展开一致）—— 即 `s_n` 的分式写法不是拼凑的，它是递推的真解。
+
+### §280.4 非零性与零点刻画
+
+- `five_sq_add_one_ne_zero (a) : 5 a² + 1 ≠ 0`（实数域恒正）
+- `s4Closed_eq_zero_iff : s4Closed a b = 0 ↔ (−a b³ (5a²+1) = 0 ∨ cDen a 4 = 0)`
+- `s4Closed_ne_zero (ha) (hb) (hc) : s4Closed a b ≠ 0`
+- `s3Closed_eq_zero_iff`、`s3Closed_ne_zero`
+
+四阶系数在实数域上只在 `a = 0` 或 `b = 0` 处退化（`5a²+1` 无实根），这给「链有内容（`s_n ≠ 0`）需要 `b ≠ 0`」多了一条机检支点，与 §279 的 `b = 0 → 零链` 接在一块。
+
+### §280.5 数值见证与口径
+
+- `witness_s2 : s2Closed 2 1 = −1/2`、`witness_s3 : s3Closed 2 1 = 1/3`、`witness_s4 : s4Closed 2 1 = −1/4`（= −42/168）
+- `koenigs_fourth_verdict : s2 · cDen 2 2 = −1 ∧ s3 · cDen 2 3 = 4 ∧ s4 · cDen 2 4 = −42 ∧ cDen 2 4 = 168`
+
+`a = 2, b = 1` 的三阶系数 `1/3` 与 §267 可积档 `σ = log(1+x)` 的 `(−1)^{n+1}/n` 在 n = 3 处对齐（第 331 批已验 n ≤ 6）。
+
+数值证伪（`v332.py`，Fraction 精确有理数，种子 3322026）：共 5140 例断言，0 失败（`den2`、`den3`、`den4`、`recur3`、`recur4` 各 1028 例）。
+
+### §280.6 结构含义
+
+把 sympy 侧 n = 2..9 的诊断结果与本批机检并置：`s_n · cDen a n` 在 n ≤ 9 均为 `± 2^{e_n} a^{p_n} b^{n−1} P_n(a)` 形，其中 `P_n` 常数项 1。`b` 的幂恒为 `n−1`（与 §273「b 是纯标度」一致）；`a` 的幂序列为 0,1,1,3,3,4,4,7（n=2..9），每两步升一次。
+
+收获：本批不仅把「`c_n · cDen` 是多项式」在前四阶立住，而且邀请一个更强的命题：`c_n` 的最小公分母正是 `cDen a n`（而非它的子因子）—— 这把 §275 的 `cDen` 从「可用的分母」升为「唯一的分母」。
+
+### §280.7 诚实边界
+
+1. `s_5` 及以上的分式闭式未机检（仅 sympy 侧已见多项式形）；`P_n(a)` 的通项未给出，已知仅为「次数 = C(n−1,2)、首项系数 = Catalan C_{n−1}」（q328.py 对 n = 2..12 的观察，未机检）。
+2. 「`cDen` 是最小公分母」目前只在 n ≤ 4 上有 机检支点，不能升格为全阶定理。
+3. 本批三个通分定理均带 `a² − 1 ≠ 0` 类前提；这些前提可由 §278 的 `real_unitroot`（a ≠ ±1）与 `a ≠ 0` 合成，但本批未把它们打包成单一入口定理。
+4. 实数域外（复域）未覆盖：`ℂ` 上单位根稠密，故「零点刻画」不构成全域结论。
