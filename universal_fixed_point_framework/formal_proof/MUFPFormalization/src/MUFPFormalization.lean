@@ -477,3 +477,4 @@ import MUFPFormalization.KoenigsStep
 import MUFPFormalization.KoenigsScale
 import MUFPFormalization.KoenigsScaleBi
 import MUFPFormalization.KoenigsDenom
+import MUFPFormalization.KoenigsSolvable
