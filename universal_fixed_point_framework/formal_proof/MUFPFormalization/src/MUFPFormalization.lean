@@ -479,3 +479,4 @@ import MUFPFormalization.KoenigsScaleBi
 import MUFPFormalization.KoenigsDenom
 import MUFPFormalization.KoenigsSolvable
 import MUFPFormalization.KoenigsWindow
+import MUFPFormalization.KoenigsRealTrichotomy
