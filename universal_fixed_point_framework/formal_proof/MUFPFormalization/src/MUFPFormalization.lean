@@ -491,3 +491,4 @@ import MUFPFormalization.KoenigsNinth
 import MUFPFormalization.KoenigsNegRoot
 import MUFPFormalization.KoenigsNegRoot8
 import MUFPFormalization.KoenigsNegRoot9
+import MUFPFormalization.KoenigsTenth
