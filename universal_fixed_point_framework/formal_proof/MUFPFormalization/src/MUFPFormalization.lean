@@ -500,3 +500,4 @@ import MUFPFormalization.KoenigsDenomMinimal
 import MUFPFormalization.KoenigsThirteenth
 import MUFPFormalization.KoenigsUnitRootNonzero
 import MUFPFormalization.KoenigsDenomPoly
+import MUFPFormalization.KoenigsDenomDegree
