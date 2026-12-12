@@ -497,3 +497,4 @@ import MUFPFormalization.KoenigsEleventh
 import MUFPFormalization.KoenigsTwelfth
 import MUFPFormalization.KoenigsPremiseMin
 import MUFPFormalization.KoenigsDenomMinimal
+import MUFPFormalization.KoenigsThirteenth
