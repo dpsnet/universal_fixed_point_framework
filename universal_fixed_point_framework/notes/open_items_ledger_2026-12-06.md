@@ -539,6 +539,15 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 346 批后的读法（2026-12-12）
+
+- **已闭**：递推前提最小化（第 344 批登记、第 345 批重列的第 1 项挂账）。新模块 `KoenigsPremiseMin.lean`（123 行 / 6069 字符 / 9 theorem / 0 sorry / 0 warning；单文件检查零输出；模块 3144 jobs 0/0）。**结论分两层**：数学最小前提 = `{a ≠ 0, a ≠ 1, a ≠ −1}` 三条（`s10/s11/s12_recur_min` 均以三条前提重述并通过）；而 `h1..h11` 十一条版本不是冗余写法，它是 `field_simp` 逐条消费的喂料形式——两者并行，旧定理不改。
+- **可推出性（机检）**：`pow_ne_one_of_ne_pm_one` —— 由 `a ≠ 1`、`a ≠ −1` 两条推出全部 `k ≥ 1` 的 `a^k − 1 ≠ 0`（依据第 330 批 `real_unitroot`：实单位根只有 `±1`）。故 `h3..h11` 全是推论。
+- **必要性口径（机检 + 限定）**：`cDen 1 12 = 0`、`cDen (−1) 12 = 0`、`cDen 0 12 = 0`（后者由本批新增 `cDen_zero_at_zero : ∀ n ≥ 2, cDen 0 n = 0`，从 `cDen a 2 = a(a−1)` 经 `Nat.le_induction` ＋ `cDen_succ` 乘出）。故 `a ∈ {0,1,−1}` 处商无定义；但 Lean 除法全域（除零得 0），三点在命题真值层面未必是反例 —— **「不可删」只能在「使商有意义」的数学口径上说**，不得说成「删掉后命题为假」。
+- **路线侧证伪（本轮探针 `%TEMP%\PremiseProbe.lean`）**：仅给 `ha` 的 `s10` 版本（`field_simp` 证明体照抄、`h` 全删）**失败**（留 `(… )⁻¹` 未清）；三条前提的 `s12_recur_min` **通过**。即最小化不是「删前提」，而是「先派生再喂」。
+- **审计真值**：`MODULES=679`／`CLOSURE=515`／`ORPHANS=164`（`515+164=679` 自洽）／`MISSING_OLEAN=1`／`SORRY_LINES=0`／`BROAD_SORRY_HITS=0`；声明量 `8315 theorem / 622 lemma / 950 def`（相对第 345 批 `+9 theorem`、`+0 def`）；库根 498 行 / 475 imports；全库 4220 jobs、0 error、10 warning ＝ 基线。
+- **本批后仍未闭（按成本升序）**：① `cDen` 最小性 —— 有了 §294.4 的零点结构后，可改述为「`a ∉ {0,±1}` 时每个 `(a^k − a)` 因子都不可省」，由「任一因子为零 ⟹ `cDen` 为零」机检即可，比原抽象论证便宜；② `P_n` 通项（§291.8 线索仍未检验）；③ `n = 13` 未推进；④ `P₁₁`／`P₁₂` 负支零点唯一性未谈；⑤ 区间外（`a < −1`）与复域未覆盖（`ℂ` 上单位根稠密，`cDen` 零点不再只有 `0, ±1`，本批的最小前提**不能**移植到复域）；⑥ Koenigs 解析存在性与解集级双射未机检。
+
 #### 第 345 批后的读法（2026-12-12）
 
 - **已闭**：`n = 12` 全档（`KoenigsTwelfth.lean`，276 行 / 11 theorem / 1 `def`（`p12Poly`）/ 1 `noncomputable def`（`s12Closed`）/ 0 sorry / 0 warning；单文件检查零输出；模块 3143 jobs 0/0；库根追加后 497 行 / 474 imports，`lake build MUFPFormalization` 4219 jobs / 0 error / 10 warning＝基线）。审计：`MODULES=678`／`CLOSURE=514`／`ORPHANS=164`（`514+164=678` 自洽）／`MISSING_OLEAN=1`／`SORRY_LINES=0`／`BROAD_SORRY_HITS=0`；声明量 `8306 theorem / 622 lemma / 950 def`（相对上批 `+11 theorem`、`+1 def`，`noncomputable def` 仍按口径 A 不入列）。

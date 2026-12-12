@@ -495,3 +495,4 @@ import MUFPFormalization.KoenigsTenth
 import MUFPFormalization.KoenigsNegRoot10
 import MUFPFormalization.KoenigsEleventh
 import MUFPFormalization.KoenigsTwelfth
+import MUFPFormalization.KoenigsPremiseMin
