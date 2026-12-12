@@ -25366,3 +25366,60 @@ P11(a) = 4199a^37 + 1768a^35 + 4641a^34 + 8541a^33 + 13000a^32 + 18694a^31
 7. `deg_a cDen = (n−1)(n+2)/2` 与「首一／只缺 `a^{d−1}`」仍只在数值层，未成 `natDegree` 定理。
 8. `a = −1` 处零点阶 `⌊(n−1)/2⌋` 仍只有数值。
 9. `Scratch198.lean` 仍在，`MISSING_OLEAN=1` 未清（待用户裁定）。
+
+## §298 第 350 批：分母的多项式底座（`KoenigsDenomPoly.lean`）
+
+第 327 批定义 `cDen a n := a^{n−1} · ∏_{m<n−1}(a^{m+1} − 1)` 时，`cDen` 是**函数** `ℝ → ℕ → ℝ`。第 347／349 批反复使用「`cDen` 是 `a` 的整系数多项式」，但库里从来没有这个对象——于是 `natDegree`、`Monic`、`IsCoprime` 三个词无法进入 Lean。本批补上对象。
+
+### §298.1 对象
+
+`cDenPoly n := X ^ (n − 1) * ∏ m ∈ range (n − 1), (X ^ (m + 1) − 1)`（`Polynomial ℝ`）。
+
+选 `Finset.range (n−1)` 与 `X^{m+1}` 作指标，是**刻意为对齐第 327 批的 `range` 口径**：`cDen` 的乘积就是对 `m ∈ range (n−1)` 取 `a^{m+1} − 1`。口径一致是后面「焊点」能一行成立的前提。
+
+### §298.2 焊点（本批最要紧的一条）
+
+\[
+(\mathrm{cDenPoly}\,n).\mathrm{eval}\,a \;=\; \mathrm{cDen}\,a\,n \qquad (\forall a,\ n)
+\]
+
+即对象与数值函数**逐点相等**。于是「`cDenPoly` 是不是 `cDen`」不再是断言，而是定理；后续任何多项式层结论（次数、首一、互素）都能经由这一条落回既有数值事实。证明只需 `eval_mul / eval_pow / eval_X / eval_prod` 四条重写。
+
+### §298.3 首一链
+
+`X` 首一 → `(X)^{n−1}` 首一（`Monic.pow`）→ 每个因子 `X^{m+1} − 1` 首一（`monic_X_pow_sub_C`，需 `m + 1 ≠ 0`）→ 乘积首一（`monic_prod_of_monic`）→ 总乘积首一（`Monic.mul`）。首一 ⟹ 非零（`Monic.ne_zero`），故 `cDenPoly n ≠ 0` 无条件成立——这比第 327 批的 `cDen_ne_zero`（需 `a ≠ 0` 与逐因子非单位根）强：多项式作为对象恒非零，函数在某点为零是另一件事。
+
+### §298.4 零点集完整化（多项式层，无 `a ≠ 0` 前提）
+
+\[
+(\mathrm{cDenPoly}\,n).\mathrm{eval}\,a = 0 \iff (2 \le n \wedge a = 0) \;\vee\; \exists\, m \in \mathrm{range}(n-1),\ a^{m+1} = 1
+\]
+
+这是第 347 批 `cDen_zero_iff_full` 的多项式版：`a = 0` 一路由 `0^{n−1} = 0`（需 `n ≥ 2`，因 `0^0 = 1`）承担，单位根一路由 `∏` 的因子承担。副产物：`n ≥ 2` 时常数项为 0（`coeff_zero_eq_eval_zero` ＋ `a = 0` 代入）。
+
+### §298.5 与第 327／347／349 批的咬合
+
+- 与 327：`cDenPoly_eval` 把对象钉在 `cDen` 上；`cDenPoly_eval_two` 复述 `cDen a 2 = a (a−1)`。
+- 与 347：`cDenPoly_eval_eq_zero_iff` ＝ 该批零点集完整化搬到对象层；「冗余只在 `a^{p(n)}`」（命题 A）现在可以在**多项式除法**语境里重述（下一批）。
+- 与 349：该批命题 B 的实数域结论说的是「`unitPart` 的零点不是分子零点」；本批给的是**分母对象**，命题 B 的 `IsCoprime` 形式需要分母对象（本批）与分子对象（未做）同时在手。
+
+### §298.6 机检结果
+
+- 单文件检查：零输出、exit 0；
+- 模块：**3053 jobs** / 0 error / **0 warning**；
+- 库根：**502 行 / 479 imports**，末行 `import MUFPFormalization.KoenigsDenomPoly`；全库 **4224 jobs** / 0 error / **10 warning**（＝基线十条）；
+- 审计：`MODULES=683 / CLOSURE=519 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，`683 = 519 + 164` 自洽；声明量 `8380 theorem / 622 lemma / 951 def`（theorem +9，行首 `def` +0——本批只增一个 `noncomputable def`，按行首口径不入）。
+
+### §298.7 本批三条工程坑（新增）
+
+1. **`pow_eq_zero` 在本机 mathlib 里不存在**（唯一同名引理在 `Basic.lean` L190，只对 `𝔻` 成立）。幂零判据只能反向用 `pow_ne_zero`：`by_contra ha; exact absurd h1 (pow_ne_zero _ ha)`。凡「`a^n = 0 ⟹ a = 0`」一律走反证。
+2. **`Polynomial.eval_zero` 的参数序陷阱**：该引理 LHS 形如 `eval p 0`，而本库惯用 `eval 0 p`（`eval x p`）；`rw [eval_zero]` 会报 "Did not find an occurrence"。常数项一律改走 **`Polynomial.coeff_zero_eq_eval_zero`**（`p.coeff 0 = p.eval 0`），先改写目标再喂事实。
+3. **`Monic (X^n)` 无现成引理**：`monic_X_pow`、`monic_X_pow'` 均不存在，须 `(monic_X_add_C 0).pow n`；且 `simpa using monic_X_add_C 0` 会被 `linter.unnecessarySimpa` 记一条 warning，改 `simp` 即清。
+
+### §298.8 诚实标价（本批未做，逐条可查）
+
+1. **`natDegree` 未做**：`deg_a cDen = (n−1)(n+2)/2` 仍未机检。挡住它的不是数学而是 **ℕ 除法账**：`∑_{m<n−1}(m+1) = (n−1)n/2` 要经 `sum_range_id_mul_two` ＋ `Finset.sum_add_distrib`，两式合并还需 `2 ∣ (n−1)n` 与 `Nat.div_mul_cancel`；`ring` 无法直接吃 `Nat` 的截断减法（须先 `n = x + 1` 换元）。下一批专职做。
+2. **`IsCoprime` 未做**：本批对象在 `ℝ` 上；ℚ[a]／ℂ 档需另造同系数对象，是第 344 批已付过一次账的「同一事实两处手写」风险。
+3. **分子侧对象未做**：`p_n` 仍是函数，`cDenPoly` 与分子还不能在同一环里相见。
+4. **实根口径**：`IsRoot` 是实根谓词，复根不在本批射程。
+5. 本批不改任何 `cDen` 数值、不改命题 A／B 的判决。

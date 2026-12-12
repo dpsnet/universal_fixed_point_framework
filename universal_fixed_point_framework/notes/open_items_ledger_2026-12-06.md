@@ -539,6 +539,15 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 350 批后的读法（2026-12-12）
+
+- 新入链：`KoenigsDenomPoly.lean`（提交 `7a31ec47`）—— 分母的**多项式对象**：`cDenPoly n = X^(n−1) * ∏_{m ∈ range(n−1)}(X^(m+1) − 1)`。此前 `cDen` 只是函数 `ℝ → ℕ → ℝ`，`natDegree`／`Monic`／`IsCoprime` 三个词进不了 Lean；本批补上对象。
+- 焊点 `cDenPoly_eval`：`(cDenPoly n).eval a = cDen a n`（∀ a n）——对象正确性由定理承担，不再是断言。
+- 首一链：`Monic.mul`＋`(monic_X_add_C 0).pow`＋`monic_prod_of_monic`＋`monic_X_pow_sub_C` ⟹ `cDenPoly_ne_zero` **无条件**（比 §327 的 `cDen_ne_zero`（需 `a ≠ 0`）强：对象恒非零，函数在某点为零是另一件事）。
+- 零点集完整化（对象层，无 `a ≠ 0` 前提）：`eval a = 0 ↔ (2 ≤ n ∧ a = 0) ∨ ∃ m ∈ range(n−1), a^(m+1) = 1`；由此 `n ≥ 2` 时常数项为 0。
+- **仍未做**：`natDegree`（`(n−1)(n+2)/2`，卡在 ℕ 除法账而非数学）、`ℚ[a]`／`ℂ` 上的 `IsCoprime`（对象在 ℝ 上，换域＝双写风险）、分子侧 `p_n` 对象。故本批是**底座**，不是次数或互素的清偿。
+- 审计：`MODULES=683 / CLOSURE=519 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0`，`683 = 519 + 164`；声明量 `8380 theorem / 622 lemma / 951 def`；全库 4224 jobs 0 error / 10 warning ＝ 基线。
+
 #### 第 349 批后的读法（2026-12-12）
 
 - 新入链：`KoenigsUnitRootNonzero.lean`（提交 `65cacf3b`）—— 命题 B 的**实数域**投影机检：`unitPart a n = 0 → p_nPoly a ≠ 0`（`n = 7..13`）。链条＝`prod_eq_zero_iff` 拆因子 ＋ `real_unitroot` 得「零点 ⇒ `±1`」；`n ≥ 3` 补反向得**零点集恰为 `{±1}`**；七个分子 `±1` 处 `norm_num` 非零。
