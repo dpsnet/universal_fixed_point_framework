@@ -25305,3 +25305,64 @@ P11(a) = 4199a^37 + 1768a^35 + 4641a^34 + 8541a^33 + 13000a^32 + 18694a^31
 7. 复域未覆盖（`ℂ` 上单位根稠密，第 346/347 批的实数口径不可移植）；
 8. `a < −1` 区间未机检化；
 9. `Scratch198.lean` 仍是 `MISSING_OLEAN=1` 的唯一来源，未删。
+
+## §297 第 349 批：命题 B 的实数域机检化（`KoenigsUnitRootNonzero.lean`）
+
+第 347 批把「`cDen` 最小性」拆成两个互不替代的命题：**A**（冗余只落在 `a^{p(n)}` 上，已推到 `n = 13`）、**B**（`∏_{k=1}^{n−1}(a^k − 1)` 与各阶分子互素）。B 一直只有 sympy 证书。本批把 B 的**实数域投影**做成机检定理。
+
+### §297.1 主结果
+
+新增模块 `KoenigsUnitRootNonzero.lean`（201 行 / 8153 字符 / 10125 字节 / 25 theorem / 0 def / 0 sorry / 0 warning），七阶并列：
+
+\[
+\mathrm{unitPart}\,a\,n = 0 \;\Longrightarrow\; p_n^{\mathrm{Poly}}(a) \neq 0 \qquad (n = 7,8,\ldots,13)
+\]
+
+即：`cDen` 的「单位部分」在实轴上取零的那些 `a`，**不是**任何一阶分子的零点。这与命题 A 互补——A 说「冗余只在 `a` 的幂上」，B 说「去掉这层幂之后，剩下的分母不与分子相约」。
+
+### §297.2 三步链条（全部机检）
+
+1. **零点只可能在 `±1`**（`unitPart_zero_imp_pm_one`）：`unitPart a n = ∏_{m<n−1}(a^{m+1} − 1)` 为零 ⟹ 由 `Finset.prod_eq_zero_iff` 取出某个因子 `a^{m+1} − 1 = 0` ⟹ `a` 是实单位根（指数 `m+1 ≥ 1`）⟹ 第 330 批 `real_unitroot` 给 `a = 1 ∨ a = −1`。
+2. **零点集恰是 `{±1}`**（`unitPart_zero_iff`，`n ≥ 3`）：反向由 `m = 0`（因子 `a − 1`）与 `m = 1`（因子 `a² − 1`）给出；两条索引都落在 `range (n−1)` 内需 `n ≥ 3`，`n = 2` 时 `−1` 确实不是零点，故 `hn : 3 ≤ n` 是**必要前提**而非装饰。
+3. **分子在 `±1` 处非零**：`p7Poly … p13Poly` 逐阶 `unfold; norm_num`，不引用任何外部数字。
+
+### §297.3 引擎解耦（本批的方法收益）
+
+`ne_zero_at_unitroot (f : ℝ → ℝ) (h1 : f 1 ≠ 0) (hm : f (−1) ≠ 0) {k} (hk : 1 ≤ k) {a} (a^k = 1) : f a ≠ 0`
+把「单位根 ⇒ `±1`」与「具体多项式」彻底分开。于是「某多项式在任意实单位根上非零」变成**两个端值计算**，增量成本与多项式次数无关：七阶各一行 `p_nPoly_ne_zero_at_unitroot`。若 `n = 14` 及以后继续推进，这条引擎可直接复用（仍需先给 `p14Poly`）。
+
+### §297.4 先证伪（两条独立通道，均过）
+
+- **数值通道**：`n = 7..13` 每阶 6 组随机精确有理点（分子 `±40`、分母 `1..12`，排除 `0`、`±1`），共 42 组，要求 `unitPart ≠ 0` 且 `P_n(a) ≠ 0`（`Fraction` / `sp.Rational` 精确，不用浮点）：**FAIL = 0**。
+- **代数通道**：`ℚ[a]` 内 `gcd(P_n, a^k − 1) = 1`，`n = 2..13`、`k = 1..12`（144 对）：**全部常数 1**。这一条比本批的 Lean 结论更强——多项式级互素即排除**复域**公共零点——但仍只是 sympy 证书，未 Lean 化。
+
+### §297.5 与第 347／348 批的咬合
+
+- 命题 A 不动：本批不改 `cDen` 的任何数值，也不改 `a^{p(n)}` 冗余定位；
+- 命题 B 的**状态改写**：由「只有 sympy 证书」变为「ℝ 上机检 ＋ ℚ[a] 上 sympy 证书（含复域含义）」；「Lean 侧 `IsCoprime`」这一项**仍未做**，降级为两个具名障碍（见 §297.8 第 1 条）；
+- 与 348 批的端值互不冲突：本批只断言 `≠ 0`，不重述任何具体端值。
+
+### §297.6 机检结果
+
+- 单文件检查（`lr.ps1`）：零输出、exit 0；
+- 模块构建：**3147 jobs** / 0 error / **0 warning**；
+- 库根：**501 行 / 478 imports**，末行 `import MUFPFormalization.KoenigsUnitRootNonzero`；全库 **4223 jobs** / 0 error / **10 warning**（十条与基线逐行对应：`ICVerification` 82/86、`RAP4_silence_strictification` 123/124、`RAP5a_explicit_adjunction` 417、`SignatureFiber` 342、`SpectralBundle/Core` 69、`SpectralBundle/PinchTopology` 389/492、`HallEmergence` 1170），新模块零命中；
+- 审计：`MODULES=682 / CLOSURE=518 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0 / BROAD_SORRY_HITS=0`，`682 = 518 + 164` 自洽；声明量 `8371 theorem / 622 lemma / 951 def`（theorem +25，`def` +0）。
+
+### §297.7 本批三条工程坑（新增）
+
+1. **判决打包里的匿名绑定会触发 linter**：`propB_real_verdict` 末尾合取项 `∀ k, 1 ≤ k → a^k = 1 → p13Poly a ≠ 0`，其证据写成 `fun a k hk h => …` 时 `k` 只被 `hk` 的类型间接引用，`linter.unusedVariables` 报 "Variable name \`k\` is not explicitly referenced"，模块被算 1 条 warning。修法：绑定改 `_k`。**全局规则**：打包判决的每个投影 lambda 里，凡「只出现在前提类型、不出现在结论」的绑定，一律加下划线前缀。
+2. **`sp.lambdify(expr, sym, 'python')` 在本机 sympy 1.13.1 上直接报错**（`NameError: 'python' module cannot be used for lambdification`）。修法：不留浮点通道，改 `sp.Poly(P, a).eval(sp.Rational(num, den))` 做**精确有理数**求值——既绕开 lambdify 的模块名，也顺手满足「浮点不可靠改精确有理数」的既定流程。
+3. **符号约定分歧不进入定理**：核多项式按「内容取正」抽出后，`n = 8 / 10 / 12` 三阶与对应模块的 `p_nPoly` **符号相反**（模块把整体符号吸收进前置系数）。端值绝对值一致（`n = 7..13`：`180 / 5040 / 20160 / 181440 / 907200 / 19958400 / 119750400`）。故本批一律只断言 `≠ 0`，不重述端值——**符号约定一旦跨模块引用就必须重新核对，不能靠记忆**（这是「手算/默写端点值不可信」的第十次实例）。
+
+### §297.8 诚实标价（本批未做，逐条可查）
+
+1. **`ℚ[a]` 上的 `IsCoprime` 未 Lean 化**，两个具名障碍：① `p_nPoly` 在本库是函数 `ℝ → ℝ`，不是 `Polynomial ℚ` 元素，升级需并行构造同系数多项式（同一事实两处手写，第 344 批已付过一次账）；② mathlib 的 `Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed`（`Mathlib/FieldTheory/IsAlgClosed/Basic.lean` L251）等价于「对 `ℂ` 上**全部** `k` 次单位根验证 `P(ζ) ≠ 0`」，本批只拿到 `±1`，`k ≥ 3` 的复档在本批方法内不可达。
+2. 覆盖只到**有命名多项式 def** 的七阶；`n = 2..6` 无 `p2Poly..p6Poly`（`n = 6` 的分子以内联形式写在 `s6Closed` 里）。
+3. 复域无 Lean 覆盖（sympy 的 `gcd` 结论只作证书）。
+4. `n = 2` 档零点集只有 `{1}`（`unitPart_zero_iff` 的 `hn : 3 ≤ n` 是硬前提），未另立 `n = 2` 条款。
+5. 本批只断言「零点处分子非零」，**不蕴含**「商在 `a = ±1` 处有极点」的除法语义（Lean 除法全域，除零得 0）——第 346 批已立此口径，本批沿用。
+6. `P_n` 负支零点唯一性（`P₁₃(−1) = 166320 > 0`）未谈；`n = 14` 及以后未推进；`P_n` 通项仍未给。
+7. `deg_a cDen = (n−1)(n+2)/2` 与「首一／只缺 `a^{d−1}`」仍只在数值层，未成 `natDegree` 定理。
+8. `a = −1` 处零点阶 `⌊(n−1)/2⌋` 仍只有数值。
+9. `Scratch198.lean` 仍在，`MISSING_OLEAN=1` 未清（待用户裁定）。
