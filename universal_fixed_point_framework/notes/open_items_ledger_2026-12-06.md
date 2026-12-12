@@ -539,6 +539,16 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 345 批后的读法（2026-12-12）
+
+- **已闭**：`n = 12` 全档（`KoenigsTwelfth.lean`，276 行 / 11 theorem / 1 `def`（`p12Poly`）/ 1 `noncomputable def`（`s12Closed`）/ 0 sorry / 0 warning；单文件检查零输出；模块 3143 jobs 0/0；库根追加后 497 行 / 474 imports，`lake build MUFPFormalization` 4219 jobs / 0 error / 10 warning＝基线）。审计：`MODULES=678`／`CLOSURE=514`／`ORPHANS=164`（`514+164=678` 自洽）／`MISSING_OLEAN=1`／`SORRY_LINES=0`／`BROAD_SORRY_HITS=0`；声明量 `8306 theorem / 622 lemma / 950 def`（相对上批 `+11 theorem`、`+1 def`，`noncomputable def` 仍按口径 A 不入列）。
+- **`n = 12` 真值（脚本给出，无手算）**：`s₁₂·cDen 12 = −2 a⁸ b¹¹ P₁₂`；`P₁₂` 47 项 / 次数 47 / 只缺 `a⁴⁶` / 常数项 1；首项系数 `29393`，`pre ×` 首项 `= −58786 = (−1)^{13} C₁₁`；`P₁₂(0)=1`、`P₁₂(1)=19958400 = 11!/2`、`P₁₂(−1)=−166320`；`cDen 2 12 = 43661738807160513177600 = cDen 2 11 × 4094`（`4094 = 2¹²−2`）；`s₁₂(2,1) = −1/12`。落盘前 `DIVIDED_DIFF_IS_ZERO` 与 `CLEARED_DIFF_IS_ZERO` 两条符号恒等式均 `True`（`degA = 0`），另有 `s₂..s₁₂` 独立重建与入库分子逐项全等（`ALL_MATCH_2_11`）。
+- **两条定理继续并存**：`s12_cleared`（清分母，不需 `cDen ≠ 0`，单位根处同样成立）与 `s12_recur`（除法，前提 `ha` ＋ `h1..h11`）。`hL` 桥＋十一级 `cDen_succ` 链＋`field_simp`＋`unfold`＋`ring_nf` 模板在 `n = 12` 一次通过，说明该模板随 `n` 线性扩展（第 344 批对"模板止于 n = 10"的撤回再获一档支持）。
+- **`dP7..dP10` 抄写审计已做（第 344 批登记的那项主动顺延，本批补做）**：`q345d.py` 从四个模块取 `p7Poly..p10Poly` 与 `dP7..dP10` 文本、sympy 符号求导逐项相减，`n = 7..10` 全部相等（项数 `9/15/20/28` 亦一一相等），`DP_TRANSCRIPTION_FAILS = 0`。**判定**：`dP` 的**正确性**风险已双层排除（Lean 侧 `deriv_pXPoly` ＋ 脚本侧无抄写错），残余只是"同一事实两处手写"的**维护性重复**；改成从 `Polynomial.derivative` 派生须重构四个模块与 Bernstein 下游，成本高而收益仅"少一处同步"，**本批不重构，登记为维护性重复；若 `n = 13..16` 每阶再加一份硬编码，累计成本将超过一次重构，届时重启该判定**。
+- **三条结构观察各延一阶（仍只是观察）**：Catalan 首项 `n = 5..12` 连续八阶（末项 `−58786`）；核心式在 `a = 1` 取 `(−1)^{n+1}(n−1)!` 十一档全中（`n = 12` 给 `−11!`）；`n ≥ 4` 只缺 `a^{d−1}` 连续九阶（`n = 12` 缺 `a⁴⁶`）。第 343 批已证伪跨阶外推，口径不变：入笔记、不入定理、不入论文。
+- **两个工程坑（同族复发，已定纪律）**：① 字符串 `%` 格式化拼 `cDen` 链会错位实参（`%d` 收到 `str`）→ **生成 Lean 语句一律 f-string**；② `rw [` 链条目必须以逗号连接，写成换行分隔报 `unexpected token 'show'; expected ']'`（第 344 批 `e344d.log` 同因第二次）。
+- **本批后仍未闭（按成本升序）**：① 递推前提最小化（`h1..h11` 过宽；并回核 `s10_recur` 的 `h5..h9` 是否偶然）；② `cDen` 最小性（只证"够用"）；③ `P_n` 通项（§291.8 线索在 `n = 11`／`12` 上仍未被检验，须 `n = 2..12` 十一档全等才可证）；④ `n = 13` 未推进；⑤ `P₁₁`／`P₁₂` 负支零点唯一性未谈（`n = 7..10` 已闭）；⑥ 区间外（`a < −1`）与复域（`ℂ` 上单位根稠密）仍未覆盖；⑦ Koenigs 定理的解析存在性（收敛性）未机检、解集级双射未构造。
+
 #### 第 344 批后的读法（2026-12-12）
 
 - **已闭**：`n = 11` 全档（`KoenigsEleventh.lean`，262 行 / 11 theorem / 1 `def` / 1 `noncomputable def` / 0 sorry / 0 warning）。`cDen_eleven_eq`、`s11Closed`（`4 a⁸ b¹⁰ P₁₁ / cDen a 11`）、`s11_denom`、`p11Poly_pos_of_nonneg`、`s11_cleared`（清分母恒等式，无需 `cDen ≠ 0`）、`s11_recur`（除法形式，前提 `ha` ＋ `h1..h10`）、`s11Closed_eq_zero_iff`、`s11Closed_ne_zero_of_nonneg`、`s11_lead_coeff`、`cDen_two_eleven`、`witness_s11`、`koenigs_eleventh_verdict`。数值层：`P₁₁` 37 项 / 次数 37 / 缺 `a³⁶` / 常数 3；`4 P₁₁(1) = 10!`；`P₁₁(−1) = −7560`；`cDen 2 11 = 10664811628519910400`；`s₁₁(2,1) = 1/11`；6 组精确有理残差 0。
