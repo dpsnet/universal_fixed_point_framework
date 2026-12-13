@@ -25765,3 +25765,120 @@ rw [h1, h2]
 5. **复域未覆盖**：`ℂ` 上 `X^k − 1` 的单位根稠密，`ℚ[a]`／`ℂ` 形式的最小前提不可直接搬。
 6. **`n ≥ 15` 的计数**只在数值层（`v353.py` 到 `n = 14`），未成定理。
 7. 本批不改 `cDen` 数值、不改命题 A／B 判决、不改 350–352 的既有定理。
+
+## §302 第 354 批：负支零点阶的拼装层 ＋ 计数桥（2026-12-13）
+
+### §302.1 本批交付面
+
+新增 `KoenigsDenomNegOrder.lean`（210 行 / 8794 字符 / 10118 字节 / 纯 LF / 无 BOM /
+18 theorem / 5 `noncomputable def` / 0 sorry / 0 warning）。机检链条：单文件检查**零输出**（0 error 0 warning）；
+单模块 `lake build MUFPFormalization.KoenigsDenomNegOrder` = **3056 jobs** 0/0；库根追加 import 至
+**507 行 / 483 imports**，全库 `lake build MUFPFormalization` = **4228 jobs** 0 error / **10 warning**（＝基线）；
+审计 `MODULES=687 / CLOSURE=523 / ORPHANS=164`（`687 = 523 + 164` 自洽）/ `MISSING_OLEAN=1`（唯一项 `Scratch198`，
+第 354 批探针 `Scratch354.lean` 已在成模块后删除，未入库）；`SORRY_LINES=0`；声明量
+**8428 theorem / 622 lemma / 951 def**。功能提交 `1fda78cc`。
+
+### §302.2 三块内容与定理清单（18 条）
+
+| 块 | 定理 | 陈述 |
+|---|---|---|
+| 计数 | `card_step` | `#{m < N+1 \| Even (m+1)} = #{m < N \| Even (m+1)} + [Even (N+1)]` |
+| 计数 | `card_step_two` | `#{m < N+2 \| Even (m+1)} = #{m < N \| Even (m+1)} + 1` |
+| 计数 | `card_odd_range` | `#{m < N \| Even (m+1)} = N / 2` |
+| 因子 | `rawDenF_def` | `rawDenF m = X^(m+1) − 1`（`rfl`） |
+| 因子 | `negDenF_of_even` / `negDenF_of_odd` | 偶档 `= −altPoly (m+1)`；奇档 `= X^(m+1) − 1` |
+| 因子 | `rawDenF_eq_of_even` | `Even (m+1) ⟹ rawDenF m = (X+1) · negDenF m` |
+| 乘积 | `prod_neg_factor_aux` / `prod_neg_factor` | `∏_{m<N}(X^(m+1) − 1) = (X+1)^{#偶} · negProd N` |
+| 拼装 | `cDenPoly_order` | `cDenPoly n = (X+1)^{negCount n} · negRest n` |
+| 拼装 | `negCount_eq` | `negCount n = (n−1)/2` |
+| 拼装 | `cDenPoly_neg_order` | `cDenPoly n = (X+1)^{(n−1)/2} · negRest n` |
+| 阶 | `negDenF_eval_ne_zero` / `negProd_eval_ne_zero` / `negRest_eval_ne_zero` | 三类余因子在 `−1` 处 `≠ 0` |
+| 阶 | `X_add_one_ne_zero` | `X + 1 ≠ 0`（在 `0` 处取值 `1`） |
+| 阶 | `negCount_succ_not_dvd` | `¬ ∃ q, cDenPoly n = (X+1)^{negCount n + 1} · q` |
+| 打包 | `negOrder_verdict` | 上述七条合取 |
+
+对象五个：`rawDenF`、`negDenF`、`negProd N := ∏_{m<N} negDenF m`、`negRest n := X^(n−1) · negProd (n−1)`、
+`negCount n := #{m < n−1 \| Even (m+1)}`。
+
+### §302.3 计数桥的证法（本批第一块硬骨头）
+
+三档递推：`card_step` 用 `Finset.range_add_one`（**本机名**；`Finset.range_succ` **不存在**）＋
+`Finset.filter_insert`（把 filter 落到 `if Even (a+1) then insert a (filter) else filter` 形状）＋
+`ite_eq_left` / `ite_eq_right` ＋ `Finset.card_insert_of_notMem`（**本机名**；下划线旧名
+`card_insert_of_not_mem` **不存在**）。偶档要多一步「`N ∉ filter`」：`Finset.mem_filter.mp` 取第一元，
+`Finset.mem_range.mp` 变成 `N < N`，`omega` 收尾。
+
+`card_step_two` 把 `card_step` 在 `N` 与 `N+1` 两档代入相加；两个指示函数的合成靠
+**`Nat.even_add_one : Even (n + 1) ↔ ¬ Even n`**（本机 ℕ 版就是这个形式，不是 `Even (n+1) ↔ Odd n`）。
+`Nat.even_add_two` 在 ℕ 上**不存在**（同名定理在通用 `Ring` 层，`Even (a + 2) ↔ Even a`）。
+
+`card_odd_range` 用 `Nat.strong_induction_on` ＋ 三个 case（`0`、`1`、`k+2`）；`(k+2)/2 = k/2 + 1`
+由 `Nat.add_div_of_dvd_right (a := 2) (b := k) (c := 2) (by decide : 2 ∣ 2)` 给 `(2+k)/2 = 2/2 + k/2`，
+再 `Nat.add_comm` 换序、`norm_num` 消 `2/2`。**`omega` 不能单独闭合 `(N+1)/2` 型等式**：
+它把 `Nat.div` 只当区间约束（实测反例约束 `0 ≤ 2a − c ≤ 1`），必须显式给除法恒等式。
+
+### §302.4 具名因子：本批的主要工程收益（第一版为何失败）
+
+第一版直接对 `∏_{m<N} (X^(m+1) − 1)` 归纳，`Finset.prod_range_succ` 会把 λ **代入** `m := N`，
+于是 `Even (m + 1)` 在目标里变成 `Even (1 + N)`（`Nat.add 1 N`），而假设是 `Even (N + 1)`
+（`Nat.add N 1`）——两者**定义等价但不同形**，`ite_eq_left` / `ite_eq_right` 按句法匹配，
+直接报「Did not find an occurrence of the pattern」。更糟的是 `even_den_factor` 会先把 `if` 的
+else 分支改写成 `(X+1)·(−altPoly)`，`if` 结构被搅乱后 `ring` 只看到
+`-(X * … * altPoly (1+N)) - …` 这种展开式，收不了尾。
+
+解法：把两个因子提成**具名函数** `rawDenF` / `negDenF`。归纳步只碰 `rawDenF N`、`negDenF N`
+这两个**原子**，配三条小引理（`negDenF_of_even`、`negDenF_of_odd`、`rawDenF_eq_of_even`），
+`ring` 即可收尾。**重写次序也是硬约束**：`rawDenF_eq_of_even` 必须在 `negDenF_of_even` **之前**，
+否则前者新引入的 `negDenF N` 不会再被后者改写（同一表达式里出现「已展开」与「未展开」两份，
+`ring` 视为不同原子）。奇档同理：`rawDenF_def` 先展开，`negDenF_of_odd` 后对齐。
+
+### §302.5 与第 352 批的对账（两侧现在都是整除形态）
+
+| | `a = 1` 侧（352） | `a = −1` 侧（354） |
+|---|---|---|
+| 主因子化 | `cDenPoly n = (X−1)^(n−1) · 余因子₁` | `cDenPoly n = (X+1)^((n−1)/2) · negRest n` |
+| 贡献零点的因子 | 全部 `k = 1..n−1` | 仅偶 `k`（`⌊(n−1)/2⌋` 个） |
+| 余因子端点值 | `(n−1)! ≠ 0` | `2^{#奇(1..n−1)} · ∏_{偶 k ≤ n−1} k ≠ 0`（§302.6 表） |
+| 不整除 | `(X−1)^n ∤ cDenPoly n` | `(X+1)^{⌊(n−1)/2⌋+1} ∤ cDenPoly n` |
+| 阶的形态 | 整除形态 | 整除形态（同口径，**不引** `rootMultiplicity`） |
+
+两侧拼装都靠「提公因子 ＋ 余因子端点非零 ＋ 域上左消去（`mul_left_cancel₀`）」，结构同构；
+差别只剩「因子数要不要计数」。至此 `a = ±1` 两个特殊点上的零点阶都已是**定理**，此前它们都只是数值表。
+
+### §302.6 先证伪记录（`v354.py`，六通道，`TOTAL_BAD = 0`）
+
+- **A 计数**：`card(n) = (n−1)//2`，`n = 2..16` 全对。
+- **B 拼装恒等式**：`P_n(a) = (a+1)^{card} · R_n(a)`（多项式展开比对），`n = 2..14` 全对；
+  次数关系 `deg P = deg R + card`（`n=3`：5 = 4 + 1；`n=5`：14 = 12 + 2）顺带核到。
+- **C 零点阶**：`P_n` 在 `a = −1` 的重数 `= card`，`n = 2..14`（`0,1,1,2,2,3,3,4,4,5,5,6,6`）。
+- **D 余因子端点值**：`R_n(−1)` 逐档 `2, 4, 8, 32, 64, 384, 768, 6144, 12288, 122880, 245760,
+  2949120, 5898240`（`n = 2..14`），非零；且**闭式成立**：`R_n(−1) = 2^{⌈(n−1)/2⌉} · ∏_{偶 k ≤ n−1} k`
+  （符号恒正：`(−1)^{n−1}` 与每个因子的负号共 `2(n−1)` 个，偶数个）。
+- **E 非整除**：`P_n mod (a+1)^{card+1} ≠ 0`，`n = 2..14` 全对。
+- **F 随机有理点**：`P_n(t) = (t+1)^{card} · R_n(t)`，30 点 × `n = 2..12`，360/360。
+
+**证伪前置救了一次设计误报**：若把 `negRest` 写成 `∏ (if Even then −altPoly else X^(m+1)−1)` 而不带
+`X^(n−1)` 这一束，B 通道在 `n = 3` 就会失败（`deg` 差 1）；`X^(n−1)` 在 `−1` 处取 `±1 ≠ 0` 不贡献零点，
+但**必须**作为余因子的一部分显式写出——这正是 353 批 §301.8 第 2 条留下的那一束。
+
+### §302.7 编译坑（四条，本机 mathlib 实测）
+
+1. `Finset.range_succ` **不存在** → `Finset.range_add_one`（`range (n+1) = insert n (range n)`）。
+2. `Finset.card_insert_of_not_mem` **不存在** → `Finset.card_insert_of_notMem`（`h : a ∉ s`）。
+3. `if_pos` / `if_neg` **已弃用**（linter 报 deprecated）→ `ite_eq_left` / `ite_eq_right`；
+   且 `simp [h]` **不保证**把 `if h` 放电（实测目标里 `if` 原样留存），必须显式 `rw [ite_eq_left h]`。
+4. `Nat.even_add_two` **不存在**；ℕ 上的原始形式是 `Nat.even_add_one : Even (n+1) ↔ ¬ Even n`。
+
+另：`Nat.strong_induction_on` 的 `| _ n ih =>` 分支里做两级 `cases`（`0` / `1` / `k+2`），
+末档用 `show` 把 `k+1+1` 重述为 `k+2`（`rw` 按句法匹配，`k+1+1` 与 `k+2` 不同形）。
+
+### §302.8 诚实标价（本批未做，逐条可查）
+
+1. **`rootMultiplicity` 桥**未建：阶仍是整除形态（与 352 同口径），未引 `Polynomial.rootMultiplicity`。
+2. **复域未覆盖**：`ℂ` 上单位根稠密，`IsRoot` 只实根；346/347 批的最小前提不可直接搬。
+3. **次数未做**：`negRest` / `negProd` 的 `natDegree`、`cDenPoly` 的「首一 ＋ 只缺次高次」三条仍只在数值层。
+4. **单条全因子式未写**：`(X−1)^(n−1)` 侧与 `(X+1)^{(n−1)/2}` 侧尚未合并成一条
+   `cDenPoly n = (X−1)^(n−1) · X^(n−1) · (X+1)^{(n−1)/2} · …` 的乘式（两批各自成立，合写未做）。
+5. **`n ≥ 15` 未核**：计数核到 `n = 16`、恒等式与阶核到 `n = 14`，未成定理的部分不冒充定理。
+6. **`ℚ[a]` 上 `IsCoprime`（命题 B 整链形式）**仍未 Lean 化（与 353 同）。
+7. **分子侧 `p_n` 对象**仍未建（`cDenPoly` 与分子无法在同一环内相见，与 353 同）。
