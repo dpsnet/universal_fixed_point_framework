@@ -504,3 +504,4 @@ import MUFPFormalization.KoenigsDenomDegree
 import MUFPFormalization.KoenigsDenomFactor
 import MUFPFormalization.KoenigsDenomNegFactor
 import MUFPFormalization.KoenigsDenomNegOrder
+import MUFPFormalization.KoenigsDenomFullFactor
