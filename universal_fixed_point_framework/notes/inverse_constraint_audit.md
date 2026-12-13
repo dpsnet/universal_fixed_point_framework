@@ -25882,3 +25882,114 @@ else 分支改写成 `(X+1)·(−altPoly)`，`if` 结构被搅乱后 `ring` 只�
 5. **`n ≥ 15` 未核**：计数核到 `n = 16`、恒等式与阶核到 `n = 14`，未成定理的部分不冒充定理。
 6. **`ℚ[a]` 上 `IsCoprime`（命题 B 整链形式）**仍未 Lean 化（与 353 同）。
 7. **分子侧 `p_n` 对象**仍未建（`cDenPoly` 与分子无法在同一环内相见，与 353 同）。
+
+## §303 第 355 批：两侧合并的单条全因子式（2026-12-13）
+
+### §303.1 本批交付面
+
+新增 `KoenigsDenomFullFactor.lean`（282 行 / 11577 字符 / 13446 字节 / 纯 LF / 无 BOM /
+28 theorem / 9 `noncomputable def` / 0 sorry / 0 warning）。机检链条：单文件检查**零输出**；
+单模块 `lake build MUFPFormalization.KoenigsDenomFullFactor` = **3057 jobs** 0/0；库根追加 import 至
+**508 行 / 484 imports**，全库 `lake build MUFPFormalization` = **4229 jobs** 0 error / **10 warning**（＝基线）；
+审计 `MODULES=688 / CLOSURE=524 / ORPHANS=164`（`688 = 524 + 164` 自洽）/ `MISSING_OLEAN=1`（唯一项 `Scratch198`，
+本批探针 `Scratch355.lean` 已在成模块后删除，未入库）；`SORRY_LINES=0`；声明量
+**8456 theorem（8428 + 28）/ 622 lemma（不变）**。功能提交 `eb7142a4`。
+
+### §303.2 本批唯一一条主定理
+
+  `cDenPoly n = (X − 1)^(n−1) · ((X + 1)^((n−1)/2) · (X^(n−1) · qProd (n−1)))`
+
+第 352 批给 `a = 1` 侧、第 354 批给 `a = −1` 侧，**两批都成立却从未写成一条**——本批的那个「一条」
+不是把两条相乘（那会重复计入因子），而是把每个因子 `X^(m+1) − 1` 拆成
+`(X − 1) · cmbG m`，其中 `cmbG m` 在偶档**再带一个 `X + 1`**。于是乘积同时显影两束：
+`(X − 1)` 恰 `n − 1` 个（每因子一个），`(X + 1)` 恰 `⌊(n−1)/2⌋` 个（354 批的计数桥）。
+
+### §303.3 关键引理：偶档联合提公因子（免除法）
+
+  `sqPoly t := ∑_{i<t} X^(2i)`，`sqPoly t · (X² − 1) = X^(2t) − 1`
+
+由 `geom_sum_mul (x := X²) t` 直接给出（`(∑ i ∈ range t, (X²)^i) · (X² − 1) = (X²)^t − 1`，
+再用 `pow_mul` 把 `(X²)^i` 写成 `X^(2i)`）。这一步是**本批的支点**：它让偶档
+`X^(2t) − 1` 同时给出 `(X − 1)` 与 `(X + 1)` 两个因子，且**不引任何除法**——
+不需要 `(X − 1)` 可逆，也不需要 `ℚ[X]` 上的整除判据。对照：354 批只提出 `(X + 1)`、余 `−altPoly`；
+352 批只提出 `(X − 1)`、余 `geomPoly`。三者是同一个 `X^k − 1` 的三副面孔。
+
+### §303.4 定理清单（28 条）
+
+| 组 | 定理 | 陈述 |
+|---|---|---|
+| 支点 | `neg_one_pow_two_mul` | `(−1)^(2i) = 1` |
+| 支点 | `sqPoly_mul_sq_sub_one` | `sqPoly t · (X² − 1) = X^(2t) − 1` |
+| 支点 | `sqPoly_eval` / `_eval_one` / `_eval_neg_one` | 值 `∑ a^(2i)`；在 `±1` 处都等于 `t` |
+| 支点 | `even_factor_joint` | `X^(2t) − 1 = (X − 1)·((X + 1)·sqPoly t)` |
+| 单因子 | `posF_def` / `qF_def` / `cmbG_def` | 三个具名函数的定义展开（`rfl`） |
+| 单因子 | `cmbG_split` | `cmbG m = posF m · qF m` |
+| 单因子 | `cmbF_eq` | `cmbF m = X^(m+1) − 1` |
+| 乘积 | `prod_cmbF` | `∏ cmbF = (X − 1)^N · mixedProd N` |
+| 乘积 | `rawProd_eq` | `∏ (X^(m+1) − 1) = ∏ cmbF` |
+| 拼装 | `cDenPoly_full` | `cDenPoly n = (X − 1)^(n−1) · (X^(n−1) · mixedProd (n−1))` |
+| 计数 | `prod_posF` | `∏ posF = (X + 1)^{#{m<N \| Even (m+1)}}` |
+| 计数 | `mixedProd_split` | `mixedProd N = (∏ posF) · (∏ qF)` |
+| **主** | `cDenPoly_fullOrder` | 上表 §303.2 那一条 |
+| 端点 | `geomPoly_eval_neg_one` | `k` 奇时 `(geomPoly k).eval(−1) = 1` |
+| 端点 | `qF_eval_one_ne_zero` / `qF_eval_neg_one_ne_zero` | 单因子在 `±1` 都不为零 |
+| 端点 | `qProd_eval_one_ne_zero` / `qProd_eval_neg_one_ne_zero` | 余因子乘积在 `±1` 都不为零 |
+| 端点 | `fullRest_eval_one_ne_zero` / `fullRest_eval_neg_one_ne_zero` | 含 `X^(n−1)` 的余因子在 `±1` 都不为零 |
+| 非整除 | `fullRest_not_dvd_left` / `_right` | 余因子既不被 `X − 1` 也不被 `X + 1` 整除 |
+| 桥 | `dual_bridge` | `posRest n = (X + 1)^((n−1)/2) · negRest n`（两侧同体） |
+| 打包 | `fullOrder_verdict` | 九条合取 |
+
+九个对象：`sqPoly`、`posF`、`qF`、`qProd`、`cmbG`、`cmbF`、`mixedProd`、`fullRest`、`posRest`。
+
+### §303.5 与 352/354 的对账
+
+| | 352（`a = 1`） | 354（`a = −1`） | 355（合并） |
+|---|---|---|---|
+| 提出什么 | `(X − 1)^(n−1)` | `(X + 1)^⌊(n−1)/2⌋` | 两束同时 |
+| 偶档余因子 | `geomPoly k` | `−altPoly k` | `sqPoly (k/2)`（两束都提净） |
+| 余因子端点 | `(n−1)!` 在 1 | 闭式在 −1 | 在 `±1` 都非零 |
+| 非整除 | `(X−1)^n ∤` | `(X+1)^{c+1} ∤` | 两侧同时 |
+| 阶的形态 | 整除形态 | 整除形态 | 整除形态（仍不引 `rootMultiplicity`） |
+
+### §303.6 先证伪记录（`v355.py`，六通道，`TOTAL_BAD = 0`）
+
+- **A 偶档单因子**：`(a−1)(a+1)·sqPoly(k/2) = a^k − 1`，`k = 2..16` 全对。
+- **B 单条全因子式**：`n = 2..14` 全等（多项式展开逐项比对）。
+- **C 余因子端点值**：`qProd(N)` 在 `±1` 非零，`N = 1..13`：
+  `qProd(1) = 1,1,3,6,30,90,630,2520,22680,113400,1247400,7484400,97297200`；
+  `qProd(−1) = 1,1,1,2,2,6,6,24,24,120,120,720,720`。
+  **两条新闭式（数值层，未升格为定理）**：`qProd(1) = N!/2^{⌊N/2⌋}`、`qProd(−1) = ⌊N/2⌋!`；
+  两者都非零，这正是「余因子在两端点不消失」的算术根据。
+- **D 零点阶**：`cDenPoly` 在 `1` 处阶 `n−1`、在 `−1` 处阶 `(n−1)/2`，`n = 2..14` 全对（逐次除法实测）。
+- **E 余因子次数**：`deg qProd (N) = Σ_{k≤N} (k − 2 if k even else k − 1)`，`N = 1..13` 全对。
+- **F 随机有理点**：5 点 × `n = 2..12`，60/60。
+
+### §303.7 编译坑（本批实测五条）
+
+1. `simp [sqPoly]` **不会**把 `eval a` 推过 `Finset.sum`（目标是 `eval a (∑ ...) = ∑ ...` 卡住）；
+   必须 `simp only [sqPoly, eval_finsetSum, eval_pow, eval_X]`。这是本批第一个卡点。
+2. `Finset.prod_congr rfl h` 在 `exact` 位置能按期望类型定向，在 `rw` 位置**会反过来**：
+   实测 `rw [Finset.prod_congr rfl (fun m _ => (cmbG_split m).symm)]` 报
+   「Did not find an occurrence of the pattern `∏ posF m * qF m`」——`rw` 把结论当
+   `∏ (posF·qF) = ∏ cmbG` 用了。解法：先 `have hrw : mixedProd N = ∏ (posF·qF) := by …exact prod_congr …`，
+   再 `rw [hrw, Finset.prod_mul_distrib]`。
+3. `rw` 已经把目标闭合后再接一句 `ring` 会报 **No goals to be solved**（不是 warning，是 error）。
+   本批 `cmbG_split` 偶档、`prod_posF` 偶档各删一句 `ring`。
+4. **长合取式的括号记账**：`(∀ n : ℕ, A n = B * C)` 里若 `C` 自身以 `)))` 收尾，外层那个 `(` 还需要
+   单独一个 `)`；少一个时解析器把 `:=` 报成「unexpected token ':='; expected ')', ',' or ':'」，
+   指向的行号是**定理的 `:=` 行**，不是出错处——本批为此花了两次编译定位，最后用 `posRest` 具名化绕开。
+5. `Polynomial.eval` 推过 `Finset.sum` 之后，`∑ i ∈ range t, 1 = t` 仍需再 `simp`
+   （第一次 `simp only` 只做换写，不求和）。
+
+### §303.8 诚实标价（本批未做，逐条可查）
+
+1. **`rootMultiplicity` 桥**仍未建：两侧阶都是整除形态，未引 `Polynomial.rootMultiplicity`。
+2. **次数**未做：`qProd`／`mixedProd`／`fullRest` 的 `natDegree` 仍只在数值层（E 通道核到 `N = 13`）；
+   本批只证「在 `±1` 处非零」，不证次数。
+3. **复域**未覆盖（`IsRoot` 只实根；`ℂ` 上单位根稠密，346/347 批最小前提不可移植）。
+4. **`n ≥ 15`** 未核（恒等式核到 `n = 14`）。
+5. **`ℚ[a]` 上 `IsCoprime`（命题 B 整链形式）**仍未 Lean 化。
+6. **分子侧 `p_n` 对象**仍未建（`cDenPoly` 与分子仍不能在同一环内相见）。
+7. `sqPoly`／`qProd` 的两条闭式（`N!/2^{⌊N/2⌋}`、`⌊N/2⌋!`）只在数值层，未成定理。
+8. `def` 侧本批 +9 个 `noncomputable def`（明细见 §303.4）；全库行首 `noncomputable def` 计数为 1088，
+   与历次记录的「951 def」不同源（口径不可直接相加），故本批只报增量、不并入旧数。
