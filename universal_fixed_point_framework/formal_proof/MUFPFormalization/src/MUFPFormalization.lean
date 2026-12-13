@@ -502,3 +502,4 @@ import MUFPFormalization.KoenigsUnitRootNonzero
 import MUFPFormalization.KoenigsDenomPoly
 import MUFPFormalization.KoenigsDenomDegree
 import MUFPFormalization.KoenigsDenomFactor
+import MUFPFormalization.KoenigsDenomNegFactor
