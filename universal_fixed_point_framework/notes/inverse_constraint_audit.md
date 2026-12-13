@@ -25652,3 +25652,116 @@ rw [h1, h2]
 4. **`rootMultiplicity` 未引**：重数只在整除形态（§300.3）。
 5. **复域未覆盖**：全部在 `ℝ` 上；`ℂ` 上 `X^k − 1` 的零点稠密，本批口径不可直接搬。
 6. 本批不改任何 `cDen` 数值、不改命题 A／B 判决、不改 350／351 的既有定理。
+
+## §301 第 353 批：`a = −1` 侧因子模板（`KoenigsDenomNegFactor`）
+
+### §301.1 主题
+
+第 352 批把 `X^k − 1` 拆成 `(X − 1) · geomPoly k`，把「`a = 1` 处零点阶 `n − 1`」做成整除形态，
+并在 §300.8 第 1 条明确留下 `a = −1` 侧的缺口。本批做这个缺口的**逐因子模板**：
+
+  `X^k − 1` 在 `a = −1` 处取零 ⟺ `k` 偶；偶 `k` 时**恰一阶**，且余因子在 `−1` 处取值 `−k ≠ 0`。
+
+拼装层（把 `n − 1` 个因子合成 `(X + 1)^⌊(n−1)/2⌋ · 余因子`、并把余因子在 `−1` 处非零证出来）
+不在本批——它要跨 `Finset` 的偶/奇拆分与计数桥（`card` 与 `⌊·/2⌋`），列为第 354 批。
+
+### §301.2 数学内容（12 theorem / 1 `noncomputable def`）
+
+- **对象** `altPoly k := ∑_{i<k} (−X)^i`，即 `geomPoly k` 在 `−X` 处的取值（交替几何和）。
+- `altPoly_zero`（`= 0`）、`altPoly_one`（`= 1`）。
+- `altPoly_eval (k) (a)`：`(altPoly k).eval a = ∑_{i<k} (−a)^i`；由此
+  `altPoly_eval_neg_one`：`= k`（每项 `(−(−1))^i = 1`）。
+- **几何和恒等式** `geomAlt_mul_one_add (k)`：`altPoly k · (−(X + 1)) = (−X)^k − 1`。
+- `even_two_mul (j)`：`Even (2*j)`。
+- **偶指数因子化** `even_den_factor {k} (Even k)`：`X^k − 1 = (X + 1) · (−altPoly k)`；
+  直接可用形态 `even_den_factor_two_mul (j)`：`X^(2j) − 1 = (X + 1) · (−altPoly (2j))`。
+- **余因子取值** `even_den_cofactor_eval (k)`：`(−altPoly k).eval (−1) = −(k : ℝ)`；
+  `even_den_cofactor_ne_zero (h1 : 1 ≤ k)`：`≠ 0` ⟹ 偶指数的零点**恰一阶**。
+- **奇指数** `odd_den_eval_neg_one (¬ Even k)`：`(X^k − 1).eval (−1) = −2 ≠ 0` ⟹ 不贡献零点。
+- `negFactor_verdict`：十条打包。
+
+### §301.3 工程收益：这一步不需要归纳
+
+352 侧的写法是 `geom_sum_mul_add (x := X − 1)`——因为 `geom_sum_mul_add` 给的是
+`(∑ (x+1)^i) · x + 1 = (x+1)^n`（加一式），必须把 `x+1` 顶上 `X`。本批换一条更短的路径：
+
+  `geom_sum_mul (x := −X) k` 直接给 `(∑ (−X)^i) · ((−X) − 1) = (−X)^k − 1`，
+
+再把 `(−X) − 1 = −(X + 1)` 用 `ring` 改写、把 `(−X)^k` 用 `Even.neg_pow` 换成 `X^k`，
+即得因子化。**全程零归纳、零系数级论证**。这是本批相对 352 的主要工程收益：
+若从 `∑ (−X)^i` 出发做归纳，每一步都要处理变指数幂（`ring` 对非数字指数失效），
+成本要高一个量级。
+
+`Even.neg_pow : Even n → ∀ a, (−a)^n = a^n` 是 `@[simp]`；`Odd.neg_one_pow : Odd n → (−1)^n = −1`
+也是 `@[simp]`，配 `Nat.not_even_iff_odd`（同为 `@[simp]`，`¬ Even k ↔ Odd k`）一句 `simpa` 即得。
+
+### §301.4 先证伪（`v353.py`，sympy 精确有理，118 项，`TOTAL_BAD = 0`）
+
+| 通道 | 内容 | 档数 | 结果 |
+|---|---|---|---|
+| A | `(x+1)·(−altPoly k) = x^k − 1`（偶 `k`）＋余因子在 `−1` 处 `= −k` | 7 | 差 0 |
+| B | 奇 `k`：`(x^k − 1)` 在 `−1` 处 `= −2` | 7 | 全 = −2 |
+| C | `cDenPoly n` 在 `−1` 的零点阶 vs `⌊(n−1)/2⌋`（`n = 2..14`，整除循环） | 13 | 逐档一致 `0,1,1,2,…,6` |
+| D | 随机精确有理点（`k` 偶 `2..12` × 6 点）残差 | 36 | 全 0 |
+| E | `altPoly` 端点：`a = 1` 处 `= ∑(−1)^i`（奇 1／偶 0）、`a = 0` 处 `= 1`（`k ≥ 1`） | 30 | 全对 |
+| F | `1..n−1` 中偶数个数 `= (n−1)//2`（`n = 2..19`） | 18 | 全对 |
+
+**证伪前置抓到一处设计误报**（值得记）：我最初把 `altPoly` 在 `1` 处的值当成 `k`（照抄
+`geomPoly_eval_one`），E 通道立刻给出 `k` 偶时 0、`k` 奇时 1。原因是 `altPoly` 每项带 `(−1)^i`，
+`a = 1` 时为交错和而非全 1；`a = −1` 才是全 1（恰是我们要用的那一点）。该误报在写 Lean 前被拦下，
+故模块里没有 `altPoly_eval_one = k` 这条错命题。这是「先证伪再证明」模式 8 的正向价值。
+
+### §301.5 机检结果
+
+- 单文件：117 行 / 4656 字符 / 5936 字节 / 纯 LF / 无 BOM / 12 theorem / 1 `noncomputable def` /
+  0 sorry / **零输出**（0 error、0 warning）。
+- 模块：`lake build MUFPFormalization.KoenigsDenomNegFactor` → **3055 jobs** / 0 error / 0 warning。
+- 库根：505 行 / 482 imports（末行 `import MUFPFormalization.KoenigsDenomNegFactor`）；
+  全库 **4227 jobs** / 0 error / **10 warning**（＝基线十条，位置不变）。
+- 审计：`MODULES=686 / CLOSURE=522 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/
+  SORRY_LINES=0 / BROAD_SORRY_HITS=0`，`686 = 522 + 164` 自洽；
+  声明量 `8410 theorem / 622 lemma / 951 def`（theorem +12、lemma +0、行首 `def` +0；
+  `altPoly` 是 `noncomputable def`，按行首口径不入 `def` 列）。
+
+### §301.6 与第 352 批的对账：两侧结构同构
+
+| | `a = 1` 侧（352） | `a = −1` 侧（353） |
+|---|---|---|
+| 逐因子分解 | `X^k − 1 = (X − 1) · geomPoly k`（**所有** `k`） | `X^k − 1 = (X + 1) · (−altPoly k)`（**仅偶** `k`） |
+| 贡献零点的因子数 | `n − 1` | `⌊(n−1)/2⌋` |
+| 因子取零条件 | 恒成立（`k ≥ 1`） | 仅 `k` 偶；`k` 奇时该因子取值 `−2` |
+| 余因子端点值 | `(n−1)! ≠ 0` | `∏(−k) ≠ 0`（每项 `−k`，`k` 偶且 `≥ 2`） |
+| 阶的形态 | 整除形态（不引 `rootMultiplicity`） | 逐因子形态（拼装待 354） |
+
+两侧唯一的实质差别是**因子贡献不是全体的**：`a = 1` 侧每个 `k` 都贡献一个 `(X − 1)`，
+所以因子数直接是 `n − 1`；`a = −1` 侧只有偶数 `k` 贡献，故必须做偶/奇拆分与计数——
+这就是拼装层比 352 麻烦的全部来源。
+
+### §301.7 编译坑（三条）
+
+1. `simp [altPoly]` 推不动 `eval a (∑ …)`：`eval_finset_sum` 在本机 mathlib 已**弃用改名**
+   （`Algebra/Polynomial/Eval/Defs.lean` L352：`alias eval_finset_sum := eval_finsetSum`，
+   deprecated since 2026-04-08），且**不在 `simp` 默认集**。必须先 `rw [altPoly, eval_finsetSum]`
+   （签名 `(s) (g) (x)`），再 `simp [eval_pow, eval_neg, eval_X]`。352 的 `geomPoly_eval`
+   用 `simp [geomPoly]` 能过，是因为那条链上 `eval` 落在 `X^i` 上、少了 `eval_neg` 这一层，
+   不能当作通例照搬。
+2. `linter.unusedVariables`：`fun k hk => even_den_factor hk` 里的 `k` 未被引用（`k` 是隐式参数，
+   由语句反推），报「Variable name `k` is not explicitly referenced」，三条。
+   解法是写 `(k := k)` 显式传参，而不是改 `_k`——后者会丢掉参数名、读起来更含糊。
+3. `simp only [..., Odd.neg_one_pow ho]` 之后目标只剩 `−1 − 1 = −2`，`simp only` 不做算术，
+   须补 `norm_num`。别把 `norm_num` 写在 `simp only` 同一行——若 `simp only` 已闭合会报
+   「No goals」（352 批同型坑）。
+
+### §301.8 诚实标价（本批未做，逐条可查）
+
+1. **拼装层未做**：`cDenPoly n = (X + 1)^⌊(n−1)/2⌋ · 余因子`、余因子在 `−1` 处非零、
+   以及**非整除性**（`(X + 1)^(⌊(n−1)/2⌋+1) ∤ cDenPoly n`）均未机检。需
+   `Finset.prod_filter_mul_prod_filter_not` ＋ 计数桥 `card = (n−1)/2`（或改用 `k = 2j`
+   配对 + `Finset.prod_bij`）。
+2. **`X^(n−1)` 这一束**没进本批：它在 `−1` 处取 `±1 ≠ 0`，不贡献零点，但拼装时要作为
+   余因子的一个因子显式写出。
+3. **`geomPoly` 首一／次数、余因子次数**（第 352 批 §300.8 第 2、3 条）仍未做。
+4. **`rootMultiplicity` 桥**仍未建（口径同 352）。
+5. **复域未覆盖**：`ℂ` 上 `X^k − 1` 的单位根稠密，`ℚ[a]`／`ℂ` 形式的最小前提不可直接搬。
+6. **`n ≥ 15` 的计数**只在数值层（`v353.py` 到 `n = 14`），未成定理。
+7. 本批不改 `cDen` 数值、不改命题 A／B 判决、不改 350–352 的既有定理。
