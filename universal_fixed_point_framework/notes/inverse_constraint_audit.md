@@ -26109,3 +26109,108 @@ else 分支改写成 `(X+1)·(−altPoly)`，`if` 结构被搅乱后 `ring` 只�
 * §303.8 第 1 条「`rootMultiplicity` 桥」**关闭**；350–355 的整除形态在本批闭环。
 * 下一步（按成本排序）：`a = 0` 侧的 `natTrailingDegree` 桥（系数账）；余因子 `natDegree`（消费 355 的
   `fullRest`）；复域与一般 `a`；`ℚ[a]` 的 `IsCoprime` 整链；分子侧 `p_n` 对象。
+
+## §305 第 357 批：`a = 0` 侧的零点阶与尾次数（2026-12-14）
+
+### §305.1 主结果
+
+第 356 批把 `a = ±1` 两侧的零点阶升成 `rootMultiplicity` 重数形态；本批补齐第三处，至此
+`cDenPoly n` 的三个零点阶全部是自然数等式：
+
+  ① `rootMultiplicity (0 : ℝ) (cDenPoly n) = n − 1`（`1 ≤ n`）
+  ② `(cDenPoly n).natTrailingDegree = n − 1`（`1 ≤ n`）
+
+新模块 `KoenigsZeroRootMultiplicity.lean`：134 行 / 5243 字符 / 6083 字节 / 12 theorem /
+1 `noncomputable def` / 0 sorry / 0 warning；命名空间 `MUFPF.KoenigsZeroRootMultiplicity`。
+
+### §305.2 为什么 `a = 0` 侧要单独一批：余因子换了
+
+`a = ±1` 侧的非整除来自「余因子在那一点取值非零」。`a = 0` 侧如果沿用 352 的余因子
+`X^(n−1) · ∏ geomPoly`，`X` 本身就在余因子里，故必须**先把它提出来**：定义
+
+  `zeroRest n := ((X − 1)^(n−1)) · (∏_{m<n−1} geomPoly (m+1))`
+
+于是 `cDenPoly n = X^(n−1) · zeroRest n`（`cDenPoly_zero_factor`），而 `zeroRest n` 在 `0` 处取值为
+`(−1)^(n−1) · ∏ 1 = (−1)^(n−1) = ±1 ≠ 0`（`zeroRest_eval_zero` ＋ `zeroRest_eval_zero_ne_zero`），
+故 `X ∤ zeroRest n`（`zeroRest_not_dvd`）。这与 352 的真除余因子恰好互补：352 的余因子管 `1` 处，
+`zeroRest` 管 `0` 处，355 的 `fullRest` 管 `−1` 处。
+
+每个因子的取值用 `geomPoly_eval_zero`（`k ≥ 1`）：由 `geomPoly_mul_sub_one` 在 `0` 处取值
+`e · (−1) = 0^k − 1 = −1` 得 `e = 1`。这里用到 `zero_pow` 的**新签名** `n ≠ 0`（不是 `0 < n`），
+是 mathlib 漂移对照表的一条新增。
+
+### §305.3 定理清单（12 条 ＋ 1 def）
+
+| 定理 / def | 陈述 | 角色 |
+|---|---|---|
+| `X_sub_C_zero` | `X − C 0 = X` | `a = 0` 写法规整 |
+| `X_ne_zero` | `X ≠ 0` | 消去 `X^(n−1)` 所需 |
+| `geomPoly_eval_zero` | `(geomPoly k).eval 0 = 1`（`k ≥ 1`） | 余因子取值 |
+| `zeroRest`（def） | `(X − 1)^(n−1) · ∏ geomPoly (m+1)` | `a = 0` 侧余因子 |
+| `cDenPoly_zero_factor` | `cDenPoly n = X^(n−1) · zeroRest n` | 因子化 |
+| `zeroRest_eval_zero` | `(zeroRest n).eval 0 = (−1)^(n−1)` | 端点值 |
+| `zeroRest_eval_zero_ne_zero` | `(zeroRest n).eval 0 ≠ 0` | 非零性 |
+| `zeroRest_not_dvd` | `¬ X ∣ zeroRest n` | 上界来源 |
+| `pow_dvd_zero_root` | `(X − C 0)^(n−1) ∣ cDenPoly n` | 下界 |
+| `pow_not_dvd_zero_root` | `¬ (X − C 0)^n ∣ cDenPoly n`（`1 ≤ n`） | 上界 |
+| `rm_zero_root` | `rootMultiplicity 0 = n − 1`（`1 ≤ n`） | 主结果 ① |
+| `natTrailingDegree_cDenPoly` | `natTrailingDegree = n − 1`（`1 ≤ n`） | 主结果 ② |
+| `zero_root_verdict` | 六项合取（整除、取值、非零、非整除、重数、尾次数） | 打包判决 |
+
+计数：theorem 8467 → 8479（+12）；`lemma` 仍 622；行首 `def` 仍 951；行首 `noncomputable def` 1088 → 1089。
+
+### §305.4 尾次数桥：为什么它比 `rootMultiplicity 0` 便宜
+
+`rootMultiplicity_eq_natTrailingDegree'`（`Mathlib/Algebra/Polynomial/Div.lean` L750）的签名是
+
+  `lemma rootMultiplicity_eq_natTrailingDegree' : p.rootMultiplicity 0 = p.natTrailingDegree`
+
+**不带 `p ≠ 0`**——`p = 0` 时两侧都是 0（内部走 `rootMultiplicity_zero` 与 `natTrailingDegree_zero`）。
+故 `natTrailingDegree_cDenPoly` 只要 `rw [← h]` 把目标换成 `rootMultiplicity 0 = n − 1` 再喂 `rm_zero_root`，
+不需要另做系数账。这一条与 356 的口径不同（那边必须显式 `p ≠ 0`，因为 `rootMultiplicity` 的 iff 引理要求它）。
+
+### §305.5 与 350／352／355／356 的对账
+
+* 350：`cDenPoly` 定义 ＋ `cDenPoly_ne_zero`（本批夹逼仍以它为 `p ≠ 0` 入口）。
+* 352：`cDenPoly_factor` 是本批 `cDenPoly_zero_factor` 的直接来源（把 `X^(n−1)` 从余因子里提出）。
+* 355：`fullRest`／`qProd` 本批**未消费**（仍留给「余因子次数」一批）。
+* 356：本批直接 import 它，复用 `X_sub_one_ne_zero` 的兄弟引理思路（此处是 `X_ne_zero`）与同一套夹逼口径；
+  两批合起来 `cDenPoly n` 在 `{0, 1, −1}` 三处的阶全部是自然数等式：
+  `(n−1, n−1, ⌊(n−1)/2⌋)`。
+
+### §305.6 六通道先证伪（`v357.py`，`TOTAL_BAD = 0`）
+
+* A：`X^(n−1) ∣ P` 且 `X^n ∤ P`（`n = 2..14`）；
+* B：暴力重数（逐阶试除）复现 `n−1`；
+* C：`zeroRest n` 在 `0` 处取值 `= (−1)^(n−1)` 且非零（实测 `−1, 1, −1, 1, …` 交替）；
+* D：最低非零系数阶 `= n−1`（`natTrailingDegree` 的数值代理）；
+* E：随机有理点 `5 × (n = 2..12)`，`P(x) = x^(n−1) · zeroRest(x)`，45/45；
+* F：次数账 `deg P = (n−1) + deg zeroRest`。
+
+### §305.7 编译情况（本批零新坑）
+
+单文件检查**一次通过**（零输出、exit 0），模块 3059 jobs 0/0，全库 4231 jobs 0 error / 10 warning
+（＝基线）。唯一需要查外部接口的地方是 `zero_pow` 的参数类型（新签名吃 `n ≠ 0`），已在 §305.2 记档。
+
+### §305.8 诚实标价
+
+1. `1 ≤ n` 的边界仍在：`n = 0` 时 `cDenPoly 0 = 1`，`rm 0 1 = 0` 与 `n−1 = 0` 数值上碰巧相等，
+   但「`¬ X^0 ∣ 1`」为假，故上界那一步在 `n = 0` 失效；本批不与 `n = 0` 打官司。
+2. 复域未覆盖；一般 `a`（非 `0, ±1`）的阶未给（需 `a^m ≠ 1` 类前提）。
+3. 余因子 `natDegree` 未给（`2 · natDegree = (n−1)(n+2)` 仍是无除法形态，未接数学意义）。
+4. **重数形态不提供收敛性**：Koenigs 迭代的解析存在性仍未机检；本批只钉死「分母零点阶」。
+5. `zeroRest` 的 `noncomputable def` 计入行首 `noncomputable def` 计数（1089），不计入 `def`（951）；
+   两个计数不同源，勿相加。
+
+### §305.9 三处零点阶总账
+
+| 零点 `a` | 整除（下界来源） | 非整除（上界来源） | 阶 |
+|---|---|---|---|
+| `0` | `cDenPoly_zero_factor`（352 因子化提 `X^(n−1)`） | `zeroRest_not_dvd`（取值 `±1`） | `n − 1` |
+| `1` | `cDenPoly_factor`（352） | `rest_not_dvd`（取值 `∏(m+1)`） | `n − 1` |
+| `−1` | `cDenPoly_neg_order`（354） | `negCount_succ_not_dvd`（`negRest` 取值非零） | `⌊(n−1)/2⌋` |
+
+### §305.10 下一步
+
+按成本排序：余因子 `natDegree`（消费 355 的 `fullRest`／`qProd`）；复域；一般 `a` 的阶；
+`ℚ[a]` 上 `IsCoprime` 整链（命题 B）；分子侧 `p_n` 对象；`n ≥ 15` 外推；`qProd` 两条闭式升格。

@@ -539,6 +539,25 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 357 批后的读法（2026-12-14）
+
+**本批做了什么**：补上第三处零点阶，`cDenPoly n` 在 `{0, 1, −1}` 三处的阶全部成为自然数等式——
+
+  `rootMultiplicity (0) = n − 1`（`1 ≤ n`）；`natTrailingDegree = n − 1`（`1 ≤ n`）
+
+`a = 0` 侧的关键动作是**换余因子**：把 `X^(n−1)` 从 352 的余因子里提出来，得 `zeroRest n = (X − 1)^(n−1) · ∏ geomPoly (m+1)`，`cDenPoly n = X^(n−1) · zeroRest n`，而 `zeroRest n` 在 `0` 处取值 `(−1)^(n−1) = ±1 ≠ 0` ⟹ `X ∤ zeroRest n` ⟹ 上界到手。
+
+**账上变化**：
+
+1. 356 读法里「`a = 0` 侧重数」这条**关闭**；原以为要「`natTrailingDegree` ＋系数账」，实际 `rootMultiplicity_eq_natTrailingDegree'` **不带 `p ≠ 0`**，故零系数账。
+2. 三处零点阶总账成表（`0 / 1 / −1` → 下界来源、上界来源、阶），见笔记 §305.9。
+3. 新增三条**可复用口径**：`zero_pow` 新签名吃 `n ≠ 0`（不是 `0 < n`）；`rootMultiplicity_eq_natTrailingDegree'` 无需非零假设；`Finset.prod_eq_one` 处理「全 1 之积」。
+4. `noncomputable def` 计数 1088 → 1089（`zeroRest`）；行首 `def` 仍 951，两列不同源勿相加。
+
+**仍未做的**：余因子 `natDegree`（355 的 `fullRest`／`qProd` 尚未消费）、复域、一般 `a`（需 `a^m ≠ 1` 类前提）、`n ≥ 15`、`ℚ[a]` 的 `IsCoprime` 整链、分子 `p_n` 对象、`qProd` 两条闭式升格；Koenigs 迭代的**解析存在性**仍未机检——重数形态提供「分母零点阶」，不提供收敛性。
+
+**口径提醒**：`n = 0` 边界仍不打官司（`¬ X^0 ∣ 1` 为假，上界那步在 `n = 0` 失效）；本批全部主定理都带 `1 ≤ n`。
+
 #### 第 356 批后的读法（2026-12-14）
 
 **本批做了什么**：把 352／354／355 的**整除形态**升级为 `rootMultiplicity` **重数形态**——
