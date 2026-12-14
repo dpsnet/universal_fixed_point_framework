@@ -26334,3 +26334,115 @@ else 分支改写成 `(X+1)·(−altPoly)`，`if` 结构被搅乱后 `ring` 只�
 同一套「首一倒推 ＋ 次数倒推」，`t ≥ 1` 时应得 `2t − 2`；②`∑_{m<N}(m % 2) = N / 2`（归纳 ＋ `omega`
 可直接收 `N/2 + N%2 = (N+1)/2`）；③合成 `natDegree (qProd N) = N(N−1)/2 − N/2` 与
 `natDegree (fullRest n) = ((n−1)² + 1)/2`。做完这一步，§303.8 的「余因子次数」整笔才真正清空。
+
+## §307 `sqPoly` 的次数与奇偶计数（第 359 批）
+
+### §307.1 主结果
+
+两条，全部机检（`KoenigsSqPolyDegree.lean`，9 定理 / 0 `noncomputable def` / 0 sorry / 0 warning）：
+
+  `Monic (sqPoly t)`，且 `natDegree (sqPoly t) = 2 t − 2`        （`1 ≤ t`）
+  `∑_{m<N} (m % 2) = N / 2`                                      （一切 `N`）
+
+前置两条：`Monic (X² − 1)`、`natDegree (X² − 1) = 2`。附数值档 `t = 1..5 → 0, 2, 4, 6, 8`
+与 `N = 1..6 → 0, 1, 1, 2, 2, 3`。
+
+### §307.2 为什么单开一批
+
+355 给了 `sqPoly t * (X² − 1) = X^(2t) − 1`，但没给 `sqPoly` 自己的次数；而 `qF` 是 `if Even (m+1)
+then sqPoly ((m+1)/2) else geomPoly (m+1)`，于是 `qProd`、`fullRest` 的次数都卡在两处：**偶档因子次数**
+与**偶档因子个数**。本批正好分头拿下：次数靠 358 那套倒推（首一 ＋ 乘积两端取次数），个数靠新证
+`∑ m % 2 = N/2`。两件都是 360 的前置，缺一不可。
+
+### §307.3 定理清单（9 条）
+
+| 组 | 定理 | 内容 |
+|---|---|---|
+| 一 | `monic_X_sq_sub_one` / `natDegree_X_sq_sub_one` | `X² − 1` 首一、次数 2 |
+| 二 | `monic_sqPoly` | `t ≥ 1` 时 `sqPoly t` 首一（`Monic.of_mul_monic_right` 倒推） |
+| | `natDegree_sqPoly_add_two` | `deg + 2 = 2t`（次数可加式） |
+| | `natDegree_sqPoly` | `deg = 2t − 2` |
+| 二补 | `natDegree_sqPoly_table` | `t = 1..5` → `0, 2, 4, 6, 8` |
+| 三 | `sum_mod_two` | `∑_{m<N} m % 2 = N / 2`（`range N` 内奇数个数） |
+| 三补 | `sum_mod_two_table` | `N = 1..6` → `0, 1, 1, 2, 2, 3` |
+| 汇总 | `sqPolyDegree_verdict` | 五条合取打包 |
+
+### §307.4 手法
+
+1. **两段式倒推照旧**：`Monic.of_mul_monic_right`（积首一 ⟹ 左因子首一）＋ `Monic.natDegree_mul`
+   （积次数 = 两次数之和）＋ 右侧 `natDegree_X_pow_sub_C` 给 `2t`。全部不用归纳。
+2. **`C 1` 与 `1` 的老坑**（358 已记）：写成
+   `rw [show (X^(2t) − 1) = (X^(2t) − C 1) by rw [C_1]]` 再 `exact`，比直接 `rw [引理]` 稳。
+3. **`sum_mod_two` 是纯算术引理**：`Finset.sum_range_succ` 递推 ＋ `omega`。
+   `omega` 自己会从 `N = 2·(N/2) + N%2` 推出 `N/2 + N%2 = (N+1)/2`，无需 `Nat.div_add_mod` 手改。
+4. **数值档免 `No goals` 坑**：一律 `exact (引理 实例).trans (by norm_num)`，不在 `rw` 后接 `norm_num`。
+
+### §307.5 与 355／358 对账
+
+- 358 给的是 `geomPoly k`（奇档因子，次数 `k − 1`）与两侧余因子次数；本批给 `sqPoly t`
+  （偶档因子，次数 `2t − 2`）。两族的"首一 ＋ 次数"至此都齐。
+- 与 `qF` 的接口已可用：`m` 奇 ⟹ 偶档 `sqPoly ((m+1)/2)`，次数
+  `2·((m+1)/2) − 2 = m − 1`（`m ≥ 1`）；`m` 偶 ⟹ 奇档 `geomPoly (m+1)`，次数 `m`。
+  这一条已由 `tmp_v359.py` 通道 F 在 `m = 1..19`（奇）逐档数值核过。
+- 仍未给：`qProd`、`fullRest`、`posF` / `prodPosF` 的次数（本批只备齐前置）。
+
+### §307.6 六通道先证伪（`tmp_v359.py`，72 项）
+
+| 通道 | 内容 | 规模 |
+|---|---|---|
+| A | 系数展开重算 `deg (sqPoly t)`，对 `2t − 2` | `t = 1..10` |
+| B | 恒等式 `sqPoly t · (X²−1) = X^(2t) − 1` 逐系数比对；并查首项系数 = 1 | `t = 1..10` |
+| C | 可加式 `deg + 2 = 2t` | `t = 1..10` |
+| D | `∑_{m<N} m%2` 对 `N/2` | `N = 0..20` |
+| E | 两处数值档逐项 | 5 ＋ 6 |
+| F | `qF` 偶档分支：`m` 奇 ⟹ `deg sqPoly((m+1)/2) = m − 1` | `m = 1,3,…,19` |
+
+**首跑 `TOTAL_BAD = 0`**（72 项）。与 358 不同，本批没有定义复刻失误——因为 `sqPoly` 的定义
+`∑_{i<t} X^(2i)` 是"缺项稀疏"的，脚本按 `2*i` 直接置位，不涉及乘积范围。
+
+### §307.7 编译坑（本批新增一条）
+
+1. **命名空间**：355 的 `sqPoly` 在 `namespace MUFPF.KoenigsDenomFullFactor`，新模块必须
+   `open Polynomial MUFPF.KoenigsDenomFullFactor`，否则 `sqPoly t` 被 `autoImplicit` 当成隐式变量，
+   报 `Function expected at sqPoly` ＋ 随后的 `whnf` 心跳超时（假错误，真实原因是标识符未解析）。
+   这条与 358 的"缺 `open` 导致 whnf 超时"是同一族假报错，新模块开笔先核 `open` 链。
+
+### §307.8 诚实标价
+
+- 只做"次数与首一"，**未接** `qProd` / `fullRest`；360 才是合成。
+- `sqPoly 0 = 0`（空和），故 `monic_sqPoly` 必须带 `1 ≤ t`；本批明确按此设前提，未做 `t = 0` 特例。
+- `∑ m % 2 = N/2` 只对 `range N`（从 0 起）；任意区间未做。
+- 与 355 的 `sqPoly_eval_one` / `sqPoly_eval_neg_one`（值 = `t`）尚未反向推出次数（值不足以定次数，
+  本批走首一 ＋ 乘积，不冲突）。
+
+### §307.9 次数总账（本批后）
+
+| 对象 | 次数 | 出处 |
+|---|---|---|
+| `cDenPoly n` | `(n−1)(n+2)/2` | 351／358 |
+| `restGeo n` / `zeroRest n` | `(n−1)n/2` | 358 |
+| `geomPoly k` | `k−1` | 358 |
+| **`sqPoly t`** | **`2t−2`**（`t ≥ 1`） | **359** |
+| `fullRest n` | 未给 | — （差 `qProd`） |
+| `qProd N` | 未给 | — |
+| `posF m` / `prodPosF` | 未给（应 `m%2` / `N/2` 计数） | — |
+
+### §307.10 下一步（第 360 批预排：`qProd` / `fullRest` 次数，走 `cmbG` 绕开 `if`）
+
+不直接对 `qF` 的 `if Even` 做归纳（那要在 `ite` 上分裂并同时追 `posF`），改走 355 已有的链：
+
+1. `cmbF m = (X − 1) · cmbG m = X^(m+1) − 1`（355 `cmbF_eq`）。右侧首一 ⟹ `cmbG m` 首一，
+   且 `deg cmbG m = m`（`(m+1) − 1`）。
+2. `mixedProd N = ∏_{m<N} cmbG m`（355 定义）⟹ 全因子首一 ⟹ `deg mixedProd N = ∑_{m<N} m = N(N−1)/2`。
+3. `mixedProd_split`（355）：`mixedProd N = prod_posF N · qProd N`。`posF m = if Even (m+1) then X+1 else 1`，
+   故 `deg posF m = if Even (m+1) then 1 else 0 = m % 2`；配本批 `sum_mod_two` 得
+   `deg (prod_posF N) = N / 2`。
+4. 相减：`deg (qProd N) = N(N−1)/2 − N/2`。
+5. `fullRest n = X^(n−1) · qProd (n−1)`（355）⟹
+   `deg (fullRest n) = (n−1) + ((n−1)(n−2)/2 − (n−1)/2)`。
+6. **一致性交叉核对**（本批已手算，360 应机检）：由 355 的全因子式
+   `cDenPoly n = (X−1)^(n−1) · (X+1)^((n−1)/2) · fullRest n`，
+   `(n−1) + (n−1)/2 + [(n−1) + ((n−1)(n−2)/2 − (n−1)/2)] = (n−1)(n+2)/2`
+   恰等于 358 的 `natDegree_cDenPoly`。`n = 2, 3, 4, 5` 手算分别为 `2, 5, 9, 14`，与 351 表一致。
+   —— 这条恒等式同时把 355、358、359、360 四个模块绑在同一账上；360 做完即整笔结清 §303.8 的
+   「余因子次数」。
