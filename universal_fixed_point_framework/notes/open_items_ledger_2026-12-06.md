@@ -539,6 +539,18 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 360 批后的读法（2026-12-14）
+
+- **新关闭**：`qProd` / `fullRest` / `mixedProd` / `cmbG` / `prodPos` 五处次数与首一 —— §303.8 的
+  「余因子次数」至此整笔清空（九项次数总账见笔记 §308.9）。
+- **仍未做**：`qProd` 在 `±1` 的两条数值闭式、一般 `n` 的符号恒等式（现仅 `n = 3..6` 数值档）、
+  `ℚ[a]` 的 `IsCoprime` 整链、分子 `p_n`、`n ≥ 15`、复域、Koenigs 迭代解析存在性。
+- **可复用**：①`natDegree_prod_of_monic` ＋ `sum_range_id` 直接吃乘积次数，不必归纳；
+  ②`omega` 遇 `N*(N−1)/2` 这类非线性被除数会失败，结论必须先折成可加式再用 `Nat.add_sub_cancel_left`；
+  ③`Monic.of_mul_monic_left` / `_right` 取决于待证因子在乘积的哪一侧，用错会报"因子顺序被换掉"。
+- 声明量：8526 theorem（+18）/ 622 lemma（不变）/ 951 def（不变）；行首 `noncomputable def` 1090（不变）。
+- 口径提醒：`cDenPoly` 在 `MUFPF.KoenigsDenomPoly`，不在 `KoenigsRestDegree`——新模块 `open` 链要逐个核。
+
 #### 第 359 批后的读法（2026-12-14）
 
 - **新关闭**：355 未给的「`sqPoly` 次数」——`2t − 2`（`t ≥ 1`），首一同步落地；`qF` 偶档分支的次数
