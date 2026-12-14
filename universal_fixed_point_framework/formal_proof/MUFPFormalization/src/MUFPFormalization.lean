@@ -505,3 +505,4 @@ import MUFPFormalization.KoenigsDenomFactor
 import MUFPFormalization.KoenigsDenomNegFactor
 import MUFPFormalization.KoenigsDenomNegOrder
 import MUFPFormalization.KoenigsDenomFullFactor
+import MUFPFormalization.KoenigsRootMultiplicityBridge
