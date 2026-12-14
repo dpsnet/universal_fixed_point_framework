@@ -26689,3 +26689,109 @@ then sqPoly ((m+1)/2) else geomPoly (m+1)`，于是 `qProd`、`fullRest` 的次�
    需要 `Polynomial.eval` 的乘积分配 ＋ `geomPoly` 在 `−1` 的交错和 ＋
    `∏_{odd m<N} (m+1)/2 = (N/2)!` 的重编号（`Finset.prod_bij`）。这是本链第一次碰"求值"而非"次数"，
    工作量明显大于前十二批，可能要拆两批。
+
+## §310 三条次数路线的 `Nat` 封口（第 362 批）
+
+### §310.1 主结果
+
+第 361 批把三条路线的对账做到 `ℚ` 层一般 `n` ＋ `Nat` 层 `n ≤ 39` 的 `decide` 判定表。本批把 `Nat`
+层**对一切 `n` 关闭**，并且落回 `natDegree` 实体上：
+
+| 定理 | 内容 | 前提 |
+|---|---|---|
+| `restGeo_route_nat` | `(n−1) + (n−1)n/2 = (n−1)(n+2)/2` | 无 |
+| `fullRest_cancel_nat` | `(n−1)/2 + ((n−1)(n−2)/2 − (n−1)/2) = (n−1)(n−2)/2` | `2 ≤ n` |
+| `fullRest_route_nat` | `(n−1) + (n−1)/2 + [(n−1) + (…)]) = (n−1)(n+2)/2` | `2 ≤ n` |
+| `fullRest_eq_restGeo_nat` | 两路线总数相等（抵消律的 `Nat` 版） | `2 ≤ n` |
+| `qProd_add_posProd_nat` | `N/2 + (N(N−1)/2 − N/2) = N(N−1)/2` | 无 |
+| `natDegree_restGeo_split` | `(n−1) + deg restGeo = deg cDenPoly` | `2 ≤ n` |
+| `natDegree_fullRest_split` | `(n−1) + (n−1)/2 + deg fullRest = deg cDenPoly` | `2 ≤ n` |
+| `natDegree_route_agreement` | 两条路线在 `natDegree` 上给同一个数 | `2 ≤ n` |
+
+后三条是真正的落地：它们不是算术恒等式，而是**两条因式分解在次数上恒等**的陈述，直接引用 355 的
+`fullRest`／358 的 `restGeo`／`cDenPoly` 与 358、360 的次数定理。
+
+### §310.2 关键手法：不消去除法，而是把带除法的项整体搬走
+
+`Nat` 截断除法之下，既不能 `ring`（非环运算），也不能 `omega`（非线性被除数），更不能
+`nlinarith`。第 361 批停在判定表就是因为没有绕开这一步。本批换的思路是：
+
+> **不试图化简 `(a*b)/2`，而是用除法分配律把整块 `(x + y*z)/y` 搬成 `x/y + z`。**
+
+核心工具是 `Nat.add_mul_div_left (x z) {y} (H : 0 < y) : (x + y*z) / y = x / y + z`。
+两条用法：
+
+1. `m*(m+3) = m*(m+1) + 2*m`，于是 `m*(m+3)/2 = m*(m+1)/2 + m` —— `restGeo` 路线一行收尾；
+2. `m*(m+3) = m*(m−1) + 2*(2*m)`，于是 `m*(m+3)/2 = m*(m−1)/2 + 2*m` —— `fullRest` 路线用。
+
+配合两条次要工具：
+- `Nat.sub_add_cancel (h : m ≤ n) : n − m + m = n`：把「`X+1` 档 ＋"减掉的部分"」折回原值，
+  唯一的前置是 `(n−1)/2 ≤ (n−1)(n−2)/2`（由 `Nat.div_le_div_right` ＋ `Nat.mul_le_mul_left` 给）；
+- `ac_rfl`：把 `m + m/2 + (m + (A/2 − m/2))` 重排成 `(m/2 + (A/2 − m/2)) + m + m`，
+  好让上一条的 `sub_add_cancel` 有处落。**`ac_rfl` 把带减法的子项当原子，故不需要先证它线性。**
+
+### §310.3 `m` 层与 `n` 层的分工
+
+`n ≥ 2` 的证明一律先 `obtain ⟨m, n = m+1⟩`（`⟨n−1, by omega⟩`），再 `show` 成 `m` 层陈述——
+`show` 靠的是 `rfl` 级的截断算术：`(m+1)−1 = m`、`(m+1)−2 = m−1`、`(m+1)+2 = m+3`。
+于是 `m ≥ 1` 这个唯一有用的前提被单独拿出来（`hm1 : 1 ≤ m`），三条 `m` 层引理
+（`half_le_pred_mul`、`cancel_half_pred`、`full_pred`）都在 `m ≥ 1` 下成立，`n` 层只是搬运。
+
+这条分工的代价是 `zeroRest_route_nat` 与 `restGeo_route_nat` 同型——仍是只登记、不重证（沿用 361 的口径）。
+
+### §310.4 编译记录（本批两轮）
+
+首轮 3 处报错，都属"写法"而非"数学"：
+
+1. `half_le_pred_mul` 的 `m = 1` 分支：`rw [← h]`（`h : 1 = m`）之后目标化为 `1/2 ≤ 1*(1−1)/2`，
+   两侧都归约成 `0`，`rw` 内建的 `rfl` 已闭合 —— 后面再接 `decide` 报 `No goals to be solved`。
+   **教训**：`rw` 自带的 rfl 尝试会闭合数值档，切勿再加闭合 tactic。
+2. `interval_cases N << decide` 把 `<;>` 打成了 `<<` —— 解析成"小于"运算符，报
+   `unexpected token '<'` 与 `unsupported type Prop`。**`<;>` 不可手打错。**
+3. `natDegree_fullRest` 报 `unknownIdentifier`：它住在 `MUFPF.KoenigsFullRestDegree`（360），
+   而 `fullRest` 的**定义**在 `MUFPF.KoenigsDenomFullFactor`（355）——**定义与次数定理分居两个命名空间**，
+   `open` 链必须两条都列。
+
+第二轮零输出通过、0 warning。
+
+### §310.5 先证伪（`tmp_v362.py`，五通道，`TOTAL_BAD = 0`）
+
+`n`、`N` 一律取到 300（覆盖比定理本身更宽，用来抓截断在边界的失真）：
+
+| 通道 | 内容 |
+|---|---|
+| 一 | `restGeo` 路线（含 `n = 0, 1` 边界） |
+| 二 | 相消 `A/2 + (B/2 − A/2) = B/2` |
+| 三 | `fullRest` 路线 |
+| 四 | 余因子束 `qProd` |
+| 五 | 辅助不等式 `m/2 ≤ m(m−1)/2`（`m ≥ 1`）；另加 `n = 2..39` 三路线同值复核，与 361 判定表对账 |
+
+Python 的 `//` 与 Lean 的 `Nat.div` 都是向下取整截断，口径一致；故这里的"零反例"是同一算术的，
+不是近似。
+
+### §310.6 这批真正关掉了什么
+
+- **361 的判定表已被解析证明取代**：`KoenigsDegreeIdentity` 里四张 `decide` 表（`n ≤ 39`）现在
+  是冗余的回归装置，不再承担一般性。保留它们有两个理由：①它们零成本，②它们是"改定理陈述时先崩"
+  的哨兵。**但要明确：一般性的来源已从"穷举"换成"证明"。**
+- **次数层不再有"只到某个 n"的缺口**：`natDegree_restGeo_split` 与 `natDegree_fullRest_split`
+  对一切 `n ≥ 2` 成立，直接绑在 `cDenPoly`、`restGeo`、`fullRest` 三个实体上。
+- §303.8 里"余因子次数"这一笔早在 360 关闭；本批关闭的是**三条路线之间的算术一致性**这最后一层。
+
+### §310.7 诚实标价
+
+- `n = 1` 仍未并入：`fullRest_cancel_nat` 等带 `2 ≤ n`。`n = 1` 时 `fullRest 1 = 1`、次数 0，
+  但 `(n−1)(n−2)/2` 在 `Nat` 截断下失去意义（`0−1 = 0`），单列会污染口径。
+- `n = 0` 亦未纳入 `fullRest` 路线（`restGeo` 路线已在 `n = 0` 机检通过）。
+- 本批只做**次数**。`fullRest` 的系数、`qProd` 在 `±1` 的取值仍未给（355 的两条数值闭式仍是观察）。
+- 尚未处理 `ℚ[a]` 的 `IsCoprime` 整链、分子 `p_n`、`n ≥ 15` 外推、复域。
+
+### §310.8 下一步（第 363 批预排）
+
+1. **`qProd` 在 `±1` 的取值**（这条已排队两批，本批不动它是因为它和次数无关，需要另一套 `eval` 机器）：
+   - `qF` 在 `1`：偶档 `sqPoly t` 给 `t`、奇档 `geomPoly k` 给 `k`；`qF` 在 `−1`：偶档 `sqPoly t`
+     给 `t`、奇档 `geomPoly k` 给 `1 if k odd else 0`；
+   - 目标：`qProd 1 = N! / 2^{N/2}`、`qProd (−1) = (N/2)!`；
+   - 需要 `Polynomial.eval` 的乘积分配、`geomPoly` 在 `−1` 的交错和、以及
+     `∏_{m odd, m<N} (m+1)/2 = (N/2)!` 的重编号（`Finset.prod_bij`）。**预计要拆两批。**
+2. 之后回到 §303.8 剩余四条。

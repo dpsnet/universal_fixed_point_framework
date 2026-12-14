@@ -539,6 +539,21 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 362 批后的读法（2026-10-23 之后第三批，日期 2026-12-15）
+
+- **新关闭**：361 的四张 `Nat` 判定表（`n ≤ 39`）被解析证明取代 —— `restGeo`／`zeroRest`、
+  `fullRest`、余因子束三条路线对一切 `n`（`fullRest` 带 `2 ≤ n`）成立；并落回实体：
+  `(n−1) + deg restGeo = (n−1) + (n−1)/2 + deg fullRest = deg cDenPoly`（`n ≥ 2`）。
+- **手法存档（最可复用的一条）**：`Nat` 截断除法不要硬消，用 `Nat.add_mul_div_left` 把
+  `(x + y*z)/y` 搬成 `x/y + z`；`sub_add_cancel` 负责"减掉再加回"，`ac_rfl` 负责重排
+  （它把带减法的子项当原子，不必先证线性）。这三件套足以处理 `Nat` 的二次分子除常数。
+- **仍未做**：`qProd` 在 `±1` 的取值（排队中，需要 `eval` 机器，预计拆两批）、`fullRest` 的系数、
+  `ℚ[a]` 的 `IsCoprime` 整链、分子 `p_n`、`n ≥ 15`、复域、`n = 0,1` 的 `fullRest` 边界。
+- **口径提醒**：`fullRest` 的**定义**在 `MUFPF.KoenigsDenomFullFactor`（355），
+  `natDegree_fullRest` 在 `MUFPF.KoenigsFullRestDegree`（360）——定义与次数定理分居两个命名空间，
+  `open` 链两条都要写。
+- 声明量：8549 theorem（+13）/ 622 lemma（不变）/ 955 def（不变）。
+
 #### 第 361 批后的读法（2026-12-15）
 
 - **新关闭**：四条次数闭式（351／357／358／360）现已证明落在同一条算术恒等上——`restGeo`、`zeroRest`、
