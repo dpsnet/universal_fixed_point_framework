@@ -539,6 +539,25 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 356 批后的读法（2026-12-14）
+
+**本批做了什么**：把 352／354／355 的**整除形态**升级为 `rootMultiplicity` **重数形态**——
+
+  `rootMultiplicity (1 : ℝ) (cDenPoly n) = n − 1`（`1 ≤ n`）；`rootMultiplicity (−1 : ℝ) (cDenPoly n) = (n − 1)/2`（无条件）
+
+夹逼口径：下界 `le_rootMultiplicity_iff`，上界 `rootMultiplicity_le_iff`；上界的非整除来自 352 的 `rest_not_dvd` 与 354 的 `negCount_succ_not_dvd`；消去幂因子用 `mul_left_cancel₀`（`ℝ[X]` 自带 `NoZeroDivisors`），**不引** `IsLeftCancelMulZero`（全 mathlib 未见 `ℝ[X]` 实例），也不用除法／极限／解析存在性。
+
+**账上变化**：
+
+1. §303.8 第 1 条「`rootMultiplicity` 桥」**关闭**；350–355 的整除形态在本批闭环。
+2. `a = ±1` 两侧的阶从「整除形态」变成**自然数等式**，可直接与 mathlib 的重数引理复合（`pow_rootMultiplicity_dvd`、`pow_rootMultiplicity_not_dvd` 一类）。
+3. 新增三条**可复用工程口径**：`mul_left_cancel₀` 优先于 `mul_dvd_mul_iff_left`（后者要 `IsLeftCancelMulZero`，`ℝ[X]` 无实例）；指数改写必须用 `conv_lhs`（否则 `rw` 会把 `cDenPoly n` 的实参一并改写）；`simp at h` 已闭合目标后不能再接 `norm_num`（报 `No goals to be solved`，是 error）。
+4. 新增两条**未做项**：`a = 0` 侧重数（需 `natTrailingDegree` ＋系数账）、余因子 `natDegree`。
+
+**仍未做的**：0 侧重数、余因子次数、复域、一般 `a`（需 `a^m ≠ 1` 类前提）、`n ≥ 15`、`ℚ[a]` 的 `IsCoprime` 整链、分子 `p_n` 对象、`qProd` 两条闭式升格；Koenigs 迭代的**解析存在性**仍未机检——重数形态**不**提供收敛性，只提供「分母的零点阶」。
+
+**口径提醒**：本批只有「分母的零点阶」，不含「解的存在性／唯一性」；`def` 侧本批 **0** 个新增 `noncomputable def`（与 355 的 def 口径无增量）。
+
 #### 第 355 批后的读法（2026-12-13）
 
 **本批做了什么**：把第 352 批（`a = 1` 侧）与第 354 批（`a = −1` 侧）两副因子化合成**一条**，

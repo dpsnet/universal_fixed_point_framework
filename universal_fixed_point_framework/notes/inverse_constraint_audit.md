@@ -25993,3 +25993,119 @@ else 分支改写成 `(X+1)·(−altPoly)`，`if` 结构被搅乱后 `ring` 只�
 7. `sqPoly`／`qProd` 的两条闭式（`N!/2^{⌊N/2⌋}`、`⌊N/2⌋!`）只在数值层，未成定理。
 8. `def` 侧本批 +9 个 `noncomputable def`（明细见 §303.4）；全库行首 `noncomputable def` 计数为 1088，
    与历次记录的「951 def」不同源（口径不可直接相加），故本批只报增量、不并入旧数。
+
+## §304 第 356 批：零点阶的「重数形态」（2026-12-14）
+
+### §304.1 主结果
+
+第 352（`a = 1` 侧）、354（`a = −1` 侧）、355（两侧合并）三批建立的都是**整除形态**：
+「`(X − 1)^(n−1)` 整除 `cDenPoly n`」「`(X + 1)^((n−1)/2)` 整除 `cDenPoly n`」，外加「再高一阶不整除」。
+本批把这两组事实一次译成 mathlib 的重数语言，零点阶成为自然数等式：
+
+  ① `rootMultiplicity (1 : ℝ) (cDenPoly n) = n − 1`（`1 ≤ n`）
+  ② `rootMultiplicity (−1 : ℝ) (cDenPoly n) = (n − 1) / 2`（无条件）
+
+新模块 `KoenigsRootMultiplicityBridge.lean`：130 行 / 5253 字符 / 6184 字节 / 11 theorem / 0 `def` /
+0 sorry / 0 warning；命名空间 `MUFPF.KoenigsRootMultiplicityBridge`。
+
+### §304.2 夹逼口径：为什么只用整除就能钉死重数
+
+`rootMultiplicity a p` 的定义是「最大的 `k` 使 `(X − C a)^k ∣ p`」（`p = 0` 时约定取 0）。
+故只需两个方向，且两个方向都由 mathlib 现成的 iff 提供：
+
+* 下界：`le_rootMultiplicity_iff (p0 : p ≠ 0) : n ≤ rootMultiplicity a p ↔ (X − C a)^n ∣ p`；
+* 上界：`rootMultiplicity_le_iff (p0 : p ≠ 0) (a) (n) : rootMultiplicity a p ≤ n ↔ ¬ (X − C a)^(n+1) ∣ p`。
+
+证明骨架即 `le_antisymm`：一侧喂「`k` 阶整除」，另一侧喂「`k+1` 阶不整除」。
+**没有任何一步用到除法、极限、留数或解析存在性**——本批的「阶」是纯整除意义下的阶。
+
+### §304.3 三个「不整除」的出处，以及为什么不用 355 的联合因子式
+
+* `a = 1` 侧：352 的 `rest_not_dvd`——余因子 `X^(n−1) · ∏_{m<n−1} geomPoly (m+1)` 在 `1` 处取值
+  `∏_{m<n−1}(m+1) ≠ 0`，故不被 `X − 1` 整除。本批用它做「`¬ (X − 1)^n ∣ cDenPoly n`」。
+* `a = −1` 侧：354 的 `negCount_succ_not_dvd`——未取负数的余因子 `negRest n` 在 `−1` 处取值非零，
+  故 `¬ (X + 1)^{k+1} ∣ cDenPoly n`（`k = ⌊(n−1)/2⌋`）。本批直接以 `negCount_eq` 换掉 `negCount`。
+* 355 的 `fullRest_not_dvd_left/right` **没有**被用作上界的直接来源，理由是硬的：从联合因子式
+  `cDenPoly n = (X − 1)^(n−1) · ((X + 1)^k · fullRest n)` 出发，`−1` 侧消去 `(X + 1)^k` 后要判
+  `(X + 1) ∣ (X − 1)^(n−1) · fullRest n`，而这一步需要两件本库尚未机检的事实——
+  `X + 1` 在 `ℝ[X]` 中是素元、且 `X + 1 ∤ (X − 1)^(n−1)`。既有 354 的单束因子式 `cDenPoly n =
+  (X + 1)^k · negRest n`（余因子**只含** `−1` 侧信息），上界一步到位，故走 354 而不走 355。
+
+### §304.4 消去幂因子：为何不引 `IsLeftCancelMulZero`
+
+把 `A^n ∣ A^(n−1) · R` 化到 `A ∣ R` 需要乘法整除消去。mathlib 的两条现成引理
+`mul_dvd_mul_iff_left`（`Algebra/GroupWithZero/Divisibility.lean` L49）与 `mul_dvd_mul_iff_right`（L55）
+分别要求 `IsLeftCancelMulZero` / `IsCancelMulZero` 实例；全 mathlib 检索**未见**给 `R[X]` 的显式实例
+（只有 `Algebra/Polynomial/Basic.lean` L1162 的 `NoZeroDivisors R[X]`）。
+
+本批改用 `mul_left_cancel₀`（只吃 `NoZeroDivisors`）：第 354 批的 `negCount_succ_not_dvd` 已经这样用过，
+本批沿同一条口径，故**零新增类型类依赖**。副作用是必须自带非零引理 `X_sub_one_ne_zero`
+（`X − 1` 在 `0` 处取值 `−1`）。
+
+### §304.5 定理清单（11 条）
+
+| 定理 | 陈述 | 角色 |
+|---|---|---|
+| `X_sub_C_one` | `X − C 1 = X − 1` | `C` 写法规整 |
+| `X_sub_C_neg_one` | `X − C (−1) = X + 1` | `C` 写法规整 |
+| `X_sub_one_ne_zero` | `X − 1 ≠ 0` | 消去所需非零性 |
+| `zero_root_dvd` | `X^(n−1) ∣ cDenPoly n` | `a = 0` 侧整除（重数未做） |
+| `pow_dvd_one_root` | `(X − C 1)^(n−1) ∣ cDenPoly n` | `1` 侧下界 |
+| `pow_not_dvd_one_root` | `¬ (X − C 1)^n ∣ cDenPoly n`（`1 ≤ n`） | `1` 侧上界 |
+| `rm_one_root` | `rootMultiplicity 1 = n − 1`（`1 ≤ n`） | 主结果 ① |
+| `pow_dvd_neg_root` | `(X − C (−1))^((n−1)/2) ∣ cDenPoly n` | `−1` 侧下界 |
+| `pow_not_dvd_neg_root` | `¬ (X − C (−1))^((n−1)/2+1) ∣ cDenPoly n` | `−1` 侧上界 |
+| `rm_neg_one_root` | `rootMultiplicity (−1) = (n−1)/2` | 主结果 ②（无条件） |
+| `rootMultiplicity_verdict` | 七项合取：三段整除 ＋ 两侧非整除 ＋ 两侧重数等式 | 打包判决 |
+
+计数对照：模块 11 theorem / 0 `def`；全库 theorem 由 8456 升到 8467（+11），`lemma` 仍 622。
+
+### §304.6 与 350／352／354／355 的对账
+
+* 350（`KoenigsDenomPoly`）：本批所有 `rootMultiplicity` 陈述都带 `p ≠ 0`（`cDenPoly_ne_zero`），
+  因为 `rootMultiplicity` 在 `p = 0` 处约定取 0，会与「阶」的语义脱钩。
+* 352（`KoenigsDenomFactor`）：供 `1` 侧上下界的两件事实（因子化 ＋ 余因子不被 `X − 1` 整除）。
+* 354（`KoenigsDenomNegOrder`）：供 `−1` 侧上下界的两件事实（`cDenPoly_neg_order` ＋ `negCount_succ_not_dvd`），
+  本批只做 `negCount → ⌊(n−1)/2⌋` 的换名。
+* 355（`KoenigsDenomFullFactor`）：`fullRest`／`dual_bridge` 本批**未消费**，留给「余因子次数」一批。
+
+### §304.7 六通道先证伪（`v356.py`，`TOTAL_BAD = 0`）
+
+按 350 的 `cDenPoly n = a^(n−1) · ∏_{m<n−1}(a^(m+1) − 1)` 逐字翻译：
+
+* A：两侧「`k` 阶余式为零」且「`k+1` 阶余式非零」（`k = n−1` 与 `⌊(n−1)/2⌋`），`n = 2..14`；
+* B：暴力重数（从 0 起逐阶试除）在 `n = 2..14` 复现 `(n−1, (n−1)/2)`；
+* C：重数处的商多项式首项系数非零（排除「商为零多项式」的退化）；
+* D：次数账 `deg P = deg((a−1)^k · rest)`；
+* E：随机有理点 `5 × (n = 2..12)`，`P(x) = (x−1)^k (x+1)^j rest(x)` 逐点相等，45/45。
+
+数据点：`rm1 = [1,2,3,…,13]`（`n = 2..14`），`rm2 = [0,1,1,2,2,3,3,4,4,5,5,6,6]`——即 `(n−1, ⌊(n−1)/2⌋)`。
+
+### §304.8 编译坑（本批新记三条）
+
+1. `simp [...] at h1` 若已闭合目标，再写 `norm_num at h1` 报 **`No goals to be solved`**（error，不是
+   warning）；单文件检查会因此失败。
+2. 多余假设会触发 `linter.unusedVariables`：`rm_neg_one_root` 原先带 `hn : 2 ≤ n` 却未用（上界引理
+   `negCount_succ_not_dvd` 对一切 `n` 成立），去掉假设后结论**无条件**成立（`n = 0` 时 `cDenPoly 0 = 1`、
+   重数 0 = `(0−1)/2`）。
+3. 指数改写要用 `conv_lhs`：若在 goal 上直接 `rw [show n = n − 1 + 1 from …]`，会把 `cDenPoly n`
+   的实参一并改成 `cDenPoly (n−1+1)`。本批的写法是
+   `conv_lhs => rw [show n = n − 1 + 1 from (Nat.sub_add_cancel hn).symm]` 然后 `rw [pow_succ]`。
+
+### §304.9 诚实标价（六条）
+
+1. **`a = 0` 侧只有整除**（`zero_root_dvd`），未给 `rootMultiplicity 0 (cDenPoly n) = n − 1`：走
+   `rootMultiplicity_eq_natTrailingDegree'` 需先机检系数账（`coeff j = 0`（`j < n−1`）与
+   `coeff (n−1) = (−1)^(n−1) ≠ 0`）。
+2. **复域未覆盖**；`ℚ[a]` 上 `IsCoprime` 整链（命题 B）仍未 Lean 化。
+3. **一般 `a`（非 ±1）的零点阶未给**：需要 `a^m ≠ 1` 类前提，未做。
+4. 余因子 `natDegree` 未给（现有无除法形态 `2 · natDegree = (n−1)(n+2)`）；`n ≥ 15` 未外推。
+5. `rootMultiplicity` 在 `p = 0` 处取 0 的约定，本批一律以 `p ≠ 0` 排除，未讨论零多项式边界。
+6. **重数形态不提供收敛性**：Koenigs 迭代的解析存在性（级数在零点邻域收敛）仍未机检。本批只钉死
+   「分母的零点阶恰为 `(n−1, ⌊(n−1)/2⌋)`」，**不**主张「Koenigs 解在 `a = ±1` 附近存在」。
+
+### §304.10 账上位置与下一步
+
+* §303.8 第 1 条「`rootMultiplicity` 桥」**关闭**；350–355 的整除形态在本批闭环。
+* 下一步（按成本排序）：`a = 0` 侧的 `natTrailingDegree` 桥（系数账）；余因子 `natDegree`（消费 355 的
+  `fullRest`）；复域与一般 `a`；`ℚ[a]` 的 `IsCoprime` 整链；分子侧 `p_n` 对象。
