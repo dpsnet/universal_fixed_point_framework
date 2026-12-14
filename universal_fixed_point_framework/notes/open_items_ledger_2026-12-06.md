@@ -539,6 +539,19 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 358 批后的读法（2026-12-14）
+
+- **新关闭**：351 的「无除法形态未接数学意义」——分母次数落地 `(n−1)(n+2)/2`；352 未给的
+  「`geomPoly` 首一性与次数」；「余因子次数」清到只剩 355 的 `fullRest`（两侧补因子
+  `restGeo`／`zeroRest` 均为 `(n−1)n/2`）。
+- **仍未做**：`fullRest`（355）次数与 `sqPoly` 次数；要 `∑ (m % 2) = N / 2` 计数，留给第 359 批。
+- **可复用三条**：①首一性用 `Monic.of_mul_monic_right` 从「积首一」倒推；②次数用 `Monic.natDegree_mul`
+  两端对照；③`2·d = P` → `d = P/2` 走 `Nat.mul_div_cancel_left`，不必先证整除。
+- **口径提醒**：`rw` 键控匹配对 `C 1` 与 `1`、`range (n−1)` 与 `range (x+1)` 都敏感；跨写法一律
+  用 `_gen` 版本或 `exact`。证伪脚本必须逐字照 Lean 定义（本批首跑因 `range(1,n)` 偏移 26 项全红）。
+- 声明量：8499 theorem（+20）/ 622 lemma（不变）/ 951 def（不变，`noncomputable def` 不入此列）；
+  行首 `noncomputable def` 1090（+1，`restGeo`）。
+
 #### 第 357 批后的读法（2026-12-14）
 
 **本批做了什么**：补上第三处零点阶，`cDenPoly n` 在 `{0, 1, −1}` 三处的阶全部成为自然数等式——

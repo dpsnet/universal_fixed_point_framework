@@ -26214,3 +26214,123 @@ else 分支改写成 `(X+1)·(−altPoly)`，`if` 结构被搅乱后 `ring` 只�
 
 按成本排序：余因子 `natDegree`（消费 355 的 `fullRest`／`qProd`）；复域；一般 `a` 的阶；
 `ℚ[a]` 上 `IsCoprime` 整链（命题 B）；分子侧 `p_n` 对象；`n ≥ 15` 外推；`qProd` 两条闭式升格。
+
+## §306 次数的除法形态与两侧余因子次数（第 358 批）
+
+### §306.1 主结果
+
+三条，全部机检（`KoenigsRestDegree.lean`，20 定理 / 1 `noncomputable def` / 0 sorry / 0 warning）：
+
+  `natDegree (cDenPoly n) = ((n − 1)(n + 2)) / 2`                （`2 ≤ n`）
+  `natDegree (restGeo n) = natDegree (zeroRest n) = ((n − 1)n) / 2`（`2 ≤ n`）
+  `geomPoly k` 首一，且 `natDegree (geomPoly k) = k − 1`          （`1 ≤ k`）
+
+其中 `restGeo n := X^(n−1) · ∏_{m<n−1} geomPoly (m+1)` 是 352 那个一直没有名字的余因子
+（`cDenPoly n = (X − 1)^(n−1) · restGeo n`）；`zeroRest n` 是 357 的补位余因子
+（`cDenPoly n = X^(n−1) · zeroRest n`）。于是 `cDenPoly n` 的两条互补分解都**次数精确**：
+两条余因子次数相等，且 `(n − 1) + (n − 1)n/2 = (n − 1)(n + 2)/2`。
+
+### §306.2 为什么值得单开一批
+
+351 只给「无除法」的 `2 · natDegree = (n−1)(n+2)`，并明写「除法形式不写」；352 明写
+「`geomPoly` 的首一性与次数不在本批、余因子的次数也不在本批」。这两笔一直挂着——`geomPoly`
+首一性还是 352 自己的因子化论断的前提（`geomPoly k * (X − 1) = X^k − 1` 的右侧首一，
+却不等于左侧两因子都首一）。本批一次补三件，正好把 §303.8 的「余因子次数」清到只剩 `fullRest`。
+
+### §306.3 定理清单（20 条）
+
+| 组 | 定理 | 内容 |
+|---|---|---|
+| 一（5 条） | `monic_X_sub_one` / `natDegree_X_sub_one` / `natDegree_X_sub_one_pow` | `(X − 1)` 首一、次数 1、`(X − 1)^m` 次数 `m` |
+| | `monic_geomPoly` / `natDegree_geomPoly` | `geomPoly k` 首一、次数 `k − 1`（`1 ≤ k`） |
+| 一补 | `natDegree_geomProd_gen` / `natDegree_geomProd` | `∏_{m<N} geomPoly (m+1)` 次数 `∑_{m<N} m`（任意 `N`／`N = n−1`） |
+| 二（8 条） | `restGeo`（def）/ `cDenPoly_restGeo` / `monic_restGeo` | 命名、分解式、首一 |
+| | `natDegree_split_restGeo` | `deg cDenPoly = (n−1) + deg restGeo`（次数可加） |
+| | `natDegree_restGeo_two_mul` / `natDegree_restGeo` | `2·deg = (n−1)n`（无除法）；`deg = (n−1)n/2` |
+| 三（5 条） | `monic_zeroRest` / `natDegree_split_zeroRest` | 首一、`deg cDenPoly = (n−1) + deg zeroRest` |
+| | `natDegree_zeroRest_two_mul` / `natDegree_zeroRest` | `2·deg = (n−1)n`；`deg = (n−1)n/2` |
+| | `restGeo_zeroRest_deg_eq` | 两侧余因子次数相等 |
+| 四（2 条） | `natDegree_cDenPoly` / `natDegree_table` | 分母次数除法形态（`n ≥ 2`）；`n = 2..6` 数值档 |
+| 汇总 | `restDegree_verdict` | 12 条合取打包 |
+
+### §306.4 四个关键手法（可复用）
+
+1. **首一性从乘积倒推**：`geomPoly k * (X − 1) = X^k − 1`（352）。右侧首一 ⟹
+   `Monic.of_mul_monic_right`（先给 `(X − 1)` 首一）⟹ `geomPoly k` 首一。不走归纳。
+2. **次数从乘积倒推**：同一等式两端取 `Monic.natDegree_mul`，左侧 `natDegree (X^k − 1) = k`，
+   右侧 `= deg geomPoly k + 1`，相减即得。也不走归纳（不必先构造 `geomPoly (k+1) = geomPoly k + X^k`）。
+3. **除法落地免整除前提**：`2·d = P` ⟹ `d = P/2`，用 `rw [← h]; exact (Nat.mul_div_cancel_left _ (by norm_num : 0 < 2)).symm`。
+   **不需要**先证 `2 ∣ P`，也不需要 `Nat.div_mul_cancel`。
+4. **截断换元**：凡目标里出现 `(n−1)(n−2)` 这类含 `Nat` 截断的式子，先 `obtain ⟨x, rfl⟩ : ∃ x, n = x + 2`
+   把 `n` 换成 `x + 2`，截断变定义等式，`ring`／`nlinarith` 才吃得下。
+
+### §306.5 与 350/351/352/355/357 对账
+
+- 350 给对象 `cDenPoly`；351 给无除法次数；352 给 `(X − 1)` 侧分解与 `rest_not_dvd`；
+  355 给两侧合并的全因子式并命名 `fullRest`；357 给 `X` 侧的补位余因子 `zeroRest`。
+- 本批补的 `restGeo` 就是 352 里那个匿名长表达式，命名后与 355 的 `fullRest`、357 的 `zeroRest`
+  区分开：三者分别对应「`(X − 1)` 侧补因子」「两侧合并后去 `±1` 的余因子」「`X` 侧补因子」。
+- 对账一致：`(n−1) + (n−1)n/2 = (n−1)(n+2)/2`（两条 `natDegree_split_*` ＋ 两条除法形态同时成立）。
+- 仍未给：`fullRest` 的次数（355 的余因子），以及 `sqPoly` 的次数。
+
+### §306.6 六通道先证伪（含首跑打脸）
+
+脚本 `tmp_v358.py`（纯标准库，无 numpy）：
+
+| 通道 | 内容 | 结果 |
+|---|---|---|
+| A | 逐 `n = 2..14` 用系数多项式乘法重算 `deg cDenPoly`，对 `(n−1)(n+2)/2` | 13/13 |
+| B | 同 `n` 重算 `deg restGeo` / `deg zeroRest`，对 `(n−1)n/2` | 13/13 ×2 |
+| C | 两条分解恒等式 `X^(n−1)·zeroRest = (X−1)^(n−1)·restGeo = cDenPoly` | 13/13 |
+| D | 首一性（首项系数 = 1，三式同查） | 13/13 |
+| E | `2·deg` 形式（分母与余因子） | 13/13 ×2 |
+| F | `geomPoly k` 次数（`k = 1..11`）与 `geomProd` 次数（`n = 1..9`） | 全过 |
+
+**首跑 `TOTAL_BAD = 26`**，全部来自一个错误：我把因子范围写成 `range(1, n)`，而 Lean 定义是
+`∏ m ∈ range (n−1)`（即 `m = 0..n−2`，`X^(m+1) − 1`）。多乘了一个 `X^n − 1`，`deg` 全部偏移。
+改成 `range(n − 1)` 后 `TOTAL_BAD = 0`，且数值与 351 已机检的次数表（`2, 5, 9, 14, 20, 27, 35,
+44, 54, 65, 77, 90, 104`）逐格一致——这条外部对照比自证更强。
+教训：**证伪脚本的「定义复刻」必须逐字照 Lean 定义**，`range (n − 1)` 与 `range (1, n)` 差一个因子。
+
+### §306.7 编译坑（本批新增六条）
+
+1. **`rw` 键控匹配 vs `exact` 全合一**：`rw [natDegree_X_pow_sub_C]` 在 `(X ^ k - 1).natDegree` 上
+   匹配失败（`1` 与 `C ?r` 键不齐），但 `exact natDegree_X_pow_sub_C` 能过（合一走 whnf）。
+   统一做法：把这一支写成 `have h : … := by rw [几何恒等式]; exact 引理`。
+2. **`rw` 成功后自动 `rfl` 闭合**：数值档 `rw [natDegree_restGeo 2 …]; norm_num` 报
+   `No goals to be solved`（error）——`rw` 已把目标化简成 `1 = 1` 并自行闭合。
+   改用 `exact (h).trans (by norm_num)`。
+3. `rw [show … from by omega, …]` 的列表写法会被解析器打断（`unexpected token ']'`）：
+   先 `have hsub : … := by omega`，再 `rw [hsub, …]`。
+4. `rw [Monic.natDegree_mul a (monic_prod_of_monic _ _ (fun …))]` 少一个右括号 ⟹ 解析成三元组，
+   报「expected `Monic`, got `? × ? × ?`」——括号数要按层数核对。
+5. **键控匹配对「上界写法」敏感**：`natDegree_geomProd (n)` 的 `range (n - 1)` 匹配不上
+   `range (x + 1)`。故增设 `natDegree_geomProd_gen (N)` 按任意上界陈述，`n` 版退化为 `N = n − 1`。
+6. `Nat.mul_one` 在已被化简的目标上是多余 `rw`（找不到 `?n * 1` 模式，报 rewrite failed）——
+   `natDegree_X_sub_one_pow` 已直接给 `m`，不再需要收尾。
+
+### §306.8 诚实标价
+
+- 355 的 `fullRest` 次数**未给**（要 `sqPoly` 次数 ＋ `∑_{m<N}(m % 2) = N/2` 计数），留给第 359 批。
+- `n ≥ 15`、复域、一般 `a`（非 `0, ±1`）、`ℚ[a]` 的 `IsCoprime` 整链、分子对象 `p_n` 仍不在。
+- Koenigs 迭代的解析存在性／收敛性仍未机检。
+- `n = 1` 不进定理（351 起就是 `n ≥ 2` 口径；本批沿用，`n = 1` 时 `cDenPoly 1 = 1`、次数 0，
+  两式在自然截断下也成立，但未单独立条）。
+
+### §306.9 次数总账（本批后）
+
+| 对象 | 次数 | 机检出处 |
+|---|---|---|
+| `cDenPoly n` | `(n−1)(n+2)/2` | 351（`2·deg`）／358（除法形态） |
+| `restGeo n`（`(X−1)` 侧补因子） | `(n−1)n/2` | 358 |
+| `zeroRest n`（`X` 侧补因子，357） | `(n−1)n/2` | 358 |
+| `fullRest n`（两侧合并余因子，355） | **未给** | — （`sqPoly` 次数未给） |
+| `geomPoly k` | `k−1` | 358 |
+| `sqPoly t`（355 定义） | **未给**（应为 `2(t−1)`） | — |
+
+### §306.10 下一步
+
+`fullRest` 次数（第 359 批预排）：①`sqPoly t` 次数 —— 借 355 的 `sqPoly t * (X² − 1) = X^(2t) − 1`，
+同一套「首一倒推 ＋ 次数倒推」，`t ≥ 1` 时应得 `2t − 2`；②`∑_{m<N}(m % 2) = N / 2`（归纳 ＋ `omega`
+可直接收 `N/2 + N%2 = (N+1)/2`）；③合成 `natDegree (qProd N) = N(N−1)/2 − N/2` 与
+`natDegree (fullRest n) = ((n−1)² + 1)/2`。做完这一步，§303.8 的「余因子次数」整笔才真正清空。
