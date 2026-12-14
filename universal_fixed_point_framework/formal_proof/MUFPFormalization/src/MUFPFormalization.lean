@@ -509,3 +509,4 @@ import MUFPFormalization.KoenigsRootMultiplicityBridge
 import MUFPFormalization.KoenigsZeroRootMultiplicity
 import MUFPFormalization.KoenigsRestDegree
 import MUFPFormalization.KoenigsSqPolyDegree
+import MUFPFormalization.KoenigsFullRestDegree
