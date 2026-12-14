@@ -539,6 +539,20 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 361 批后的读法（2026-12-15）
+
+- **新关闭**：四条次数闭式（351／357／358／360）现已证明落在同一条算术恒等上——`restGeo`、`zeroRest`、
+  `fullRest` 三路线在 `ℚ` 上对一切 `n` 相等，且 `fullRest` 路线的 `X+1` 档与 `restGeo` 的 `X` 档逐项相消
+  （`fullRest_total_eq_restGeo_total`）。
+- **仍未做**：`Nat` 一般 `n` 封口（现只有 `n ≤ 39` 的 `decide` 穷举）、`qProd` 在 `±1` 的取值、
+  `fullRest` 的系数、`ℚ[a]` 的 `IsCoprime` 整链、分子 `p_n`、`n ≥ 15`、复域。
+- **可复用**：①要在一般 `n` 上做有理数恒等，搬到 `ℚ` 用 `ring`，别在 `Nat` 上硬碰截断除法
+  （`ℤ` 也不行，不是域）；②`decide` 可核 40 项以内的 `Nat` 穷举表，不必 `native_decide`；
+  ③同一命题只证一遍、其余用 `:= 已有定理 n` 复用。
+- 声明量：8536 theorem（+10）/ 622 lemma（不变）/ 951→955 def（+4，`chkRest` 等四个判定函数）；
+  行首 `noncomputable def` 1090（不变）。
+- 口径提醒：`zeroRest` 与 `restGeo` 同型（357 已证次数相等），本批只登记不复算。
+
 #### 第 360 批后的读法（2026-12-14）
 
 - **新关闭**：`qProd` / `fullRest` / `mixedProd` / `cmbG` / `prodPos` 五处次数与首一 —— §303.8 的
