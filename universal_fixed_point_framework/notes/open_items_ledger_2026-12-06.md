@@ -539,6 +539,40 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 365 批后的读法（2026-10-23 之后第六批，日期 2026-12-15）
+
+- **新关闭**：`qProd` 的**系数矩** —— 系数和、交错和、偶/奇分半，以及 `fullRest` 的同型两条。
+  此前系数层没有定理（350–360 只给次数，363／364 只给 `a = ±1` 两点取值）。
+  落点：通用桥 `coeff_sum_eq_eval_one`／`coeff_alt_eq_eval_neg_one`（对任意 `Polynomial ℝ` 成立）→
+  `evenSum`／`oddSum` ＋ `odd_filter_eq` ＋ `even_add_odd` ＋ `alt_eq_even_sub_odd` →
+  `qProd_coeff_sum_closed`（`Σ cᵢ = N!/2^⌊N/2⌋`）／`qProd_coeff_alt_closed`（`Σ (−1)ⁱcᵢ = ⌊N/2⌋!`）→
+  `qProd_evenSum_closed`／`qProd_oddSum_closed`（`E/O = (A ± B)/2`，`hA`／`hB` ＋ `linarith`）→
+  `fullRest_coeff_sum`／`fullRest_coeff_alt_sum`（后者带 `(−1)^(n−1)`）。数值档 `coeffSums_table`：
+  `N = 3,4,8` 的 `E/O = 2/1`、`4/2`、`1272/1248`。
+- **读法（聚合有损，勿当系数表）**：`N ≤ 2` 三档 `E/O` 全同（`1/0`）而多项式不同 ——
+  `qProd 2 = 1`、`qProd 3 = 1 + X + X²`。故"矩相同"不蕴含"多项式相同"，引用时只能说"矩"，
+  不能说"系数"。`E − O = ⌊N/2⌋!` 是 `hB` 本身，属读法不是新定理。
+- **可复用接口**：两座桥不依赖 `qProd` 家族，是 §303.8 系数侧的前置 —— 一旦
+  `p11Poly`／`p12Poly`／`p13Poly`（现为 `ℝ → ℝ` 函数：`KoenigsEleventh` L38、`KoenigsTwelfth` L36、
+  `KoenigsThirteenth` L39）升成 `Polynomial ℝ` 对象，系数和／交错和即可直接读，不必逐阶手算。
+- **手法存档（三处 ＋ 两条弃用）**：
+  ① `if_pos`／`if_neg` 已弃用，改 `ite_eq_left`／`ite_eq_right`（363 已记同类，本批在同一条
+     `neg_one_pow_eq_ite` 链上再犯：`split_ifs`／`ite` 系列模板复用前须查当前等价名）。
+  ② **判决里的"关系式"先用数值档试**：`(E+O)−(E−O)` 我写成 `2 * ↑(⌊N/2⌋)!`，实为 `2O = A − B`；
+     Lean 报 unsolved goals，目标形如 `↑N.factorial * 2⁻¹^(N/2) − ↑(N/2)! = ↑(N/2)! * 2`。
+     这是本批唯一被编译器当场抓出的**数学**错误，其余全是写法。
+  ③ `rw` 已闭合目标后仍接 `ring` → `No goals to be solved`，删 `ring` 即过。
+  ④ 模块头占位行不得进编译（首次编译前已整行换成真 `/-`），故未重演 364 的两连错。
+- **仍未做**：逐项系数（只到矩）、`posF`／`qF` 单因子系数、`fullRest` 的偶/奇分半、`n ≥ 15`、
+  复域 `ℂ`、`IsCoprime` 整链（§303.8 命题 B，卡在 `p_n` 无多项式对象）、`p_n` 通项。
+- **口径提醒**：审计的 `def` 计数按行首 `^def ` 匹配（`scripts/s257_sorry_scan.py` L34），
+  `noncomputable def` 不计入 —— 本批两条故 `959` 未变，不作"零新增声明"解读；
+  `theorem` 侧 `+15` 与本批 15 条定理（含打包 `coeffSums_verdict`）相符。
+- 声明量：8591 theorem（+15）/ 622 lemma（不变）/ 959 def（+0，口径见上）。
+- 审计：`MODULES=698 / CLOSURE=534 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0`。
+- 构建：模块 `3060 jobs`（0 error / 0 warning）；全库 `4239 jobs`（0 error / 10 warning ＝ 基线）。
+- 功能提交 `4f45f894`。
+
 #### 第 364 批后的读法（2026-10-23 之后第五批，日期 2026-12-15）
 
 - **新关闭**：`qProd` 在 `a = −1` 处的**值**（此前只有 355 的"`−1` 处非零"＋360 的次数，没有值）。

@@ -26999,3 +26999,99 @@ Python 的 `//` 与 Lean 的 `Nat.div` 都是向下取整截断，口径一致�
 2. 或先清 `posF`／`prod_posF` 的值：需先把 355 的 `posF m` 定义读清（它目前只有次数 `N/2` 与单性），
    再判断它是"`X+1` 的半档积"还是独立的第三族 —— 这是决定 `fullRest` 系数能否拼出的前置。
 3. 无论走哪条，本批之后 `qProd` 侧的"值"线索已无未做的 `±1` 档，后续批应把重心移回 §303.8。
+
+## §313 第 365 批：`qProd` 的系数矩（`KoenigsCoeffSums`）
+
+363／364 两批把 `qProd` 在 `a = 1` 与 `a = −1` 的**值**定死，但"值"只是 `eval` 的两个截口。本批搭两座桥把截口翻成**矩**，并给出偶/奇分半与 `fullRest` 的同型矩。功能提交 `4f45f894`。
+
+### §313.1 主结果表
+
+| 条目 | 陈述 | 手法 |
+| --- | --- | --- |
+| `coeff_sum_eq_eval_one p` | `Σ_{i≤deg} cᵢ = p.eval 1` | `Polynomial.eval_eq_sum_range` ＋ `simp`（`1^i = 1`） |
+| `coeff_alt_eq_eval_neg_one p` | `Σ_{i≤deg} cᵢ·(−1)ⁱ = p.eval (−1)` | 同式 `.symm`（`x = −1` 时 `x^i` 即 `(−1)^i`，无需化简） |
+| `evenSum`／`oddSum` | 按 `i % 2 = 0`／`= 1` 过滤 `range (deg+1)` 后求和 | 两个 `noncomputable def` |
+| `odd_filter_eq` | `filter (i%2=1) = filter (¬ i%2=0)` | `Finset.filter_congr` ＋ `Nat.mod_two_eq_zero_or_one` |
+| `even_add_odd p` | `E + O = Σ cᵢ` | `Finset.sum_filter_add_sum_filter_not` |
+| `alt_eq_even_sub_odd p` | `Σ (−1)ⁱcᵢ = E − O` | `neg_one_pow_eq_ite` 偶支取 `1`、奇支取 `−1` ＋ `Finset.sum_neg_distrib` |
+| `qProd_coeff_sum N` | `Σ cᵢ = ↑(qNum N)` | 桥 ＋ 363 的 `qProd_eval_one_nat` |
+| `qProd_coeff_alt_sum N` | 交错和 `= ↑(qNumNeg N)` | 桥 ＋ 364 的 `qProd_eval_neg_one_nat` |
+| `qProd_coeff_sum_closed N` | `Σ cᵢ = N!/2^⌊N/2⌋` | ＋ 363 的 `qProd_eval_one_closed` |
+| `qProd_coeff_alt_closed N` | `Σ (−1)ⁱcᵢ = ⌊N/2⌋!` | ＋ 364 的 `qProd_eval_neg_one_closed` |
+| `qProd_evenSum_closed N` | `E = (N!/2^⌊N/2⌋ + ⌊N/2⌋!)/2` | `hA`（和式）／`hB`（差式）＋ `linarith` |
+| `qProd_oddSum_closed N` | `O = (N!/2^⌊N/2⌋ − ⌊N/2⌋!)/2` | 同上，同一对 `hA`／`hB` |
+| `fullRest_coeff_sum n` | `Σ = (n−1)!/2^⌊(n−1)/2⌋` | `fullRest = X^(n−1)·qProd (n−1)` ＋ `eval_mul`／`eval_pow`／`one_pow` |
+| `fullRest_coeff_alt_sum n` | `= (−1)^(n−1)·⌊(n−1)/2⌋!` | 同上，交错侧 |
+| `coeffSums_table` | `E/O` 在 `N = 3,4,8`：`2/1`、`4/2`、`1272/1248` | 六占位 ＋ 逐支 `rw` ＋ `norm_num` |
+| `coeffSums_verdict` | 打包四条 | 打包，不含新信息 |
+
+模块规模：211 行 / 8448 字符 / 10000 字节 / 15 theorem / 2 `noncomputable def` / 0 sorry / 0 warning。
+单文件检查零输出；模块 `3060 jobs`（30 s）；库根 517 行 / 494 imports；全库 `4239 jobs` / 0 error / 10 warning ＝ 基线。
+审计（重跑）：`MODULES=698 / CLOSURE=534 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0`；声明量 `8591 theorem / 622 lemma / 959 def`。
+
+### §313.2 组合读法
+
+取值与矩是同一件事的两面：`p.eval 1` 和 `p.eval (−1)` 是系数向量上的两条线性泛函，偶/奇分半是把同一条泛函限制在 `% 2` 的两个子集上再相加。于是
+
+`E = (eval 1 + eval (−1))/2`、`O = (eval 1 − eval (−1))/2`，
+
+两条闭式一合，`E`／`O` 就是 `N` 的显式整式。数值档（`tmp_v365.py` 精确整数多项式乘，`N = 0..10` 全中，此处列 `0..8`）：
+
+| `N` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `natDegree qProd` | 0 | 0 | 0 | 2 | 4 | 8 | 12 | 18 | 24 |
+| `Σ cᵢ`（`+1` 侧） | 1 | 1 | 1 | 3 | 6 | 30 | 90 | 630 | 2520 |
+| `Σ (−1)ⁱcᵢ`（`−1` 侧） | 1 | 1 | 1 | 1 | 2 | 2 | 6 | 6 | 24 |
+| `E`（偶次和） | 1 | 1 | 1 | 2 | 4 | 16 | 48 | 318 | 1272 |
+| `O`（奇次和） | 0 | 0 | 0 | 1 | 2 | 14 | 42 | 312 | 1248 |
+
+读法有三层：
+
+1. **矩是聚合量，必然有损**。`qProd 1 = qProd 2 = 1` 与 `qProd 3 = 1 + X + X²` 的 `E/O` 分别是 `1/0`、`1/0`、`2/1`：`N ≤ 2` 三档的矩完全相同，但 `qProd 2 = qF 0·qF 1 = 1` 与 `qProd 3` 的多项式并不相同。所以本批给的是"系数向量的三条投影"，不是系数本身。
+2. **`E − O` 就是 `⌊N/2⌋!`**：表内 `N = 0..8` 的差为 `1, 1, 1, 1, 2, 2, 6, 6, 24`，与 `⌊N/2⌋!` 逐档相同，这正是 `hB`（`alt_eq_even_sub_odd` 的推论）本身。由此 `N ≥ 1` 时 `E ≥ O`，`N ≥ 4` 时 `E > O`，属读法而非新定理。
+3. **`fullRest` 的符号是可算的**：`(−1)^(n−1)` 只由 `n` 的奇偶决定 —— `n` 偶时交错和为负、`n` 奇时为正，量级是 `⌊(n−1)/2⌋!`。这条符号在 360 的次数式里完全不可见，本批第一次把它写进定理（`fullRest_coeff_alt_sum`）。
+
+### §313.3 编译记录（首轮 3 处 ＋ 2 条弃用警告）
+
+1. **弃用警告 ×2**：`alt_eq_even_sub_odd` 两处用了 `if_pos`／`if_neg`，`lean` 报 `has been deprecated: Use ite_eq_left instead`／`ite_eq_right`。363 批已登记过同一类（`if_pos` 弃用），本批在同一条 `neg_one_pow_eq_ite` 改写链上再犯一次，属"抄旧模板未查弃用"。改为 `ite_eq_left (Nat.even_iff.mpr h0)`／`ite_eq_right (fun he => h0 (Nat.even_iff.mp he))`。
+   **教训**：`split_ifs`／`ite` 系列的旧名（`if_pos`／`if_neg`）已全部弃用，模板复用前先查当前 toolchain 的等价名。
+2. **判决第三项算错（代数错，不是写法错）**：`coeffSums_verdict` 第三项我写成 `(E+O) − (E−O) = 2 * ↑(⌊N/2⌋)!`。实际 `(E+O) − (E−O) = 2O = A − B`，右端**不是** `2B`。Lean 报 unsolved goals，目标形如
+   `↑N.factorial * 2⁻¹ ^ (N/2) − ↑(N/2).factorial = ↑(N/2).factorial * 2`，
+   把它当"算术恒等式"硬证自然证不动。改成 `= N!/2^⌊N/2⌋ − ⌊N/2⌋!` 后一次通过。
+   **教训**：**打包型判决的最后一项最容易"看起来对"**。凡在 `verdict` 里塞"关系式"，先拿数值档（此处 `N = 3,4,8`）试一遍再落笔；这是本批唯一被编译器当场抓出的**数学**错误，其余全是写法。
+3. **`rw` 已闭合后仍接 `ring`**：改对陈述后 `rw [even_add_odd, ← alt_eq_even_sub_odd, …, …]` 已把目标完全闭合，紧跟的 `ring` 报 `No goals to be solved`。删掉 `ring`。
+4. **纪律（无编译错误）**：模块头初稿里留了一行占位说明（以 `/-` 开头、内容为"此处写块注释"），首次编译前已整行替换为真正的 `/-` 块注释，故未重演 364 批 `unexpected identifier; expected command` ＋ `invalid 'import' command` 两连错。此类占位行**不得进编译**，属"落盘前自检"条目。
+
+### §313.4 先证伪（`tmp_v365.py`，68 项，`TOTAL_BAD = 0`）
+
+不落浮点，全部整数系数多项式精确相乘（`sqPoly`／`geomPoly` 逐项构造，`qF`／`qProd` 由定义展开）：
+
+1. 逐项构造 `qProd N`（`N = 0..10`），独立算**和**与**交错和**，与两条闭式对账；
+2. 同一多项式按 `i` 的奇偶**分半**，独立算 `E`／`O`，与 `(A±B)/2` 对账；
+3. `E + O` 与 `A`、`E − O` 与 `B` 各对一次（防"两条闭式互相自洽而都对不上原多项式"）；
+4. 数值档 `E = 1,1,1,2,4,16,48,318,1272`、`O = 0,0,0,1,2,14,42,312,1248`；
+5. `fullRest n = X^(n−1)·qProd (n−1)`（`n = 0..11`）的和与交错和，含 `(−1)^(n−1)` 符号。
+
+通道 1 与通道 2 走不同算式（前者从乘积定义展开、后者按奇偶筛项），避免"同一处写错两次仍自洽"。本批唯一被证伪的是判决第三项的符号（见 §313.3 第 2 条），通道 3 正是为这类"关系式"设的。
+
+### §313.5 这批关掉了什么
+
+- **`a = ±1` 的两条"值"升成"矩"**：`qProd` 的系数和、交错和、偶/奇分半现在都是 `N` 的显式整式，且 `fullRest` 的两条同型矩一并给出。此前 350–360 只有次数，363／364 只有两点取值，**系数层第一次有定理**。
+- **两座通用桥**：`coeff_sum_eq_eval_one`／`coeff_alt_eq_eval_neg_one` 对**任意** `Polynomial ℝ` 成立，不依赖 `qProd` 家族。这为 §303.8 埋了接口 —— 一旦 `p_n` 有了 `Polynomial ℝ` 对象，系数和／交错和立刻可读，不必再逐阶手算。
+- **符号信息第一次入定理**：`fullRest` 的交错和带 `(−1)^(n−1)`，这条符号在只给次数（360）时不可见。
+
+### §313.6 诚实标价（7 条）
+
+1. **只到矩，不给逐项系数**。`E`／`O` 是聚合量：§313.2 第 1 条已示 `N ≤ 2` 三档矩全同而多项式不同，故"矩相同"不蕴含"系数相同"。
+2. **只到 `ℝ`**：`ℂ` 上未机检（`qProd` 的系数是实数，复代入未做）。
+3. **`posF`／`qF` 各自的系数未展开**：本批只给乘积 `qProd` 的矩，单因子层的系数仍缺。
+4. **`n ≥ 15` 外推未做**：`fullRest` 两条矩虽对一切 `n` 成立（陈述是 `∀ n`），但 `cDen` 侧的分族对照仍停在 `n = 13`。
+5. **`fullRest` 的偶/奇分半未做**：只做和与交错和，`E/O` 分半只对 `qProd` 做了。
+6. **`coeffSums_verdict` 第三项只是差式恒等**（`(E+O)−(E−O) = 2O = A−B`），不是新定理 —— 且它正是首轮写错的那一项，引用时按"打包自检"看，勿当第五条独立结论。
+7. **审计 `def` 计数 959 未变**：脚本按行首 `^def ` 匹配（`scripts/s257_sorry_scan.py` L34），两条 `noncomputable def` 不计入。这是口径事实，不作"零新增声明"解读；`theorem` 侧 `+15` 与本批 15 条定理相符。
+
+### §313.7 下一步预排（第 366 批）
+
+1. **`p_n` 多项式化**（首选）：`p11Poly`／`p12Poly`／`p13Poly` 现在是 `ℝ → ℝ` 的**函数**（`KoenigsEleventh` L38、`KoenigsTwelfth` L36、`KoenigsThirteenth` L39），这是 §303.8 命题 B（`gcd(P_n, a^k − 1) = 1`）迟迟不能 Lean 化的**结构性前置**。把三阶函数升成 `Polynomial ℝ` 对象后，`IsCoprime`、结果式、欧氏算法才有落点，且本批的两座桥可直接套。
+2. **或 `posF` 族系数**：355 的 `prod_posF` 已给 `∏ posF = (X+1)^#{m<N | Even (m+1)}`，其系数是二项系数，可用 `add_pow`／`coeff_X_add_one_pow` 一类引理一次给出，比逐档硬算便宜。
+3. **或把 `E/O` 推到"模 2 分层逐项计数"**：需要先有 `cᵢ` 的通项，故依赖 1 或 2，不宜单独起手。
