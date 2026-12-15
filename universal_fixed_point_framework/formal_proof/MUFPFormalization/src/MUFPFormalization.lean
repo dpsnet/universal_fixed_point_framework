@@ -512,3 +512,4 @@ import MUFPFormalization.KoenigsSqPolyDegree
 import MUFPFormalization.KoenigsFullRestDegree
 import MUFPFormalization.KoenigsDegreeIdentity
 import MUFPFormalization.KoenigsNatDegreeClosed
+import MUFPFormalization.KoenigsQProdAtOne
