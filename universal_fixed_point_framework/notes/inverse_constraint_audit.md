@@ -26795,3 +26795,100 @@ Python 的 `//` 与 Lean 的 `Nat.div` 都是向下取整截断，口径一致�
    - 需要 `Polynomial.eval` 的乘积分配、`geomPoly` 在 `−1` 的交错和、以及
      `∏_{m odd, m<N} (m+1)/2 = (N/2)!` 的重编号（`Finset.prod_bij`）。**预计要拆两批。**
 2. 之后回到 §303.8 剩余四条。
+
+## §311 `qProd` 在 `a = 1` 的取值：`qNum N · 2^(N/2) = N!`（第 363 批）
+
+### §311.1 主结果
+
+355 给了 `qF m` 的两族因子（偶档 `sqPoly`、奇档 `geomPoly`）并在 `a = −1` 处证了非零（356 用它算重数），
+但 `a = 1` 侧只有"非零"、没有值；360 给了 `qProd` 的次数、也没有值。本批把 `a = 1` 侧**定死在一个
+`ℕ` 恒等式上**：
+
+| 声明 | 内容 | 备注 |
+|---|---|---|
+| `qF_eval_one` | `(qF m).eval 1 = if Even (m+1) then ↑((m+1)/2) else ↑(m+1)` | 单因子 |
+| `qVal` | `if Even (m+1) then (m+1)/2 else m+1` | `def`（`ℕ`） |
+| `qProd_eval_one` | `(qProd N).eval 1 = ∏_{m<N} (同上的 `if`)` | 乘积形态 |
+| `qNum` | `∏_{m<N} qVal m` | `def`（`ℕ`） |
+| `qProd_eval_one_nat` | `(qProd N).eval 1 = ↑(qNum N)` | 桥 |
+| **`qNum_mul_two_pow`** | **`qNum N * 2^(N/2) = N!`** | `ℕ` 归纳，**无除法形态** |
+| `qProd_eval_one_mul` | `(qProd N).eval 1 · (2:ℝ)^(N/2) = ↑(N!)` | 实域版 |
+| `qProd_eval_one_closed` | `(qProd N).eval 1 = N! / (2:ℝ)^(N/2)` | 走 `eq_div_iff_mul_eq` |
+| `two_pow_dvd_factorial` | `2^(N/2) ∣ N!` | 见证 `qNum N` |
+| `half_succ_of_even`／`half_succ_of_not_even` | 归纳步的两条半除法 | 只服务 `qNum_succ` |
+| `qNum_zero`／`qNum_succ` | `qNum 0 = 1`／递推 | |
+| `qNum_table` | `N = 0..8 → 1,1,1,3,6,30,90,630,2520` | `decide` |
+| `qProdAtOne_verdict` | 打包六条 | |
+
+`qNum 9 = 22680 = 9!/2⁴`（`362880 / 16`），与表外推一致。
+
+### §311.2 值为什么是这样：`N!` 的偶因子被 `2^(⌊N/2⌋)` 除尽
+
+`qVal m` 只按 `m` 的**奇偶**分档，`m < N` 跑一遍，实际取到的是一张"配对表"：
+
+- `m = 0`：`Even 1` 假 → 取 `1`（补上 `N = 0, 1` 档）；
+- `m` 奇（`m = 2k+1`）：`Even (m+1)` 真 → 取 `(m+1)/2 = k+1`，即 `1, 2, 3, …`；
+- `m` 偶且 `m ≥ 2`（`m = 2k`，`k ≥ 1`）：`Even (m+1)` 假 → 取 `m+1 = 2k+1`，即 `3, 5, 7, …`。
+
+两串相乘即
+
+`qNum N = (⌊N/2⌋)! · ∏_{m<N, m 奇} (m+1) = N! / 2^(⌊N/2⌋)`，
+
+因为 `N!` 的偶因子 `2,4,…,2⌊N/2⌋` 正好被 `2^(⌊N/2⌋) · (⌊N/2⌋)!` 吸收、奇因子原样留下。
+这不是"凑出来"的闭式：`qNum_mul_two_pow` 是 `ℕ` 归纳的直接产物，闭式只是它的读法。
+
+### §311.3 编译记录（首轮 6 错，全是写法／命名）
+
+1. `if_pos`／`if_neg` **已弃用**（`deprecated: Use ite_eq_left / ite_eq_right`），而且在此类目标上
+   **不重写 RHS 的 `if`**：`rw [if_pos h]` 之后残目标仍是
+   `↑((m+1)/2) = if Even (m+1) then ↑((m+1)/2) else ↑(m+1)`。改用 `split_ifs with h` 一次分尽
+   同条件的**两处** `if`（首分支 `sqPoly_eval_one`、次分支 `geomPoly_eval_one`）。
+   **教训**：同一条件下 LHS 由 `rw` 展开、RHS 由语句给定时，`rw` 命中的合成实例与语句实例未必
+   同一项，`split_ifs` 才是对"两处 `if`"的标准工具。
+2. `rw [← Nat.cast_prod]` 失配：`Nat.cast_prod` 的模式是 `∏ i ∈ s, ↑(f i)`，反向要匹配的
+   RHS 却是 `↑(∏ qVal)` 外面还裹着 `∏ (if … then ↑ … else ↑ …)` 的整体形态。改**正向**：
+   `rw [qProd_eval_one, qNum, Nat.cast_prod]` 先把 `↑(∏ qVal)` 拆成 `∏ ↑(qVal m)`，再
+   `Finset.prod_congr` 逐元素 `by_cases h <;> simp [qVal, h]`。
+3. `qNum_mul_two_pow` 的两个 `calc` 尾步 `by rw [ih, h1']`／`by rw [ih]` 未闭合：残目标
+   `N! * (N+1) = (N+1) * N!` —— `Nat.factorial_succ` 给的是 `(n+1)! = (n+1) * n!` 这个顺序。
+   尾步补 `Nat.mul_comm` 即合。
+4. `rw [← Nat.cast_pow]` 在 `↑(qNum N) * 2 ^ (N/2)` 上失配：`(2 : ℝ)` 的语法形态是
+   `OfNat.ofNat 2`，不是 `↑(2 : ℕ)`，键控匹配抓不到。先用 `show` 换成 `↑(2 ^ (N/2) : ℕ)`：
+   `rw [show (2 : ℝ) ^ (N/2) = ((2 ^ (N/2) : ℕ) : ℝ) from by rw [Nat.cast_pow]; norm_num]`，
+   之后 `← Nat.cast_mul` 才有处落。
+5. `two_pow_dvd_factorial` 的见证类型不符：`∣` 要 `N! = 2^(N/2) * qNum N`，而
+   `(qNum_mul_two_pow N).symm` 给的是 `N! = qNum N * 2^(N/2)`。写成
+   `⟨qNum N, by rw [(qNum_mul_two_pow N).symm, Nat.mul_comm]⟩`。
+6. 0 warning 要求把**弃用警告**也算在内：改用 `split_ifs` 后警告源消失；`simp` 侧一律写
+   `simp [qVal, h]` 而非 `simpa`，避开 `unnecessarySimpa`。
+
+### §311.4 先证伪（`tmp_v363.py`，522 项，`TOTAL_BAD = 0`）
+
+三通道：① 单因子公式 `m = 0..199`；② `qNum N · 2^(N/2) = N!` 与 `2^(N/2) ∣ N!` 双查 `N = 0..200`；
+③ `N! / 2^(N/2)` 的有理精确比对 `N = 0..120`。三档互相独立：②是整数等式、③是实域除法，
+都不依赖 Lean 侧归纳的组织方式。数值档 `qNum 0..9 = 1,1,1,3,6,30,90,630,2520,22680`。
+
+### §311.5 这批关掉了什么
+
+- **`qProd` 在 `a = 1` 的值从"无"变成闭式**：`eval 1 = N! / 2^(⌊N/2⌋)`。此前对 `qProd` 只有
+  三条信息（`−1` 处非零、`1` 处非零、次数 `N(N−1)/2 − N/2`），现在第一条位置的值也定了，
+  于是在 `a = ±1` 两个"通分公式失效点"上，`qProd` 都有了可写下的数。
+- **一个 `ℕ` 层整除性事实**：`2^(⌊N/2⌋) ∣ N!`。它顺带说明 355 的偶档因子族本身带一个
+  `2` 的幂次的整因子，而不是只在 `ℝ` 里可求值。
+
+### §311.6 诚实标价
+
+1. **`a = −1` 侧未做**。目标是 `qProd (−1) = ⌊N/2⌋!`（`sqPoly_eval_neg_one = 1` 已证，故 `−1` 侧
+   只剩奇档贡献）。它需要把「只保留奇数 `m` 的因子」按 `(m+1)/2` 重编号，用 `Finset.prod_bij`，
+   并把指标集从 `range N` 换成 `range ⌊N/2⌋` 的偏移映像 —— **预计拆两批**。
+2. `posF`／`prod_posF` 的值仍缺（只有 `X+1` 一族的次数与单性）。
+3. `fullRest` 的**系数**仍缺（次数、单性已有；系数需要 `X+1` 与 `sqPoly` 的系数串合并）。
+4. `ℚ[a]` 的 `IsCoprime` 整链（§303.8 命题 B）、分子侧 `p_n` 的通项仍未起。
+5. `n ≥ 15` 外推、复域 `a ∈ ℂ`、一般 `a`（非 `0, ±1`）的阶均未覆盖。
+6. `qProdAtOne_verdict` 只是打包，不构成新信息；不要把它当作第五条独立结论引用。
+
+### §311.7 下一步（第 364 批预排）
+
+1. `a = −1` 侧分两步：先 `oddOnly N := ∏_{m<N, m 奇} geomPoly ((m+1)/2)` 的值（即 `⌊N/2⌋!` 的
+   多项式版），再拼回 `qProd (−1)`。
+2. 之后回 §303.8 剩余四条（`IsCoprime` 整链、`p_n` 通项、`n ≥ 15`、`a = ±1` 的口径选择）。
