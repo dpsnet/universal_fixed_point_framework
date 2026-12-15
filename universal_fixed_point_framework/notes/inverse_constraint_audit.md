@@ -26892,3 +26892,110 @@ Python 的 `//` 与 Lean 的 `Nat.div` 都是向下取整截断，口径一致�
 1. `a = −1` 侧分两步：先 `oddOnly N := ∏_{m<N, m 奇} geomPoly ((m+1)/2)` 的值（即 `⌊N/2⌋!` 的
    多项式版），再拼回 `qProd (−1)`。
 2. 之后回 §303.8 剩余四条（`IsCoprime` 整链、`p_n` 通项、`n ≥ 15`、`a = ±1` 的口径选择）。
+
+## §312 第 364 批：`qProd` 在 `a = −1` 的取值 —— `⌊N/2⌋!`（`KoenigsQProdAtNegOne.lean`）
+
+### §312.1 主结果表
+
+| 命题 | 陈述 | 关键手法 |
+| --- | --- | --- |
+| `qF_eval_neg_one` | `(qF m).eval (−1) = if Even (m+1) then ↑((m+1)/2) else 1` | `rw [qF_def]` ＋ `split_ifs with h`；首支 `sqPoly_eval_neg_one`、次支 `geomPoly_eval_neg_one h` |
+| `nVal`／`qNumNeg` | `nVal m := if Even (m+1) then (m+1)/2 else 1`；`qNumNeg N := ∏_{m<N} nVal m` | 两个 `def`（`ℕ` 侧计数） |
+| `qProd_eval_neg_one` | `eval (−1) = ∏_{m<N} (if Even (m+1) then ↑((m+1)/2) else 1)` | `rw [qProd, eval_prod]` ＋ `Finset.prod_congr` |
+| `qProd_eval_neg_one_nat` | `eval (−1) = ↑(qNumNeg N)` | `rw [qProd_eval_neg_one, qNumNeg, Nat.cast_prod]` **正向** ＋ 逐元素 `by_cases h <;> simp [nVal, h]` |
+| `not_even_two_mul_add_one`／`even_two_mul_add_two` | `¬ Even (2k+1)`；`Even (2k+2)` | `Nat.not_even_iff.mpr (by omega)`／`Nat.even_iff.mpr (by omega)`（在 `% 2` 上直接算，不经 `Even` 的 `∃` 展开） |
+| `nVal_two_mul`／`nVal_two_mul_add_one` | `nVal (2k) = 1`；`nVal (2k+1) = k+1` | `simp only [nVal]` ＋ `split_ifs`；一支 `omega`、另一支 `absurd` |
+| `qNumNeg_zero`／`qNumNeg_succ` | 空积 `= 1`；`qNumNeg (N+1) = qNumNeg N * nVal N` | `Finset.prod_range_succ` |
+| **`qNumNeg_eq_factorial`** | **`qNumNeg N = ⌊N/2⌋!`** | 对 `N` 归纳 ＋ `by_cases h : Even (N+1)` 两档：`Even` 档 `half_succ_of_even h` ＋ `Nat.factorial_succ` ＋ `Nat.mul_comm`；`¬Even` 档 `half_succ_of_not_even h` ＋ `Nat.mul_one` |
+| **`qProd_eval_neg_one_closed`** | **`(qProd N).eval (−1) = ↑(⌊N/2⌋!)`** | 上面两座桥直接拼 |
+| `qProd_eval_neg_one_pos` | `0 < (qProd N).eval (−1)` | `rw [closed]` ＋ `exact_mod_cast Nat.factorial_pos` |
+| `qNumNeg_table` | `N = 0..8 → 1,1,1,1,2,2,6,6,24` | 九占位 `refine ⟨?_, …⟩ <;> decide` |
+| `qProdNegOne_verdict` | 打包五条 | 打包，不含新信息 |
+
+模块规模：149 行 / 5332 字符 / 6722 字节 / 14 theorem / 2 def / 0 sorry / 0 warning。
+单文件检查零输出；模块 `3059 jobs`；库根 516 行 / 493 imports；全库 `4238 jobs` / 0 error / 10 warning＝基线。
+
+### §312.2 组合读法
+
+在 `−1` 处，两个分族各自塌缩：
+
+- `sqPoly t ↦ t`：`t` 个偶次项，每项 `(−1)^{2i} = 1`，合计 `t`；
+- `geomPoly (m+1) ↦ 1`：`m+1` 项交替和 `1 − 1 + ⋯`，项数为奇故收在 `+1`。
+
+于是只有 `m` 为奇的那半串留下贡献，贡献值 `(m+1)/2` 连成 `1, 2, …, ⌊N/2⌋`：
+
+`(qProd N).eval (−1) = ∏_{m<N, m 奇} (m+1)/2 = ⌊N/2⌋!`。
+
+与 363 的 `+1` 侧逐档并列（`qNum` 已机检、`qNumNeg` 本批机检到 `N = 8`，`N = 9` 为公式值）：
+
+| 项目 | `N`=0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `qNum N`（`+1` 侧） | 1 | 1 | 1 | 3 | 6 | 30 | 90 | 630 | 2520 | 22680 |
+| `qNumNeg N`（`−1` 侧） | 1 | 1 | 1 | 1 | 2 | 2 | 6 | 6 | 24 | 24 |
+| `⌊N/2⌋` | 0 | 0 | 1 | 1 | 2 | 2 | 3 | 3 | 4 | 4 |
+
+两侧是**同一串因子的两种塌缩**：`+1` 侧偶档减半、奇档原样（故 `qNum N = N!/2^⌊N/2⌋`）；`−1` 侧偶档归 `1`、奇档减半后只剩 `1,…,⌊N/2⌋`（故 `qNumNeg N = ⌊N/2⌋!`）。
+两者之积 `N! · ⌊N/2⌋! / 2^⌊N/2⌋` 只是两条闭式的算术合成，**未单独机检**，此处仅作读法。
+
+值得记下的是：`qProd` 在每个因子上的取值只有 `1` 与若干个整数半档，值域完全不携带连续参数。
+这与「范畴负责排除、算术负责取值」两段式一致 —— **取值段不需要框架常数**，155／156／360／363／364 五批合起来把 `qProd` 的「值」从"非零"逼成了两条整式。
+
+### §312.3 编译记录（首轮 5 错，全属写法／命名）
+
+1. **头注释缺开括号**：我只写了内容并以 `-/` 收尾，漏了行首 `/-`，Lean 于是把第一行当命令：
+   `unexpected identifier; expected command`，随后所有 `import` 报 `invalid 'import' command`。
+   补 `/-
+` 即过。**教训**：`/-- doc -/` 与 `/- 块注释 -/` 是两种不同的开头记号，
+   多行模块头要用块注释的 `/-`。
+2. **`import MUFPF.*` 与模块名混淆**：工程包名是 `MUFPFormalization`，源文件名即模块名，
+   而 `MUFPF` 只是**命名空间**。写成 `import MUFPF.KoenigsDenomFullFactor` 得到
+   `unknown module prefix 'MUFPF'`（Lean 同时列出全部 search path 条目，容易误判成路径问题）。
+   改为 `import MUFPFormalization.…`；`open MUFPF.…` 那行才是命名空间用法，写法不变。
+3. **合取打包占位符数错＋拼错 tactic 分隔符**：八元组写成 `refine ⟨?_, ?_, ?_, ?_, ?_⟩ << decide` —
+   `?_` 只有五个（合取项有九个），且 `<<` 不是 tactic 分隔符（`<;>` 才是）。目标被拆成
+   「五个合取 ＋ 其余嵌套」，`decide` 接不上。补足九个 `?_`、改 `<;> decide`。
+4. **`absurd` 参数序**：`absurd : a → ¬a → b`，第一参数是**命题本身**，第二参数是它的否认。
+   `nVal_two_mul` 首支握的是 `h : Even (2k+1)`，写成 `absurd (not_even_two_mul_add_one k) h`
+   等于把 `a` 取成 `¬Even`、再要求第二参数是 `¬¬Even`，于是报
+   `h has type Even (2*k+1) but is expected ¬¬Even (2*k+1)`。改为 `absurd h (not_even_two_mul_add_one k)`。
+5. **同一 `absurd` 在另一支极性相反**：`nVal_two_mul_add_one` 的次支握的是 `h : ¬ Even (2k+1+1)`，
+   该处要证的正是 `Even (2k+2)`，故须写回 `absurd (even_two_mul_add_two k) h`。
+   **教训**：`split_ifs` 的两支不是对称的 —— 首支握 `c`、次支握 `¬c`，动笔前先看每支到底握着哪一侧；
+   两个分支不能套同一个模板。
+
+### §312.4 先证伪（`tmp_v364.py`，803 项，`TOTAL_BAD = 0`）
+
+五通道，全部用 `fractions.Fraction` 精确算，不落浮点：
+
+1. 单因子代数式 vs 逐项和：`m = 0..199`，「偶档数 `t` 个 1」与「奇档逐项 `Σ(−1)^i`」两条独立算法互校；
+2. 乘积 vs `⌊N/2⌋!`：`N = 0..200`；
+3. 只留奇档的重编号读法 `∏_{m<N, m 奇}(m+1)/2 = ⌊N/2⌋!`：同范围（这条检查的是 §312.2 的读法本身，而非证法）；
+4. 数值档 `qNumNeg 0..9 = 1,1,1,1,2,2,6,6,24,24`；
+5. `nVal` 两条半档 `nVal (2k) = 1`、`nVal (2k+1) = k+1`：`k = 0..99`。
+
+通道 1 与通道 2 走的是不同算式（前者逐项求和、后者乘积），避免"同一处写错两次仍自洽"。
+
+### §312.5 这批关掉了什么
+
+- **`a = ±1` 两个"通分公式失效点"现在都有整数值**：`+1` 侧 `N!/2^⌊N/2⌋`（363）、`−1` 侧 `⌊N/2⌋!`（本批）。
+  此前对 `−1` 侧只有 355 的 `qF_eval_neg_one_ne_zero`（非零），没有值。
+- **正性有了第二种证法**：`qProd_eval_neg_one_pos` 由 `⌊N/2⌋! > 0` 直接得，不再依赖"因子全非零 ⇒ 乘积非零"的乘法链。
+- **次数与值两条线在 `−1` 处对齐**：360 给 `natDegree qProd = N(N−1)/2 − N/2`，本批给 `eval (−1) = ⌊N/2⌋!`，
+  两条都是对 `N` 的显式函数，故 `qProd` 在 `a = −1` 上的"形状 ＋ 值"两栏齐了（系数仍未给）。
+
+### §312.6 诚实标价（6 条）
+
+1. **只到 `ℝ`**：`a = −1` 的取值在复域 `ℂ` 未机检（`sqPoly`／`geomPoly` 的系数是实数，复代入未做）。
+2. **一般 `a`（非 `0, ±1`）的阶／值未给**：本批只处理 `−1`，`a` 的一般档仍停在 350–354 的分族层面。
+3. `posF`／`prod_posF` 的**值**仍缺（只有 `X+1` 一族的次数与单性）；`fullRest` 的**系数**仍缺。
+4. `ℚ[a]` 的 `IsCoprime` 整链（§303.8 命题 B）、分子侧 `p_n` 通项、`n ≥ 15` 外推仍未起。
+5. `qProdNegOne_verdict` 只是打包，不构成新信息；不要把它当第五条独立结论引用。
+6. §312.2 里"两侧之积"那句话是闭式的算术合成，**未单独机检**，属读法而非定理。
+
+### §312.7 下一步预排（第 365 批）
+
+1. 回 §303.8 剩余四条：`cDen`／`fullRest` 的 `IsCoprime` 整链、分子 `p_n` 的通项、`n ≥ 15` 外推、
+   `a = ±1` 是否写进论文的口径选择。
+2. 或先清 `posF`／`prod_posF` 的值：需先把 355 的 `posF m` 定义读清（它目前只有次数 `N/2` 与单性），
+   再判断它是"`X+1` 的半档积"还是独立的第三族 —— 这是决定 `fullRest` 系数能否拼出的前置。
+3. 无论走哪条，本批之后 `qProd` 侧的"值"线索已无未做的 `±1` 档，后续批应把重心移回 §303.8。

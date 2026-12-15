@@ -539,6 +539,38 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 364 批后的读法（2026-10-23 之后第五批，日期 2026-12-15）
+
+- **新关闭**：`qProd` 在 `a = −1` 处的**值**（此前只有 355 的"`−1` 处非零"＋360 的次数，没有值）。
+  落点：`qF_eval_neg_one`（单因子 `if Even (m+1) then ↑((m+1)/2) else 1`）→ `nVal`／`qNumNeg`
+  （`ℕ` 计数）→ `qProd_eval_neg_one_nat` → **`qNumNeg N = ⌊N/2⌋!`**（`ℕ` 归纳，`by_cases h : Even (N+1)`
+  两档）→ `qProd_eval_neg_one_closed : eval (−1) = ↑(⌊N/2⌋!)`；`qProd_eval_neg_one_pos`（由
+  `Nat.factorial_pos` 直接得，不走"因子非零乘积非零"）。数值档 `qNumNeg 0..8 = 1,1,1,1,2,2,6,6,24`。
+- **读法（可直接引用的组合事实）**：`−1` 处 `sqPoly t ↦ t`、`geomPoly (m+1) ↦ 1`（项数奇），故只剩
+  `m` 奇那半串贡献：`eval (−1) = ∏_{m<N, m 奇}(m+1)/2 = ⌊N/2⌋!`。与 363 的 `+1` 侧（`N!/2^⌊N/2⌋`）
+  合看：`+1` 侧"偶档减半、奇档原样"，`−1` 侧"偶档归 1、奇档减半后只剩 1..⌊N/2⌋" —— 同一串因子的
+  两种塌缩。两侧之积 `N!·⌊N/2⌋!/2^⌊N/2⌋` 只是算术合成，**未单独机检**，引用时须注明属读法。
+- **手法存档（五条新错，全是写法／命名）**：
+  ① 模块头要用块注释 `/-` 开头；只写内容＋结尾 `-/` 会得到 `unexpected identifier; expected command`
+     连带 `invalid 'import' command`。
+  ② `import` 的名字是**模块名**（`MUFPFormalization.…`，包名＋文件名），`MUFPF` 只是命名空间；
+     写错得到 `unknown module prefix`，且 Lean 会把整串 search path 打出来，别误判成路径／olean 问题。
+  ③ `absurd : a → ¬a → b`，**第一参数是命题本身**：首支握 `h : Even …` 时写
+     `absurd h (not_even_…)`；写反会得到 `… expected ¬¬Even …`。
+  ④ `split_ifs` 两**不对称**：首支握 `c`、次支握 `¬c`，两分支不能套同一模板（本批次支须
+     `absurd (even_…) h`）。
+  ⑤ `refine ⟨?_, …⟩` 的占位符数须等于合取项数（本批九项），且 tactic 分隔符是 `<;>` 不是 `<<`。
+  奇偶档的 `Even`／`¬Even` 事实由 `Nat.not_even_iff.mpr (by omega)`／`Nat.even_iff.mpr (by omega)`
+  在 `% 2` 上给出，比经 `Even` 的 `∃` 展开去证更稳。
+- **仍未做**：一般 `a`（非 `0, ±1`）的阶／值、`posF`／`prod_posF` 的**值**、`fullRest` 的**系数**、
+  `ℚ[a]` 的 `IsCoprime` 整链（§303.8 命题 B）、分子 `p_n` 通项、`n ≥ 15`、复域（`a ∈ ℂ`）。
+  `±1` 两档的"值"线索到本批为止已无未做项，后续批重心应回 §303.8。
+- **口径提醒**：`qNumNeg`／`nVal` 是 `ℕ` 层计数，`qProd` 是 `Polynomial ℝ`；`qProdNegOne_verdict`
+  只是打包，不要当第五条独立结论引用；`qProd` 次数（360）与本批的值是两条独立线，不要相互"代入验证"。
+- 声明量：8576 theorem（+14）/ 622 lemma（不变）/ 959 def（+2 = `nVal`／`qNumNeg`）。
+- 审计：`MODULES=697 / CLOSURE=533 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0`。
+
+
 #### 第 363 批后的读法（2026-10-23 之后第四批，日期 2026-12-15）
 
 - **新关闭**：`qProd` 在 `a = 1` 处的**值**（此前只有"`±1` 处非零"＋次数，没有值）。落点：
