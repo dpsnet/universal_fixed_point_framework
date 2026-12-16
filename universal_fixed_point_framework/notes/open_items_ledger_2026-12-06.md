@@ -539,6 +539,42 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 368 批后的读法（2026-10-23 之后第九批，日期 2026-12-15）
+
+- **新关闭**：①§286 递推的**独立重算通道**落成 —— 从 `num_1 = 1` 用整数算术逐阶重建 `m = 2 … 13`，
+  与入库转录 `p7Poly` … `p13Poly` 逐项全等（`ALL_MATCH_7_13 = True`）；②`P₁₁` 的**逐因子排除** ——
+  `¬ Φ_d ∣ p11Q`（`d = 1 … 10`），每条都由除法证书 `p11Q = Φ_d · 商_d + 余_d`（`余_d ≠ 0`、次数更低）给出，
+  并与 `Φ_d ∣ X^d − 1`（十档余因子）打包成 `cyclotomic_verdict`（21 项）。
+- **结构性读法（这一步在补什么）**：367 的实域闭合只碰得到 `±1`；`X^k − 1` 的其余因子全是 `Φ_d`（`d ≥ 3`）。
+  这些因子在 **ℝ** 上可约（`Φ_5`／`Φ_8` 都拆成两个二次式），故判别只能在 `ℚ[X]` 上做 —— 这也正是本批
+  把整个模块建在 `Polynomial ℚ` 上的理由。于是「`P₁₁` 与 `X^k − 1` 还可能共有什么」这个问题，
+  已经被压缩成「十个 `Φ_d` 是否整除 `P₁₁`」，且答案是十连否。
+- **可复用引擎**：`not_dvd_of_eq_mul_add {p q s r} (h : p = q * s + r) (hq : q ≠ 0) (hr : r ≠ 0)
+  (hdeg : r.natDegree < q.natDegree) : ¬ q ∣ p`。四步：`rintro ⟨c, hc⟩` → 得 `q ∣ r` →
+  `Polynomial.natDegree_le_of_dvd` → `omega`。**不用 `Polynomial.gcd`、不用结果式、不用除法机器**，
+  只要「余数非零 ＋ 次数更低」两张证书。配套 `ne_zero_of_natDegree_pos`（次数为正蕴非零）省掉逐项 `norm_num`。
+- **手法存档（三坑，均为可复用级）**：
+  ① `p11Q_map`（`ℚ[X] → ℝ[X]`）：`C 4199` 的内层 `4199 : ℝ` 是 `OfNat` 而非 `Nat.cast`，故
+     `C_eq_natCast` 正反两向都匹配不上。最终解：`← Polynomial.C_ofNat`（把 `(4199 : ℝ[X])` 收成 `C 4199`）
+     ＋ `map_add/mul/pow/X/C` ＋ `norm_num`。**结论：字面量化形先统一到 `C` 一侧，再推 `map`，最后算术收尾。**
+  ② 生成器模板写 `max(PHI[d])`（`PHI[d]` 是幂→系数字典）→ `max` 返回 `(k, 系)` 元组，报 9 处
+     `Type mismatch (k, 1)`。改为 `max(k for k, v in PHI[d])` 一次全清。**连带证伪一条旧怀疑**：
+     此前以为「`noncomputable def` 与 `compute_degree!` 不兼容」，实测不是 —— `compute_degree!` 在
+     `noncomputable def` 上正常。先怀疑脚本，再怀疑工具链。
+  ③ `dvd_sub` 要整除证据不是等式（`⟨c, hc⟩`）；`q ∣ q * s` 用 `dvd_mul_right`（`dvd_mul_left` 给 `q ∣ s * q`）。
+- **仍未做**：`IsCoprime (X^k − 1) P₁₁`（`k ≤ 10`）的整链装配（要 `Φ_d = cyclotomic d ℚ` 的识别 ——
+  `d = 2,3,5,7` 走 `cyclotomic_prime`、`d = 4,8,9` 走 `cyclotomic_prime_pow`、`d = 6,10` 需
+  `Φ_{2m}(X) = Φ_m(−X)` 类技巧；再接 `prod_cyclotomic_eq_X_pow_sub_one`／`cyclotomic.isCoprime_rat`／
+  `IsCoprime.prod_left`／`IsCoprime.map`）；`P₁₂`／`P₁₃` 同型；`n ≥ 15` 外推；十个 `Φ_d` 与 sympy
+  命题 B 证书（`n = 2..13`）逐条对账 —— 本批是自证，不是对账。
+- **口径提醒**：`p11Q` 的系数由递推通道生成、与 344 的 sympy 转录同结论；两通道**共享同一套 §286 递推口径**，
+  系统性错误会一起错。唯一的外部见证是 `s_m(2,1) = (−1)^{m+1}/m`（`m = 2..13` 十二档闭式自检）。
+  余数只证非零，不证最小；`d = 9` 余数里 `100／6570` 这类大小无结构意义。
+- 声明量：8699 theorem（+55）/ 622 lemma（不变）/ 959 def（+0，31 个 `noncomputable def` 按行首口径不入列）。
+- 审计：`MODULES=701 / CLOSURE=537 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0`。
+- 构建：模块 `3148 jobs`（0 error / 0 warning，100 s）；全库 `4242 jobs`（0 error / 10 warning ＝ 基线，49 s）。
+- 功能提交 `59cba584`。
+
 #### 第 367 批后的读法（2026-10-23 之后第八批，日期 2026-12-15）
 
 - **新关闭**：三档 `P_n`（`n = 11, 12, 13`）与 `X^k − 1` **对一切 `k`** 不可整除（实域全闭合，含 `k = 0`）；

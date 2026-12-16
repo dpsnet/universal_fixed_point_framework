@@ -27230,3 +27230,164 @@ Python 的 `//` 与 Lean 的 `Nat.div` 都是向下取整截断，口径一致�
 - 不一致 ⟹ 立刻知道是生成链错还是转录错，且能定位到具体项。
 
 复域格（`IsCoprime P (X^k − 1)`，`k ≥ 3`）排在 368 之后 —— 它要么走结果式，要么走「不可约二次因子 + `ℂ` 求值」的路线，两者都比 368 贵。
+
+## §316 第 368 批：`P₁₁` 的复域障碍逐因子排除 ＋ §286 递推的独立重算通道 —— `KoenigsCyclotomic`
+
+### §316.1 主结果表
+
+| 项 | 值 |
+| --- | --- |
+| 模块 | `src/MUFPFormalization/KoenigsCyclotomic.lean`（968 行 / 23424 字符 / 26699 字节 / 纯 LF 无 BOM） |
+| 声明 | 55 theorem ／ 31 `noncomputable def`（`p11Q` ＋ 10 个 `Φ_d` ＋ 10 个商 ＋ 10 个余）／ 0 sorry |
+| 单文件检查 | 零输出（0 error / 0 warning） |
+| 模块构建 | `lake build MUFPFormalization.KoenigsCyclotomic` → 3148 jobs，Build completed successfully |
+| 库根 | 520 行 / 497 imports；全库 4242 jobs / 0 error / 10 warning（＝基线 10 条） |
+| 审计 | `MODULES=701 / ROOT_IMPORTS=497 / CLOSURE=537 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0` |
+| 声明量 | 8699 theorem（+55）/ 622 lemma（不变）/ 959 def（+0，31 个 `noncomputable def` 按行首口径不入列） |
+| 判决 | `cyclotomic_verdict` 21 项合取：10 条 `¬ Φ_d ∣ p11Q` ＋ 10 条 `Φ_d ∣ X^d − 1` ＋ `p11Q.natDegree = 37` |
+
+### §316.2 递推通道：`p_n` 被独立重算了一遍
+
+§314.3 挂了两批的「上游 sympy 生成链未独立复核」，本批先把它结掉，再谈复域。
+
+口径（`num` 级已约去 `(a^m − a)`，故乘积上界是 `m−1` 不是 `m`）：
+
+    num_m = −Σ_{n=⌈m/2⌉}^{m−1} num_n · C(n, m−n) · a^{2n−m} · b^{m−n} · ∏_{k=n+1}^{m−1}(a^k − a)，  num_1 = 1
+
+用整数算术（`fractions.Fraction`，`b = 2`）从 `num_1` 起逐阶重建 `m = 2 … 13`，再按各阶归一因子折回
+`s_m · cDen a m`，与 Lean 模块里转录的 `p7Poly` … `p13Poly` **逐项比对**：
+
+| m | 项数 | 次数 | 归一因子 |
+| --- | --- | --- | --- |
+| 7 | 10 | 11 | 4 |
+| 8 | 16 | 17 | −1 |
+| 9 | 21 | 21 | 2 |
+| 10 | 29 | 29 | −2 |
+| 11 | 37 | 37 | 4 |
+| 12 | 47 | 47 | −2 |
+| 13 | 56 | 56 | 4 |
+
+结果：`ALL_MATCH_7_13 = True`（项数、次数、每一项系数与幂次全等，无一例外）。
+独立旁证：`s_m(2,1) = (−1)^{m+1}/m`（`m = 2 … 13` 十二档，比值全为 1）。
+
+读法要说清：这条通道与 344／345／348 的 sympy 链**算术上独立**，但两者共享同一套 §286 递推口径
+（`s_m (a^m − a) = −Σ s_n b^{m−n} a^{2n−m} C(n, m−n)`）。若递推式本身有系统性错误，两条通道会一起错。
+故本批把「转录未复核」降级为「两通道同结论」，**不是**升级为「已获独立外部见证」——真正的外部见证只有
+`s_m(2,1) = (−1)^{m+1}/m` 那十二档（它与递推口径无关，是闭式自检）。
+
+探针记录（两次自造 bug，均在落盘前修掉）：
+① 首版比对器的解析器漏了 `c * a`（一次项）与裸常数项，导致 Lean 侧「少项 ＋ `c` 二次计数」，表现为
+「全部 mismatch」的假警报；
+② 分段正则用 `\n\n` 作边界，在 `KoenigsNinth.lean` 上撞到 docstring，改为锚定
+`(?=\n(?:/--|theorem|noncomputable|def ))`；
+③ 首版把已含 `c` 的 `derived` 又除了一次 `c`，造出「`F = c`」的假象 —— 是脚本 bug，不是数学问题。
+
+### §316.3 `p11Q` 与 `p11Q_map`：`ℚ → ℝ` 的化形坑（可复用）
+
+`p11Q : Polynomial ℚ` 37 项、常数项 `3`、只缺 `a^36`，系数取 `NUM[11] / 4`。
+`p11Q_natDegree = 37` 一条 `unfold` ＋ `compute_degree!` 即出。
+
+`p11Q_map : p11Q.map (algebraMap ℚ ℝ) = p11P` 是它与第 366 批 `p11P` 的唯一桥，卡了三轮：
+
+- 版本 1（`unfold` ＋ 全量 `simp`）：两侧停在不同字面量形态上 —— 左侧 `4199 * X ^ 37 + …`（`NatCast`），
+  右侧 `C 4199 * X ^ 37 + …`。**根因**：`C 4199` 的内层 `4199 : ℝ` 是 `OfNat.ofNat`，不是 `Nat.cast`，
+  所以 `Polynomial.C_eq_natCast`（要求 `C (↑n)`）匹配不上；反之直接 `rw [← C_eq_natCast]` 也报
+  "Did not find an occurrence of the pattern `↑?n`"。
+- 版本 2（`simp only [map_add, map_mul, map_pow, map_X, map_natCast]` ＋ `rw [← C_eq_natCast]`）：同上，失败。
+- 版本 3（`← C_ofNat` 但漏 `map_C`）：`map` 推不动 `C 4199`，目标里留下 31 个 `map (algebraMap ℚ ℝ) (C …)`。
+
+最终四行（先用反向 `C_ofNat` 把 `(4199 : ℝ[X])` 收成 `C 4199`，再用 `map_C` 推过 `map`，最后 `norm_num`
+消 `algebraMap ℚ ℝ 4199`）：
+
+    unfold p11Q p11P
+    simp only [← Polynomial.C_ofNat, Polynomial.map_add, Polynomial.map_mul,
+      Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]
+    norm_num
+
+先在 `Scratch368c.lean`（两项小例 `2 * X^2 + 3` 对 `C 2 * X^2 + C 3`）上验收，再落进模块 —— 小例验招，
+不拿 37 项表达式试错。
+
+### §316.4 `Φ_d` 十档显式因子
+
+| d | `natDegree Φ_d` | 项数 | `phi*_dvd_pow` 的余因子 |
+| --- | --- | --- | --- |
+| 1 | 1 | 1 | `1` |
+| 2 | 1 | 2 | `X − 1` |
+| 3 | 2 | 3 | `X − 1` |
+| 4 | 2 | 2 | `X^2 − 1` |
+| 5 | 4 | 5 | `X − 1` |
+| 6 | 2 | 2 | `(X^2 − 1) · Φ_3` |
+| 7 | 6 | 7 | `X − 1` |
+| 8 | 4 | 2 | `X^4 − 1` |
+| 9 | 6 | 3 | `X^3 − 1` |
+| 10 | 4 | 3 | `Φ_5 · (X^2 − 1)` |
+
+十档 `phi*_dvd_pow` 都是「给余因子 ＋ `ring`」，无一处需要 `Polynomial` 的除法机器。
+为什么必须在 `ℚ[X]` 上做：`Φ_5 = X^4 + X^3 + X^2 + X + 1` 在 **ℝ** 上可约（分成两个二次式，系数含黄金比），
+`Φ_8 = X^4 + 1` 同理；`Φ_d` 的不可约性只在 `ℚ` 上成立（下一批要用 `cyclotomic.irreducible_rat`）。
+
+### §316.5 除法证书与排除律
+
+引擎（本批唯一的新推理装置）：
+
+    theorem not_dvd_of_eq_mul_add {p q s r : Polynomial ℚ} (h : p = q * s + r) (_hq : q ≠ 0)
+        (hr : r ≠ 0) (hdeg : r.natDegree < q.natDegree) : ¬ q ∣ p
+
+四步：`rintro ⟨c, hc⟩` → `r = p − q * s` 故 `q ∣ r` → `Polynomial.natDegree_le_of_dvd hqr hr` 给
+`q.natDegree ≤ r.natDegree` → `omega` 与 `hdeg` 冲突。**没有用 `Polynomial.gcd`、没有用结果式。**
+
+每个 `d` 给一条证书 `p11Q = Φ_d · 商_d + 余_d`（`unfold` ＋ `ring`，商的次数 `37 − deg Φ_d`）：
+`36／36／35／35／33／35／31／33／31／33`。余数（次数 `< deg Φ_d`，全部非零）：
+
+| d | 余数 | `natDegree` |
+| --- | --- | --- |
+| 1 | `907200` | 0 |
+| 2 | `−7560` | 0 |
+| 3 | `3570 · X − 4200` | 1 |
+| 4 | `9720 · X − 5220` | 1 |
+| 5 | `−576 X^3 − 498 X^2 − 1716 X − 570` | 3 |
+| 6 | `10080 · X + 25914` | 1 |
+| 7 | `11116 X^5 + 20616 X^4 + 16738 X^3 + 14614 X^2 + 1010 X − 2886` | 5 |
+| 8 | `−4914 X^3 + 7992 X^2 + 9864 X + 13014` | 3 |
+| 9 | `−100 X^5 − 6570 X^4 − 3700 X^3 − 3980 X^2 − 5055 X − 3950` | 5 |
+| 10 | `3220 X^3 − 3190 X^2 + 1072 X − 4348` | 3 |
+
+`d = 1／2` 的余数是常量且恰等于 `p11Q(1) = 907200`／`p11Q(−1) = −7560` —— 与 367 批 `P(±1) ≠ 0` 的判定同源，
+本批只是把它写成「`Φ_1`／`Φ_2` 的除法余数」的同一形态。每档三步：`Φ_d ≠ 0`（`ne_zero_of_natDegree_pos`
+＋ `phi*_natDegree` ＋ `norm_num`）、`余_d ≠ 0`（同法）、次数不等式（`rw` 两条 `natDegree` ＋ `norm_num`）。
+
+### §316.6 编译记录（首轮 11 error → 三类根因，全部在落盘前修完）
+
+1. **`p11Q_map`（1 处）**：`C` vs `NatCast` 的化形坑，见 §316.3 四次迭代。
+2. **9 处 `phi*_natDegree` 的 `Type mismatch (k, 1)`**：报错形如「`(1, 1)` has type `?m.5 × ?m.7` but is
+   expected to have type `ℕ`」。**根因是生成器 bug**：模板里写 `max(PHI[d])`，而 `PHI[d]` 是「幂 → 系数」的
+   字典，`max(dict)` 迭代出 `(幂, 系数)` 元组、`max` 取到的正是元组 `(k, 1)`。改成
+   `max(k for k, v in PHI[d])` 后 9 处一次全清。
+   —— 顺带**证伪一条错误的怀疑**：此前把它归因于「`noncomputable def` 与 `compute_degree!` 的交互」，实测不是；
+   `compute_degree!` 在 `noncomputable def` 上工作正常（`phi1 = X − 1` 也一样）。教训：先怀疑模板/脚本，
+   再怀疑工具链。
+3. **`not_dvd_of_eq_mul_add` 的 `dvd_sub`（1 处）**：`hc : p = q * c` 是等式不是整除，须 `⟨c, hc⟩`；
+   另一半 `q ∣ q * s` 用 `dvd_mul_right q s`（`dvd_mul_left` 给的是 `q ∣ s * q`，乘序不对）。
+
+连带项：10 处 `declaration uses sorry` ＋ `Unused tactic linter`／`this tactic is never executed`
+全是上面 error 的下游（`phi*_natDegree` 变成 `sorry` 后，引用它的 `rw` 与 `norm_num` 自然空转）；
+修完根因后二者自动消失，最终单文件检查**零输出**、模块与全库构建 0 error、全库 10 warning ＝ 原样基线。
+
+### §316.7 诚实边界与下一步
+
+边界（六条）：
+1. 只覆盖 `P₁₁` 一个多项式；`d ≤ 10` 只覆盖 `k ≤ 10`（`Φ_d ∣ X^k − 1` 需 `d ∣ k`，而 `d ∣ k` 蕴 `d ≤ k`）。
+2. `Φ_d = cyclotomic d ℚ` 的识别**本批未做**，模块里用的是显式多项式。下一批装配时：
+   `d = 2,3,5,7` 走 `cyclotomic_prime`；`d = 4,8,9` 走 `cyclotomic_prime_pow`；`d = 6,10` 需
+   `Φ_{2m}(X) = Φ_m(−X)` 一类技巧（mathlib 是否有现成引理未查）。
+3. `p11Q` 与 `p11P` 的一致性只由 `p11Q_map` 一条桥保证；`p11Q` 的系数由递推通道生成（与 344 转录同结论），
+   两通道共享 §286 口径（见 §316.2 读法）。
+4. 除法证书只证明「余数非零」，**不证明余数最小**；余数系数的大小无结构意义（`d = 9` 的 `100／6570` 之类
+   只是 `ring` 化简的产物）。
+5. 本批谈的是「`P₁₁` 何时被 `X^k − 1` 整除」，与 `a` 的取值域无关（`a` 就是形式变量）；367 的「复域」指
+   `X^k − 1` 的非实单位根，本批把这些单位根所属的每个 `Φ_d` 逐一排除，但**整链 `IsCoprime` 仍未装配**。
+6. `P₁₂`／`P₁₃` 的同型（`Φ_d ∤ P`，`d ≤ 11`／`d ≤ 12`）未做；`n ≥ 15` 外推未核（恒等式只核到 `n = 14`）。
+
+下一步（按序）：① 装配 `IsCoprime (X^k − 1) p11Q`（`k ≤ 10`），走
+`prod_cyclotomic_eq_X_pow_sub_one` ＋ `cyclotomic.isCoprime_rat` ＋ `IsCoprime.prod_left` ＋ `IsCoprime.map`；
+② 若 ① 顺，则同法推 `P₁₂`／`P₁₃`；③ 复域整链成形后回头核 `n ≥ 15` 的外推。
