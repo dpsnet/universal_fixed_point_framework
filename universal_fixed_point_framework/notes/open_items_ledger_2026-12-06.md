@@ -539,6 +539,36 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 366 批后的读法（2026-10-23 之后第七批，日期 2026-12-15）
+
+- **新关闭**：`n = 11, 12, 13` 的 `P_n` 由 `ℝ → ℝ` 函数升成 `Polynomial ℝ` 对象（`p11P`／`p12P`／`p13P`），
+  并配上四类接口：求值桥（`pXXP.eval a = pXXPoly a`）、次数（`37／47／56`）、缺项（`coeff 36／46／55 = 0`）、
+  三点取值（`a = 0, 1, −1`）。**`IsCoprime` 一类命题从此可以陈述**，此前是"无法陈述"而非"没时间证"。
+- **读法（转录取证强度）**：桥的证明是一步 `simp [pXXP, pXXPoly]`，没有任何约化，故它等价于
+  "系数向量逐项相等"。抄错任何一位都会当场报错 —— 转录层被证书钉死。但三个**函数定义**本身来自
+  344／345／348 的 sympy 生成链，本批不重算，故"桥／次数／三点值"三道截面**同源、不独立**；
+  上游若错，本批原样继承。
+- **可复用范式**：对显式定义的多项式，`unfold pXXP` ＋ `compute_degree!` 一条命令即出次数
+  （360／358 时代是一条条 `natDegree_add_eq_left_of_natDegree_lt` 手搭）。代价是要 `maxRecDepth` 放宽。
+- **手法存档（首轮 5 错 ＋ 2 警告）**：
+  ① `maximum recursion depth`（47／56 项多项式上 `compute_degree!` 与 `simp`）→ 文件级
+     `set_option maxRecDepth 10000`；这是环境适配，不是数学，别的文件未必有。
+  ② `simp [p12P]` 对 `coeff 46` 留下一元目标 `coeff 1 46 = 0`：尾项 `C 1` 被化成多项式常量 `1`，
+     其系数化简引理是 `Polynomial.coeff_one`（不在默认 simp 集）。
+  ③ 修补时无差加 `Polynomial.coeff_one` 到三档 → `p11P`／`p13P` 触发 `unused simp argument` 警告；
+     改为按"常数项是否为 `C 1`"条件化。
+  ④ 生成器模板两处坑（落盘前自查发现，未进编译）：负值分支会把 `+166320` 生成成 `(-1 : ℝ)`；
+     无条件加 `coeff_one`。**教训：机械生成要"值进证书"，数值直接来自解析结果，中途不写 `if` 改形。**
+- **仍未做**：`IsCoprime`／`gcd(P_n, a^k − 1) = 1` 本身（一个字未碰）、复域 `ℂ`（命题 B 的真陈述在 ℚ＋ℂ 上）、
+  `n ≥ 14`（`p14Poly` 不存在）、`p_n` 通项、上游 sympy 链的独立复核。
+- **口径提醒**：`p11P`／`p12P`／`p13P` 是 `noncomputable def`，按 `scripts/s257_sorry_scan.py` L34 的
+  `^def ` 口径不计入 `def` 列，故 `959` 未变（不是零新增），`theorem` 侧 `+19`。
+  `polyCoeffs_verdict` 是打包（12 项合取），不当第 19 条之外的新结论引用。
+- 声明量：8610 theorem（+19）/ 622 lemma（不变）/ 959 def（+0，口径见上）。
+- 审计：`MODULES=699 / CLOSURE=535 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0`。
+- 构建：模块 `3147 jobs`（0 error / 0 warning，102 s）；全库 `4240 jobs`（0 error / 10 warning ＝ 基线）。
+- 功能提交 `7d75d363`。
+
 #### 第 365 批后的读法（2026-10-23 之后第六批，日期 2026-12-15）
 
 - **新关闭**：`qProd` 的**系数矩** —— 系数和、交错和、偶/奇分半，以及 `fullRest` 的同型两条。
