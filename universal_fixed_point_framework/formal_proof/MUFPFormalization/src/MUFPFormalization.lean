@@ -515,3 +515,4 @@ import MUFPFormalization.KoenigsNatDegreeClosed
 import MUFPFormalization.KoenigsQProdAtOne
 import MUFPFormalization.KoenigsQProdAtNegOne
 import MUFPFormalization.KoenigsCoeffSums
+import MUFPFormalization.KoenigsPolyCoeffs
