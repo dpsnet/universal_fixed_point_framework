@@ -539,6 +539,35 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 367 批后的读法（2026-10-23 之后第八批，日期 2026-12-15）
+
+- **新关闭**：三档 `P_n`（`n = 11, 12, 13`）与 `X^k − 1` **对一切 `k`** 不可整除（实域全闭合，含 `k = 0`）；
+  以及 `IsCoprime P (X − 1)`／`(X + 1)`／`(X^2 − 1)` 各三条 —— **命题 B 第一次以 `IsCoprime` 形式被机检**，
+  虽然只三个因子。
+- **结构性读法（重要）**：`X^k − 1` 在 `ℝ` 上的根只有 `±1`，且恒有 `(X − 1) ∣ (X^k − 1)`，故实系数下
+  「`∀ k, X^k − 1 ∤ P`」⟺「`P(1) ≠ 0`」。升级律 `not_dvd_pow_sub_one_of_not_dvd_X_sub_one` 就是这条的机器版。
+  推论：**本方向的剩余难度全部落在复域**（`k ≥ 3` 的非实单位根）。
+- **可复用引擎**：`isCoprime_of_eval_ne_zero : p.eval a ≠ 0 ⟹ IsCoprime p (X − C a)`（对任意 `Polynomial ℝ`）。
+  证书是显式 Bezout `C c⁻¹ · p − (C c⁻¹ · q) · (X − C a) = 1`（`c = p.eval a`、`q = p /ₘ (X − C a)`），
+  只用 `modByMonic_add_div` ＋ `modByMonic_X_sub_C_eq_C_eval`，**不依赖 `Polynomial.gcd`／`GCDMonoid`**。
+  理由记下：`Polynomial` 上没有现成的 `isCoprime_iff_gcd_eq_one`，走 gcd 路要自己搭桥，成本远高于造证书。
+- **手法存档（探针四处坑）**：
+  ① `modByMonic_add_div` 的签名是 `(p q : R[X])`，**没有 monic 参数**（与 `modByMonic` 一族不同）。
+  ② 反向重写 `rw [← hdiv]` 会炸：`p` 同时嵌在 `p.eval a` 与 `p /ₘ (X − C a)` 里。解法是先把出现抽干净 ——
+     `generalize hc : p.eval a = c at h ⊢` ＋ `set q`／`set r`。
+  ③ `change ¬ (X - C (1:ℝ) ∣ p11P)` 会撞 `isDefEq` heartbeats 200000（`1 : ℝ[X]` 与 `C 1` 的定义相等要在
+     37 项表达式上判定）。改用桥定理 `X_sub_one_eq_C_one : (X − 1) = X − C 1`（`by simp`）＋ `rw`。**桥比 `change` 稳。**
+  ④ `mul_add` 展开后是 `1 + A + B`，不是 `1 * A`，故 `one_mul` 报 "no occurrence of `1 * ?a`"；删掉，`ring` 直接闭合。
+- **仍未做**：`IsCoprime P (X^k − 1)`（`k ≥ 3`，含 `X^3 − 1 = (X − 1)(X^2 + X + 1)` 那个判别式 `−3` 的二次因子）、
+  `a ∈ ℂ` 版本、`n ≥ 14`、与 sympy 命题 B 证书（`n = 2..13`）逐条对账。
+- **口径提醒**：`IsCoprime P (X^2 − 1)` 由 `IsCoprime.mul_right` 从 `X − 1`／`X + 1` 拼出，**不是独立证明**；
+  `unitCoprime_verdict` 是 18 项合取打包，不当第 34 条之外的新结论引用。
+  本批 0 `def`（`theorem` 侧 `+34`），故 `959` 未变是真实的零新增，不是口径漏计。
+- 声明量：8644 theorem（+34）/ 622 lemma（不变）/ 959 def（+0）。
+- 审计：`MODULES=700 / CLOSURE=536 / ORPHANS=164 / MISSING_OLEAN=1（Scratch198）/ SORRY_LINES=0`。
+- 构建：模块 `3150 jobs`（0 error / 0 warning，48 s）；全库 `4241 jobs`（0 error / 10 warning ＝ 基线，58 s）。
+- 功能提交 `ace6b5a0`。
+
 #### 第 366 批后的读法（2026-10-23 之后第七批，日期 2026-12-15）
 
 - **新关闭**：`n = 11, 12, 13` 的 `P_n` 由 `ℝ → ℝ` 函数升成 `Polynomial ℝ` 对象（`p11P`／`p12P`／`p13P`），
