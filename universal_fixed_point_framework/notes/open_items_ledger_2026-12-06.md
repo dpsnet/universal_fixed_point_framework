@@ -539,6 +539,43 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 369 批后的读法（2026-10-23 之后第十批，日期 2026-12-15）
+
+**本批关闭了什么。** 命题 B（`gcd(P_n, a^k − 1) = 1`）在 `n = 11` 上全档闭合：`k = 1 … 10`
+（= `n − 1` 全部）在 `ℚ[X]` 上逐条 `IsCoprime (X^k − 1) p11Q`，并沿 `ℚ → ℝ` 提升为
+`IsCoprime (X^k − 1) p11P`。第 368 批登记的两条边界（`Φ_d` 与 `mathlib` 的 `cyclotomic`
+未认定、整链 `IsCoprime` 未装配）都在本批消掉。配套读数：`MODULES=702 / ROOT_IMPORTS=498 /
+CLOSURE=538 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0`，声明 `8733 theorem / 622 lemma /
+959 def`（theorem +34 = 本批 34 条，lemma 与 def 不动，因为本批不引入新对象）。
+
+**为什么承重的是「识别」这一步。** 368 的十档 `Φ_d` 是自己转录的显式多项式，`mathlib` 的
+`cyclotomic d ℚ` 是另一个对象；没有 `Φ_d = cyclotomic d ℚ` 这条等式，`irreducible_rat`
+就挂不上去，也就没有 `Irreducible.coprime_iff_not_dvd` 可用，整条链在本批第一级就断。
+识别走 `eq_cyclotomic_iff`（`P = Φ_n ⟺ P · ∏_{i ∈ properDivisors n} Φ_i = X^n − 1`），
+而不是 `cyclotomic_prime`／`cyclotomic_prime_pow_eq_geom_sum` —— 后者覆盖不到 `Φ_6`、`Φ_10`，
+`mathlib` 也没有 `Φ_{2m}(X) = Φ_m(−X)` 这条半角化引理。按分母递增顺序逐档认定，
+每档只依赖更小的档，十档一次成功。
+
+**可复用的三条收据。**
+1. `Finset.prod_induction f p hom unit base` 比手写 `IsCoprime.mul_left` 链稳：结合律交给库，
+   人只负责「乘法封闭」与「基元成立」，`k` 档模板不再需要猜摊开后的括号结构。
+2. 单元素集合是 `Singleton.singleton` 不是 `insert a ∅`：`Finset.prod_insert` 匹配不到 `{a}`，
+   必须 `Finset.prod_singleton`；多元素集合是「(m−1) 次 `prod_insert` ＋ 一次 `prod_singleton`」。
+3. `ℝ` 端提升要走 `Polynomial.mapRingHom (algebraMap ℚ ℝ)` ＋ `Polynomial.coe_mapRingHom`；
+   直接喂 `algebraMap ℚ ℝ` 类型不匹配（那是 `ℚ →+* ℝ`）。加上 `p11Q_map` 就对钉到 `p11P`。
+
+**口径提醒（不要越界引用）。** ① `IsCoprime` 在此是存在性陈述（Bézout 系数存在），本批
+**没有**给出显式 `u, v`；域上等价于 `gcd = 1`，但不等于「有可复算证书」。② `ℝ` 端结论只由
+`ℚ` 端映射而来，**不主张** `X^k − 1` 在 `ℝ` 上不可约（`Φ_5`、`Φ_8` 在 `ℝ` 上可约，368 已记）。
+③ 识别里的 `decide` 只针对 `d = 1 … 10` 十个具体值，换 `n` 必须重做（模板可照抄）。
+④ `k ≤ 10` 之所以够，是因为 `k ≤ 10` 的因子集合的并恰为 `{1, …, 10}`，与十档识别范围重合；
+这是算术巧合，不是一般定理。
+
+**仍未做。** `P₁₂`／`P₁₃` 的同型闭档（需先识别 `Φ_11` 与 `Φ_12 = Φ_6(X²)`）；命题 A 的
+`a` 幂冗余在 `n = 13` 上的复核（347 只到 `n = 12`）；`n ≥ 15` 外推的结构性判据（现只有
+`n ≤ 14` 的恒等式证据）；`§286` 递推的 Lean 化（现为 Python 通道 ＋ 逐阶 `ring`）。
+本批不碰 `b` 的物理来源、`G2` 分级与族唯一性，无新裁决。
+
 #### 第 368 批后的读法（2026-10-23 之后第九批，日期 2026-12-15）
 
 - **新关闭**：①§286 递推的**独立重算通道**落成 —— 从 `num_1 = 1` 用整数算术逐阶重建 `m = 2 … 13`，

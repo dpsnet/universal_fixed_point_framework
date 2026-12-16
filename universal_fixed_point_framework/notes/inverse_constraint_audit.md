@@ -27391,3 +27391,137 @@ Python 的 `//` 与 Lean 的 `Nat.div` 都是向下取整截断，口径一致�
 下一步（按序）：① 装配 `IsCoprime (X^k − 1) p11Q`（`k ≤ 10`），走
 `prod_cyclotomic_eq_X_pow_sub_one` ＋ `cyclotomic.isCoprime_rat` ＋ `IsCoprime.prod_left` ＋ `IsCoprime.map`；
 ② 若 ① 顺，则同法推 `P₁₂`／`P₁₃`；③ 复域整链成形后回头核 `n ≥ 15` 的外推。
+## §317 第 369 批：`n = 11` 的命题 B 全档闭合 —— `Φ_d` 的 `mathlib` 认定 ＋ `IsCoprime (X^k − 1) P₁₁`（`k ≤ 10`）—— `KoenigsCyclotomicAssemble`
+
+### §317.1 主结果表
+
+| 项 | 值 |
+| --- | --- |
+| 模块 | `src/MUFPFormalization/KoenigsCyclotomicAssemble.lean`（400 行 / 18047 字符 / 20377 字节 / 纯 LF 无 BOM） |
+| 声明 | 34 theorem ／ 0 `noncomputable def`（本批全是引理与装配，不引入新对象）／ 0 sorry |
+| 单文件检查 | 零输出（0 error / 0 warning） |
+| 模块构建 | `lake build MUFPFormalization.KoenigsCyclotomicAssemble` → 3149 jobs，Build completed successfully |
+| 库根 | 521 行 / 498 imports；全库 4243 jobs / 0 error / 10 warning（＝基线 10 条，新模块 0 贡献） |
+| 审计 | `MODULES=702 / ROOT_IMPORTS=498 / CLOSURE=538 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0` |
+| 声明量 | 8733 theorem（+34）/ 622 lemma（不变）/ 959 def（不变） |
+
+**结论行**：命题 B（`gcd(P_n, a^k − 1) = 1`）在 `n = 11` 上**全档闭合** —— `k = 1 … 10`
+恰是 `k ≤ n − 1` 的全部；`ℚ[X]` 上 `IsCoprime (X^k − 1) p11Q` 十档逐条机检，并经
+`ℚ → ℝ` 提升得 `ℝ[X]` 上 `IsCoprime (X^k − 1) p11P` 的全称口径。
+第 368 批留下的两条边界（「`Φ_d = cyclotomic d ℚ` 识别未做」「整链 `IsCoprime` 未装配」）本批均消。
+
+### §317.2 五级阶梯（本批的骨架）
+
+| 级 | 内容 | `mathlib` 依据 |
+| --- | --- | --- |
+| ① | `Φ_d = cyclotomic d ℚ`（`d = 1 … 10`，10 条） | `eq_cyclotomic_iff` ＋ `Nat.properDivisors` 的 `decide` ＋ `Finset.prod_insert`／`prod_singleton` ＋ `ring` |
+| ② | 互素引擎 `coprime_of_not_dvd`（1 条） | `Irreducible.coprime_iff_not_dvd` ＋ `cyclotomic.irreducible_rat` |
+| ③ | `IsCoprime (Φ_d) p11Q`（10 条） | ② ＋ 第 368 批的 `not_dvd_phi_d`（经 ① 换述） |
+| ④ | `IsCoprime (X^k − 1) p11Q`（10 条 ＋ 全称 1 条） | `prod_cyclotomic_eq_X_pow_sub_one` ＋ `Finset.prod_induction` ＋ `IsCoprime.mul_left` |
+| ⑤ | `IsCoprime (X^k − 1) p11P`（`ℝ` 端全称 1 条） | `IsCoprime.map` ＋ `Polynomial.mapRingHom` ＋ `p11Q_map` |
+
+读法：① 是承重桥 —— 368 的十档 `Φ_d` 是我们自己转录的显式多项式，`mathlib` 的
+`cyclotomic` 是另一个对象；不给等式，③ 就无法引用 `irreducible_rat`，整条链断在这里。
+② 只做一件事：把「不可约 ＋ 非整除」换成 `IsCoprime`（域上即 `gcd = 1`）。
+④ 不做任何新数学 —— 只把 `X^k − 1` 的因子分解交给 `mathlib`，把「因子互素 ⟹ 乘积互素」
+交给 `Finset.prod_induction`。
+
+### §317.3 为什么识别必须走 `eq_cyclotomic_iff`
+
+`mathlib` 的现成值只覆盖素数与素数幂：`cyclotomic_one`／`cyclotomic_two`／`cyclotomic_three`
+（`1, 2, 3`）、`cyclotomic_prime`（`p = 5, 7`）、`cyclotomic_prime_pow_eq_geom_sum`
+（`p^k = 4, 8, 9`）。`Φ_6 = X² − X + 1` 与 `Φ_10 = X⁴ − X³ + X² − X + 1` 没有现成引理
+（`Φ_{2m}(X) = Φ_m(−X)` 这条技巧 `mathlib` 未收，`RingTheory/Polynomial/Cyclotomic/` 四个文件里
+只有 `Expand`／`Factorization`／`Eval`／`Roots`，无半角化引理）。
+
+所以十档统一走 `eq_cyclotomic_iff`：
+
+\[
+P = \Phi_n \iff P \cdot \prod_{i \,\in\, \mathrm{properDivisors}(n)} \Phi_i = X^n - 1
+\]
+
+每档只需三步：`Nat.properDivisors n` 用 `decide` 定成显式集合、`Finset.prod_insert` × (m−1)
+＋ `Finset.prod_singleton` 把积摊成显式乘积、再把更小的 `Φ_i` 换成 `phi_i` 后 `ring`。
+按分母递增顺序推进（`1 → 2 → 3 → … → 10`），每档只依赖比自己小的档，圈内无循环。
+十档一次成功，`ring` 全部 1 秒内完成。
+
+### §317.4 装配律：用 `Finset.prod_induction` 而不是手写 `mul_left` 链
+
+`IsCoprime.prod_left` 要求 `∀ i ∈ t, IsCoprime (s i) x`，而 `t` 是 `Nat.divisors k` —— 得先
+把集合具体化再 `rcases` 成员资格。另一条路是手工 `IsCoprime.mul_left (… (…))`，但那要猜
+`Finset.prod_insert` 摊开后 Lean 造出的**结合方式**，写错一次就是一个类型不匹配。
+本批改用
+
+\[
+\texttt{Finset.prod\_induction}\ f\ p\ (\hom)\ (\unit)\ (\base) \;:\; p\Big(\prod_{x \in s} f\,x\Big)
+\]
+
+把「乘法封闭」（`IsCoprime.mul_left`）与「基元成立」（成员逐个 `exacts`）分开声明，
+结合律交给库，十档模板一致，抗漂移。
+
+| k | `Nat.divisors k` | 因子数 |
+| --- | --- | --- |
+| 1 | `{1}` | 1 |
+| 2 | `{1, 2}` | 2 |
+| 3 | `{1, 3}` | 2 |
+| 4 | `{1, 2, 4}` | 3 |
+| 5 | `{1, 5}` | 2 |
+| 6 | `{1, 2, 3, 6}` | 4 |
+| 7 | `{1, 7}` | 2 |
+| 8 | `{1, 2, 4, 8}` | 4 |
+| 9 | `{1, 3, 9}` | 3 |
+| 10 | `{1, 2, 5, 10}` | 4 |
+
+十个集合并集 `= {1, 2, …, 10}`，与 ① 的十档识别范围**恰好重合** —— 这是本批能一次闭档的
+算术原因：`k ≤ 10` 的因子不可能超过 `10`。
+
+### §317.5 `ℝ` 端提升：为什么必须绕到 `mapRingHom`
+
+`IsCoprime.map` 的第二参数要的是 `Polynomial ℚ →+* Polynomial ℝ`，不是 `algebraMap ℚ ℝ`
+（后者是 `ℚ →+* ℝ`，类型直接不匹配）。正解：
+
+```
+IsCoprime.map (coprime_X_pow_sub_one_range k hk1 hk) (Polynomial.mapRingHom (algebraMap ℚ ℝ))
+```
+
+但 `mapRingHom` 是环同态、不是函数，直接 `simpa` 会停在 `(mapRingHom f) p` 与 `p.map f`
+两种形态上；`Polynomial.coe_mapRingHom`（`⇑(mapRingHom f) = map f`）正是这两者的桥，
+先 `simp only [Polynomial.coe_mapRingHom] at h` 再用 `p11Q_map` 就通了。
+这一步把 367 的实域格从「只碰 `±1`」扩到「`k ≤ 10` 全档」，是第 367 批 §315 遗留
+「剩余难度全在复域」那句的直接对消。
+
+### §317.6 编译记录（三处写法坑，全部在落盘前修完）
+
+1. **单元素集合不是 `insert` 的定义式**：`{a}` 是 `Singleton.singleton`，`Finset.prod_insert`
+   的模式 `∏ x ∈ insert ?a ?s, f x` 匹配不上，报 "Did not find an occurrence of the pattern"。
+   正解：单元素用 `Finset.prod_singleton`；`m` 元素集合用「(m−1) 次 `prod_insert` ＋ 一次
+   `prod_singleton`」，收尾不是 `prod_empty`。
+2. **`open` 不跨模块导出**：`p11P` 在 368 的命名空间里可见，只因为那个文件内部
+   `open MUFPF.KoenigsPolyCoeffs`；本模块不自己 `open` 就解析不到（表现为 goal 里「看起来」
+   有 `p11P`、`h` 的类型却是 `MUFPF.KoenigsPolyCoeffs.p11P`，两处对不上）。
+3. **判词的类型不能写定理名**：`theorem v : phi1_eq_cyclotomic ∧ …` 里
+   `phi1_eq_cyclotomic` 是 `Prop` 的**项**而非命题本身，报
+   `And phi1_eq_cyclotomic … expected Prop of sort Type`；类型行要写 `(phi1 = cyclotomic 1 ℚ)`，
+   项行才写定理名。31 项合取用嵌套 `⟨a, b, …⟩` 一次收口。
+4. **连带一条战术纪律**：`Irreducible.coprime_iff_not_dvd` 的实例被 `cyclotomic.irreducible_rat`
+   固定在 `cyclotomic d ℚ` 这个具体项上，所以不能在 goal 里先 `rw [← phi_d_eq_cyclotomic]`
+   把 `cyclotomic d ℚ` 换成 `phi_d` 再进引擎（换了之后 iff 的左端对不上）。正解是先把非整除
+   换述：`by simpa only [phi_d_eq_cyclotomic] using not_dvd_phi_d`，再 `.mpr`。
+
+### §317.7 诚实边界与下一步
+
+1. `k ≤ 10` 恰是 `n = 11` 的 `k ≤ n − 1` 全部，故命题 B（`n = 11`）**全档**闭；但
+   `P₁₂`／`P₁₃` 未做 —— 它们要 `Φ_11`（10 次不可约）与 `Φ_12 = Φ_6(X²)` 的识别 ＋ 非整除。
+2. 识别里的 `decide` 只对 `d = 1 … 10` 这十个具体值成立，不是「`Nat.properDivisors` 通用
+   算法」的定理；换 `n` 必须重做（但模板可照抄）。
+3. `IsCoprime` 在 `ℚ[X]` 上是**存在性**（`∃ u v, u p + v q = 1`），本批未给出显式 `u, v`
+   证书；域上它与 `gcd = 1` 等价，但**不提供可复算的 Bézout 系数**。
+4. `ℝ` 端结论只由 `ℚ` 端映射得到，**不主张** `X^k − 1` 在 `ℝ` 上不可约 —— `Φ_5`、`Φ_8` 在
+   `ℝ` 上本就可约（368 已记），实域的可约性不进入本批结论。
+5. `n ≥ 15` 外推未核（恒等式只到 `n = 14`）；`§286` 递推的 Lean 化（作 generic 定理）仍未做，
+   现为 Python 通道 ＋ 逐阶 `ring` 恒等式。
+6. 本批未碰 `b` 的物理来源、`G2` 分级路线、族唯一性等未决项，与 368 相同，**无新裁决**。
+
+下一步（按序）：① `P₁₂`／`P₁₃` 的同型闭档（先做 `Φ_11`、`Φ_12` 的识别，模板照 §317.3）；
+② 命题 A 的 `a` 幂冗余在 `n = 13` 上复核（347 只到 `n = 12`）；
+③ `n ≥ 15` 外推的结构性判据（当前只有 `n ≤ 14` 的恒等式证据）。
