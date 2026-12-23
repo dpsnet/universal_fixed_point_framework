@@ -539,6 +539,46 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 372 批后的读法（2026-10-23 之后第十三批，日期 2026-12-23）
+
+**本批关闭了什么。** 命题 B 在 `n = 12` **闭合**：新建 `KoenigsCyclotomicAssembleTwelfth.lean`
+（442 行 / 19080 字符 / 21795 字节 / 32 theorem / 2 `noncomputable def` / 0 sorry / 0 warning），把
+`Φ_11`（`properDivisors 11 = {1}`，几何和）与 `Φ_12`（`properDivisors 12 = {1, 2, 3, 4, 6}`，
+`X⁴ − X² + 1`）双双认定为 `cyclotomic d ℚ`，为 `p12Q` 补上第 12 档除法证书
+（`quot12_12` 44 项、`rem12_12 = −37316X³ + 27076X² + 39700X − 28748`），得 `¬ Φ_12 ∣ p12Q`；
+随后是 12 档 `IsCoprime (cyclotomic d ℚ) p12Q` → 12 档 `IsCoprime (X^k − 1) p12Q`（`k = 1 … 12`）
+→ 全称口径 → `ℝ` 端 `p12P`；`cyclotomicAssembleTwelfth_verdict` 打包 29 项。配套读数：
+`MODULES=705 / ROOT_IMPORTS=501 / CLOSURE=541 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0`，
+声明 `8844 theorem / 622 lemma / 959 def`（theorem +32 = 本批 32 条；lemma 不动；`noncomputable def`
+不计入 `def` 列，def 不动）。
+
+**本批相对 371 的实质增量有三处。** ① 从「非整除层」升到「`IsCoprime` 装配」—— 这是 369 之后第一次把
+`n ≥ 12` 的对象装到底，且是本项目第一次让 `k` 档达到 `k = n`；② `Φ_11`／`Φ_12` 首次做等式识别
+（371 只造了 `Φ_12` 的显式式与整除证书，从未与 `cyclotomic 12 ℚ` 对齐），识别一律走 `eq_cyclotomic_iff`
+＋ `decide` ＋ `ring`，**不走半角化**（`mathlib` 无 `Φ_{2m}(X) = Φ_m(−X)`）；③ 新增**结式判据**这条独立复核
+通道（`Res(X^k − 1, P₁₂) ≠ 0` ＋ extgcd 常数为 `1`，`k = 1 … 12`），与 Lean 内「逐档不可约因子 ＋
+`Finset.prod_induction`」不同源。
+
+**可复用的三条收据。**
+1. 整链批量生成时，`simp only [Finset.mem_insert, Finset.mem_singleton]` 必须按因子集大小分档：
+   `Nat.divisors 1 = {1}` 时 `mem_insert` 无用，`linter.unusedSimpArgs` 会报警（不致命，但破 0 warning 基线）。
+2. `open` 369 命名空间后，新模块定理名不能沿用其 `coprime_cyclotomic_d`／`coprime_X_pow_sub_one_d`
+   （`open` 进来的同名定义会与本模块定义歧义），一律改成 `coprime_phi{d}_12`／`coprime_pow{k}_12` 形态。
+3. 识别**能硬展开就别自证新引理**：`Φ_12` 的半角化关系在 `mathlib` 缺席，但 `eq_cyclotomic_iff` 只要
+   「`properDivisors 12` 的乘积式」，四层乘积 ＋ `ring` 一次过，比补一条半角化引理便宜得多。
+
+**口径提醒（不要越界引用）。** ① 命题 B（`n`）只需 `k ≤ n − 1`，本批的 `k = 12` 是**加强档**，
+不要反读成「命题 B 需要 `k = n`」；② `k = 12` 档能做的唯一原因是 `Φ_12 ∤ p12Q` 这条新证书，
+而它此前属于「为 `P₁₃` 备料」的范畴；③ 规划上的一条收益：命题 B（13）只需 `k ≤ 12`，371 的 `d ≤ 12`
+证书已够 —— **373 不必先造 `Φ_13`**，`Φ_13` 只在 `k = 13`（`P₁₄` 的命题 B）才需要；④ 一条被否掉的伪通道：
+「整数点 `gcd(P₁₂(a), a^k − 1) = 1`」不是 `ℚ[X]` 互素的推论（实测 `a = 2, k = 2` 得 `gcd = 3`），命题 B 的
+判据始终是 `ℚ[a]` 内的多项式 `gcd`（§297.4）。
+
+**仍未做。** `P₁₃` 侧的 `IsCoprime` 装配（373）；`P₁₁` 的 `k = 11` 加强档（368 只到 `d ≤ 10`，对命题 B（11）
+无需求）；`P₁₄` 分子对象；命题 A 的 `a` 幂冗余在 `n = 13` 复核（347 只到 `n = 12`）；`n ≥ 15` 外推的结构性
+判据（现只有 `n ≤ 14` 的恒等式证据）；`§286` 递推的 Lean 化；368 那条递推独立重算通道对 `p12Q` 仍未走通。
+本批不碰 `b` 的物理来源、`G2` 分级与族唯一性，无新裁决。
+
 #### 第 371 批后的读法（2026-10-23 之后第十二批，日期 2026-12-23）
 
 **本批关闭了什么。** 命题 B 在 `n = 13` 的**非整除层面向 `k ≤ 12`** 推进一档：新建 `p13Q : ℚ[X]`

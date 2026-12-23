@@ -27678,3 +27678,94 @@ MUFPF.KoenigsCyclotomicTwelfth` 与 `open MUFPF.KoenigsCyclotomicTwelfth`：缺 
    ③ `n ≥ 15` 外推的结构性判据（当前只有 `n ≤ 14` 的恒等式证据）；④ `§286` 递推的 Lean 化。
    **新增前置**：命题 B 若要越过 `n = 13`，须先造 `P₁₄` 分子对象（走 §286 递推的 Python 通道或 sympy
    生成链），否则 `p14Q_map` 无对钉对象。
+
+## §320 第 372 批：`n = 12` 的命题 B 闭合 ＋ 把 `k` 档推到 `k = n` —— `Φ_11`／`Φ_12` 的 `mathlib` 识别 ＋ `IsCoprime (X^k − 1) P₁₂`（`k ≤ 12`）—— `KoenigsCyclotomicAssembleTwelfth`
+
+### §320.1 主结果表
+
+| 项 | 值 |
+| --- | --- |
+| 模块 | `src/MUFPFormalization/KoenigsCyclotomicAssembleTwelfth.lean`（442 行 / 19080 字符 / 21795 字节 / 纯 LF 无 BOM） |
+| 声明 | 32 theorem ／ 2 `noncomputable def` ／ 0 sorry |
+| 模块构建 | `lake build MUFPFormalization.KoenigsCyclotomicAssembleTwelfth` → 3152 jobs，0 error / 0 warning |
+| 库根 | 524 行 / 501 imports；全库 4246 jobs / 0 error / 10 warning（＝基线 10 条，新模块 0 贡献） |
+| 审计 | `MODULES=705 / ROOT_IMPORTS=501 / CLOSURE=541 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0` |
+| 声明量 | 8844 theorem（+32）/ 622 lemma（不变）/ 959 def（不变） |
+
+**结论行**：命题 B 在 `n = 12` **闭合**。`ℚ[X]` 上 `IsCoprime (X^k − 1) P₁₂` 对 `k = 1 … 12` 全部机检，
+并经 `mapRingHom (algebraMap ℚ ℝ)` ＋ `p12Q_map` 落到 `ℝ` 的 `p12P`。命题 B 的原始形式（§297）是
+`∏_{k=1}^{n−1}(a^k − 1)` 与各阶分子互素，`n = 12` 只需 `k ≤ 11`；本批做到 `k ≤ 12`，多出的 `k = 12` 档
+正是 371 批在 `P₁₃` 上用到的同一档 —— `P₁₂` 侧原先把 `Φ_12` 当「只为 `P₁₃` 备料」而缺证书，无法企及。
+
+### §320.2 骨架（五级）
+
+| 级 | 内容 | 落点 |
+| --- | --- | --- |
+| ① | `phi11_eq_cyclotomic : phi11 = cyclotomic 11 ℚ`：`eq_cyclotomic_iff` → `properDivisors 11 = {1}` → `prod_singleton` → `← phi1_eq_cyclotomic` → `unfold` ＋ `ring` | `Φ_11` 是几何和 `X^10 + … + 1`，真因子只有 `1`，故只需一条乘积式 |
+| ② | `phi12_eq_cyclotomic : phi12 = cyclotomic 12 ℚ`：`properDivisors 12 = {1, 2, 3, 4, 6}` → 四次 `prod_insert` ＋ `prod_singleton` → 五个 `← phi_d_eq_cyclotomic` → `unfold` ＋ `ring` | **不走半角化**：`mathlib` 无 `Φ_{2m}(X) = Φ_m(−X)`，硬展开比自证半角化便宜 |
+| ③ | 第 12 档证书：`quot12_12`（44 项、`deg 43`、首项 `29393`、常数项 `28749`）／`rem12_12`（三次）／`div_cert12_12`／`rem12_12_natDegree = 3`／`not_dvd_phi12_12` | 补 370 只到 `d ≤ 11` 的那一档；引擎复用 368 `not_dvd_of_eq_mul_add` |
+| ④ | `coprime_phi{d}_12 : IsCoprime (cyclotomic d ℚ) p12Q`（`d = 1 … 12`） | 引擎 `coprime_of_not_dvd`（＝`Irreducible.coprime_iff_not_dvd` 的反向）；`d ≤ 11` 接 370、`d = 12` 接本批 |
+| ⑤ | `coprime_pow{k}_12`（`k = 1 … 12`）＋ `coprime_pow_range_12`（全称）＋ `coprime_real_p12P_range`（`ℝ` 端）＋ `cyclotomicAssembleTwelfth_verdict`（29 项合取） | `prod_cyclotomic_eq_X_pow_sub_one` ＋ `Nat.divisors k` 显式 `decide` ＋ `Finset.prod_induction` ＋ `IsCoprime.mul_left`；`ℝ` 端走 `IsCoprime.map` |
+
+**一行编译坑（本批唯一）**：首跑 3152 jobs 成功但带一条警告 —— `k = 1` 档
+`simp only [Finset.mem_insert, Finset.mem_singleton] at hx` 报 `This simp argument is unused:
+Finset.mem_insert`（`Nat.divisors 1 = {1}`，`hx : x ∈ {1}` 用不到 `mem_insert`）。**正解不是关 linter**，
+而是让生成器按因子集大小分档输出 simp 引理集合：`|divisors k| = 1` 只留 `mem_singleton`。教训：批量生成
+整链时，simp 引理集必须随每档的数据形状分档，一套模板套 12 档必留 lint 尾巴（警告不致命，但破 0 warning 基线）。
+
+**一条命名收据**：本模块 `open` 了 369 的命名空间以取 `phi1_eq_cyclotomic … phi10_eq_cyclotomic`，
+若沿用 369 的 `coprime_cyclotomic_d`／`coprime_X_pow_sub_one_d` 同名会与 `open` 进来的定义歧义，
+故本批统一用 `coprime_phi{d}_12`／`coprime_pow{k}_12` 形态（后缀带对象编号）。
+
+### §320.3 证书与独立判据（先证伪，模式 8）
+
+`d = 1 … 11` 的商余已在 §318.3 列表，本批只新增 `d = 12` 一格：
+
+| d | `deg Φ_d` | `deg 商` | `deg 余` | 余式（首项 → 常数） |
+| --- | --- | --- | --- | --- |
+| 12 | 4 | 43 | 3 | `−37316·X³ + 27076·X² + 39700·X − 28748` |
+
+写入前的五组断言（`TOTAL_BAD = 0`）：A 组 `Φ_d` 显式式 vs `sympy.cyclotomic_poly(d)`（`d = 1 … 12` 全等，
+含 `Φ_11` 几何和与 `Φ_12 = X⁴ − X² + 1`）；B 组 `Φ_d · ∏_{e ∈ properDivisors d} Φ_e = X^d − 1`；C 组
+`∏_{d ∣ k} Φ_d = X^k − 1`（`k = 1 … 12`）；D 组 `gcd(p12Q, X^k − 1) = 1`（`k = 1 … 12`，`deg gcd` 全为 0）；
+E 组 `Φ_12 ∤ p12Q` 的三条（恒等式、余非零、`deg 余 < 4`）。
+
+**两条与生成路径不同源的复核（370／371 都没有）**：
+
+1. **落盘回读**：重新解析落盘的 `.lean` 文本取 `quot12_12`／`rem12_12`，重算 `Φ_12·商 + 余 = p12Q`，
+   并断言余式等于独立除法所得 —— 防的是「生成器与校验器共享同一个错」。
+2. **结式判据**：`Res(X^k − 1, P₁₂) ≠ 0` 且 extended gcd 的常数项恰为 `1`，`k = 1 … 12` 全过。这与 Lean
+   里走的「逐档不可约因子 ＋ `Finset.prod_induction` 整链」是两条互不依赖的推理线。
+
+**一条被自己否掉的伪通道（记下来防复发）**：曾试图用「整数点抽检 `gcd(P₁₂(a), a^k − 1) = 1`」当语义复核
+——错。`ℚ[X]` 互素只给有理系数的 Bézout 关系，代入整数 `a` 后整数 `gcd` 只整除分母那一侧；实测
+`a = 2`、`k = 2` 得 `gcd = 3`（`P₁₂(2)` 被 `3` 整除）。命题 B 的原判据（§297.4 代数通道）本来就是 `ℚ[a]`
+内的多项式 `gcd`，不是整点 `gcd`。此类「把多项式互素误推为整点 `gcd = 1`」的推断，凡出现即作废。
+
+### §320.4 范围：`k` 档与 `n` 的对应关系
+
+命题 B（`n`）只需 `k ≤ n − 1`；要证它需识别 `Φ_d`（`d ≤ n − 1`）并补各自的非整除证书。`k = n` 档多出的
+因子恰是 `Φ_n` 本身。据此把已装配的三批对齐：
+
+| 批 | 对象 | 识别范围 | 得 `k` 档 | 与命题 B 的关系 |
+| --- | --- | --- | --- | --- |
+| 369 | `P₁₁` | `Φ_1 … Φ_10` | `k ≤ 10 = n − 1` | 刚好够命题 B（11） |
+| 372 | `P₁₂` | `Φ_1 … Φ_12` | `k ≤ 12 = n` | 覆盖命题 B（12）所需 `k ≤ 11`，多一档 |
+| 371 | `P₁₃` | `Φ_1 … Φ_12`（仅非整除） | 无装配 | 命题 B（13）仍开着，见下 |
+
+**由此得出一条计划收益**：命题 B（13）只需 `k ≤ 12`，而 371 的 `d ≤ 12` 证书**已经够用** —— 373 不必先造
+`Φ_13`，可直接照本批模板把 12 档 `IsCoprime` 装到 `p13Q` 上。`Φ_13` 只在 `k = 13`（即 `P₁₄` 的命题 B）才需要。
+
+### §320.5 诚实边界与下一步
+
+1. 只覆盖 `P₁₂`；`k ≤ 12` 是**超出命题 B（12）需求**的加强档，不要反读成「命题 B 需要 `k = n`」。
+2. `p12Q` 系数仍是 370 的转录值，本批未加新的转录对照（370 已做 `p12Poly` ↔ `p12P` 逐项）；368 那条
+   §286 递推独立重算通道**仍未走**。
+3. 余式只证「非零 + 次数低于因子」，不证最小；商余系数大小无结构意义。
+4. 全部在 `ℚ[X]` 上做，`a` 的取值域仍是 `ℝ`；复域本体（在 ℂ 上取单位根本身）尚未出现。
+5. `P₁₁` 侧的 `k = 11` 加强档仍缺（368 只到 `d ≤ 10`）。这一档对命题 B（11）**无需求**，只影响
+   「`P₁₁` 侧也写成 `k ≤ n`」的口径一致性，属可选加强。
+6. 下一步（按序）：① **373 = `P₁₃` 的同类装配**（12 档 `IsCoprime` 装到 `p13Q`，`k ≤ 12`，无需 `Φ_13`）；
+   ② `P₁₄` 分子对象（命题 B 越过 `n = 13` 的前置，366 只造到 `p13P`）；③ 命题 A 的 `a` 幂冗余在
+   `n = 13` 复核（347 只到 `n = 12`）；④ `n ≥ 15` 外推的结构性判据（现只有 `n ≤ 14` 的恒等式证据）；
+   ⑤ §286 递推的 Lean 化（现为 Python 通道 ＋ 逐阶 `ring`）。
