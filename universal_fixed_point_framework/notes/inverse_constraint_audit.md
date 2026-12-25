@@ -27769,3 +27769,102 @@ E 组 `Φ_12 ∤ p12Q` 的三条（恒等式、余非零、`deg 余 < 4`）。
    ② `P₁₄` 分子对象（命题 B 越过 `n = 13` 的前置，366 只造到 `p13P`）；③ 命题 A 的 `a` 幂冗余在
    `n = 13` 复核（347 只到 `n = 12`）；④ `n ≥ 15` 外推的结构性判据（现只有 `n ≤ 14` 的恒等式证据）；
    ⑤ §286 递推的 Lean 化（现为 Python 通道 ＋ 逐阶 `ring`）。
+
+## §321 第 373 批：`n = 13` 的命题 B 闭合 —— `P₁₃` 的 `IsCoprime (X^k − 1) P₁₃`（`k ≤ 12 = n − 1`）—— `KoenigsCyclotomicAssembleThirteenth`
+
+### §321.1 主结果表
+
+| 项 | 值 |
+| --- | --- |
+| 模块 | `src/MUFPFormalization/KoenigsCyclotomicAssembleThirteenth.lean`（331 行 / 14638 字符 / 17123 字节 / 纯 LF 无 BOM） |
+| 声明 | 29 theorem ／ 0 `noncomputable def` ／ 0 sorry |
+| 模块构建 | `lake build MUFPFormalization.KoenigsCyclotomicAssembleThirteenth` → 3153 jobs，0 error / 0 warning（50 s） |
+| 库根 | 525 行 / 502 imports；全库 4247 jobs / 0 error / 10 warning（＝基线 10 条，新模块 0 贡献） |
+| 审计 | `MODULES=706 / ROOT_IMPORTS=502 / CLOSURE=542 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0` |
+| 声明量 | 8873 theorem（+29）/ 622 lemma（不变）/ 959 def（`noncomputable def` 不计入 `def` 列，故不变） |
+
+**结论行**：命题 B 在 `n = 13` **闭合**。`ℚ[X]` 上 `IsCoprime (X^k − 1) P₁₃` 对 `k = 1 … 12` 全部机检，
+并经 `mapRingHom (algebraMap ℚ ℝ)` ＋ `p13Q_map` 落到 `ℝ` 的 `p13P`。这里 `k ≤ 12 = n − 1` **恰好就是**
+命题 B（13）所需的全部档位 —— 与 372 批（`P₁₂`，做到 `k = n = 12`，多一档加强）不同，本批没有加强档，
+因为它不需要：`k = 13` 的因子分解才含 `Φ_13`，而命题 B（13）不出 `k = 13`。
+
+### §321.2 骨架（四级）
+
+| 级 | 内容 | 落点 |
+| --- | --- | --- |
+| ① | `phi_ident_all_13`：`Φ_1 … Φ_10`（369 `KoenigsCyclotomicAssemble`）＋ `Φ_11`／`Φ_12`（372 `KoenigsCyclotomicAssembleTwelfth`）的 12 条识别打成一项 12 元合取 | 本批**不重证**识别，只汇总出处，使 `p13Q` 侧所有引用有单一来源 |
+| ② | `coprime_phi{d}_13 : IsCoprime (cyclotomic d ℚ) p13Q`（`d = 1 … 12`） | 引擎 `coprime_of_not_dvd`（`cyclotomic.irreducible_rat` ＋ `Irreducible.coprime_iff_not_dvd`）；逐档 `simpa only [phi{d}_eq_cyclotomic] using not_dvd_phi{d}_13`（371 证书） |
+| ③ | 装配引擎 `coprime_prod_divisors_13 (q) (k) (hk) (H) : IsCoprime (X^k − 1) q` ＋ 12 档 `coprime_pow{k}_13 : IsCoprime (X^k − 1) p13Q` | 引擎内 `rw [← prod_cyclotomic_eq_X_pow_sub_one hk ℚ]` ＋ `Finset.prod_induction` ＋ `IsCoprime.mul_left`；逐档只做因子集枚举（`Nat.divisors k` 显式 `decide`）＋ 摘引 `coprime_phi{d}_13` |
+| ④ | `coprime_pow_range_13`（`k ≤ 12` 全称）＋ `coprime_real_p13P_range`（`ℝ` 端）＋ `cyclotomicAssembleThirteenth_verdict`（27 项合取） | `interval_cases` 摘 12 条；`IsCoprime.map` ＋ `Polynomial.coe_mapRingHom` ＋ `p13Q_map` |
+
+**本批的编译卡点与正解（这是 373 唯一的坑，也是要写下来的一条教训）**：首轮按 372 模板直接把对象写进谓词，
+即 `refine Finset.prod_induction … (fun x => IsCoprime x p13Q) …`，结果 `k = 9 / 10 / 11 / 12` 四处
+`(deterministic) timeout at whnf / isDefEq`，`maxHeartbeats (200000)` 用尽。`p13Q` 有 56 项，比 `p12Q` 的 47 项更重，
+`IsCoprime x p13Q` 每步 defeq 检查都要展开这一坨，于是在 `prod_induction` 上炸心跳。**抬上限不是解**：
+把 `maxHeartbeats` 提到 `1000000` 后 `k = 9` 勉强过、`k = 10 … 12` 仍超时 —— 这说明是渐近爆炸，不是差一点点。
+正解是**把对象提成变量**：新增引擎 `coprime_prod_divisors_13`，对任意 `q : Polynomial ℚ` 一次装配，
+逐档定理退化成「枚举因子集 ＋ 摘引已证互素」，主项全是原子变量，心跳回到常态（默认 `maxHeartbeats` 即过、
+模块 50 s、0 warning）。教训登记：**大批量整链装配时，被装配的对象必须留在定理语句里、不能留在谓词里**；
+遇到 `whnf / isDefEq` 超时，先问「这一项为什么需要对大对象做 defeq」，而不是先调 `maxHeartbeats`（调上限只会把
+渐近爆炸推迟一两档，且把真实代价藏起来）。
+
+**一条命名收据**：本模块 `open` 了 369／372 两个装配命名空间，若沿用其 `coprime_cyclotomic_d` 形态会与 `open`
+进来的定义歧义，故仍按 372 的后缀法用 `coprime_phi{d}_13`／`coprime_pow{k}_13`；引擎另取新名
+`coprime_prod_divisors_13`（带 `13` 后缀，避免将来 `n = 14` 批重名）。
+
+### §321.3 证书与独立判据（先证伪，模式 8）
+
+本批**不新增任何除法证书**：12 张商余证书全部来自 371（`div_cert{d}_13`／`rem{d}_13`／`not_dvd_phi{d}_13`，
+`d = 1 … 12`），本批只做装配。因此 372 的两条复核通道在这里改形：没有新商余可回读，取而代之的是
+「换路径重算」。
+
+**写入前的先证伪**（`v373.py`，`TOTAL_BAD = 0`，`ALL_OK = True`）：
+- A 组：`deg gcd(p13Q, X^k − 1) = 0`，`k = 1 … 12` 全 0；
+- B 组：`Res(X^k − 1, P₁₃) ≠ 0` 全 12 档，extended gcd 常数次数集合 `{0}`，且 Bézout 恒等式
+  `s·(X^k − 1) + t·p13Q − h = 0` 逐档复算成立（`h` 为非零常数，故 `ℚ[X]` 内互素）；
+- C 组：`∏_{d ∣ k} Φ_d = X^k − 1`（`k = 1 … 12`，`Φ_d` 从 Lean 源解析，非 sympy 内置），无失败档；
+- D 组：12 条识别引理（369 十条 ＋ 372 两条）与 371 的 12 条 `not_dvd_phi{d}_13` 在源中全在。
+
+**落盘独立复核**（`v373_verify.py`，只读 `.lean` 文本 ＋ 重算数学，与生成器不同路径，`TOTAL_BAD = 0`）：
+1. 29 条定理名集与预期逐条相等，`sorry`／`admit` 各 0；
+2. 引擎语句内**不含** `p13Q`（确认 `q` 真是变量，不是被内联回大对象）；
+3. 12 档 `Nat.divisors k = {…}` 枚举与 `sympy.divisors` 逐档相等，`exacts` 列表与因子集**顺序**逐档对钉；
+4. **换路径重算**：`∏_{d ∣ k} Φ_d = X^k − 1` 且 `gcd(∏_{d ∣ k} Φ_d, p13Q) = 1`，12 档全过 —— 这条走的是
+   「先乘因子、再与大对象求 gcd」，与 Lean 里「先分解、再逐因子互素、再 `prod_induction`」不同源；
+5. 跨批引用无一缺失（369／372 的 12 条识别、371 的 12 条非整除、`p13Q`／`p13Q_map`／`p13Q_natDegree`）；
+6. 判决前置合取里 `IsCoprime` 语句 26 处（12 ＋ 12 ＋ 2），证项 26 项，与 `verdict` 结构对上。
+
+**一条口径纠正（本批自查）**：我最初把「`verdict` 里 `IsCoprime` 语句数」写成 25，实测 26 —— 错在漏算了
+一条全称档；复核脚本自己报出 `BAD = ['6:verdict_arity']`，改判据（而非改产物）后 `TOTAL_BAD = 0`。
+教训：**复核脚本的期望值也是待证对象，脚本报不一致时先分辨是产物错还是期望错**，不要顺手放宽容差。
+
+### §321.4 范围：三档装配对齐
+
+命题 B（`n`）只需 `k ≤ n − 1`；要证它需识别 `Φ_d`（`d ≤ n − 1`）并补各自的非整除证书；`k = n` 档多出的
+因子恰是 `Φ_n` 本身。据此把三批装配对齐：
+
+| 批 | 对象 | 识别范围 | 得 `k` 档 | 与命题 B 的关系 |
+| --- | --- | --- | --- | --- |
+| 369 | `P₁₁` | `Φ_1 … Φ_10` | `k ≤ 10 = n − 1` | 刚好够命题 B（11）；`k = 11` 加强档仍缺 |
+| 372 | `P₁₂` | `Φ_1 … Φ_12` | `k ≤ 12 = n` | 覆盖命题 B（12），多一档加强 |
+| 373 | `P₁₃` | `Φ_1 … Φ_12` | `k ≤ 12 = n − 1` | 刚好够命题 B（13），**无**加强档 |
+
+**由此得出**：372 批预判的「373 不必先造 `Φ_13`」被本批证实 —— 371 的 `d ≤ 12` 证书确实够用，本批没有
+为识别多写一条引理。`Φ_13`（次数 12）的显式式、识别与「`¬ Φ_13 ∣ p14Q`」三者，全部推迟到 `P₁₄` 那一批。
+
+### §321.5 诚实边界与下一步
+
+1. 只覆盖 `P₁₃` 一个多项式；结论是 `IsCoprime`（Bézout 存在性），未给显式 `u, v`。
+2. `p13Q` 系数仍是 371 的转录值（已与 `p13Poly` 56 项逐项对照，`p13P_eval_one = 119750400`、
+   `p13P_eval_neg_one = 166320` 两格对钉）；368 那条 §286 递推独立重算通道**仍未走**。若递推口径有系统性偏差，
+   转录与重算会一起错 —— 这条负债从 370 起一直挂着，本批未动。
+3. `ℝ` 端只由 `ℚ` 端 `mapRingHom` 打过去，不主张 `X^k − 1` 在 `ℝ` 上不可约（`Φ_5`／`Φ_8` 本就可约）；
+   `a` 的取值域仍是 `ℝ`，复域本体（在 ℂ 上取单位根本身）尚未出现。
+4. 识别里的 `decide` 只对 `d = 1 … 12` 十二个具体值成立，换 `n` 须重做；本批的因子集枚举同理。
+5. `P₁₃` 是现有最高分子对象，再上行（`n = 14`）须先造 `P₁₄`：`Φ_13` 的显式式 ＋ 识别 ＋ 12 档非整除证书
+   ＋ `k = 13` 的加强档，四件事全在 `P₁₄` 一侧。
+6. 下一步（按序）：① **374 = `P₁₄` 分子对象**（走 §286 递推的 Python 通道或 sympy 生成链，含 `p14Q_map` 对钉）；
+   ② `Φ_13` 的显式式与 `cyclotomic 13 ℚ` 识别（`properDivisors 13 = {1}`，模板照 372 `phi11` 一路）；
+   ③ 命题 A 的 `a` 幂冗余在 `n = 13` 复核（347 只到 `n = 12`）；④ `n ≥ 15` 外推的结构性判据（现只有
+   `n ≤ 14` 的恒等式证据）；⑤ §286 递推的 Lean 化（现为 Python 通道 ＋ 逐阶 `ring`）；⑥ `P₁₁` 的 `k = 11`
+   加强档（对命题 B（11）无需求，属口径一致性）。
