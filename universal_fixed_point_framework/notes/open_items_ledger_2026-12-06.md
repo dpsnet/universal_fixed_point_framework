@@ -539,6 +539,50 @@ B1／B2 条目数仍 2；`b = 2`、`n = 15`、`c = e^{−1}` 来源本批不生�
 
 **口径提醒**：`sigmaTrunc` 是 `noncomputable def`，按 §270.8 的口径 A 不计入 `def` 计数列；`def` 仍报 942，theorem 从 8027 → 8036（+9 = 本批九条）。
 
+#### 第 375 批后的读法（2026-10-23 之后第十六批，日期 2026-12-26）
+
+**本批关闭了什么。** `P₁₄` 在 `ℚ[X]` 上对 `Φ_1 … Φ_13` **全档排除**：新建 `KoenigsCyclotomicFourteenth.lean`
+（1511 行 / 38086 字符 / 40668 字节 / 45 theorem / 29 `noncomputable def` / 0 sorry / 0 warning），
+`p14P`／`p14Q`（68 项、常数 1、只缺 `a^67`、首项 185725）对钉，`Φ_13 = X¹² + … + X + 1` 立住并**首次认定为
+`cyclotomic 13 ℚ`**（`properDivisors 13 = {1}`，走 `eq_cyclotomic_iff` ＋ `← phi1_eq_cyclotomic` ＋ `ring`），
+十三档除法证书（商次数 `68 − deg Φ_d`，余次数 `0,0,1,1,3,1,5,3,5,3,9,3,11`）与十三档
+`not_dvd_phi{d}_14` 全过，打包 `cyclotomicFourteenth_verdict`（16 项合取）。配套读数：
+`MODULES=708 / CLOSURE=544 / ORPHANS=164 / MISSING_OLEAN=1 ['MUFPFormalization.Scratch198'] / SORRY_LINES=0`，
+声明 `8932 theorem / 622 lemma / 960 def`（theorem +45 ＝ 本批 45 条；`noncomputable def` 不计入 `def` 列）。
+
+**本批相对 374 的实质增量有三处。** ① `ℚ[X]` 侧第一次有了 `P₁₄`（`p14Q`），并顺带撞出一条双通道对钉：
+`d = 1` 的余数 `= 1556755200 = P₁₄(1)`、`d = 2` 的余数 `= 2162160 = P₁₄(−1)`，与 374 的**求值**侧独立全等
+（除法余数 vs 求值，两条代码互不知情）；② 分圆档位由 `Φ_12` 推到 `Φ_13`，且识别与排除**同批**落地 ——
+识别一条孤立引理没有验收面，本批把「认出 `Φ_13`」立刻用于「`Φ_13 ∤ p14Q`」；③ 复核侧换了第三条独立路线：
+`Φ_d` 改由 **Möbius 公式**（分子/分母各乘一遍、`Fraction` 精确除）构造，与生成侧的「`X^d − 1` 递归除」
+不同源，并自检 `∏_{d|n} Φ_d = X^n − 1`（`n ≤ 13` 十三档），`TOTAL_BAD = 0`。
+
+**可复用的三条收据。**
+1. **`open` 的命名空间必须在自己的 import 列表里有来源。** 首轮构建报
+   `unknown namespace 'MUFPF.KoenigsCyclotomicAssemble'` ＋ `Unknown identifier 'phi1_eq_cyclotomic'`：
+   `KoenigsCyclotomicThirteenth` 只吃 `KoenigsCyclotomicTwelfth`，并不转手 `Assemble`。
+   「上一批 open 过」≠「本批可见」，见 `unknown namespace` 先查 import 图，不查名字拼写。
+2. **抄模板要抄分档逻辑，不是抄某个分支。** `rem ≠ 0` 有两种写法：次数 0 档用 `unfold … ; norm_num`
+   （本批 `d = 1, 2`），次数 > 0 档必须用 `ne_zero_of_natDegree_pos (by rw [rem…_natDegree]; norm_num)`
+   （本批 `d = 3 … 13`）。照抄前者在 `d = 10, 11, 12, 13` 四档报 unsolved goals。
+3. **`%` 一旦被 `+` 打断就不再是隐式拼接。** `("a%d" % x + "b%d" % y)` 与 `("a%d" + "b%d") % (x, y)`
+   不是一回事；生成器把 `hr_block` 用 `+` 拼进 append 后，尾部 `%` 只作用于最后一个字面量，报
+   `not all arguments converted`。多段模板一律改 `.format()` 命名占位。
+
+**口径提醒（不要越界引用）。** ① 374 段口径提醒①「`p14Q` 尚不存在」**已被本批推翻**，`p14Q` 现已入库；
+历史段不改写，读账按批次顺序读，以最新段为准。② 本批只到「逐因子非整除」，**命题 B（14）仍未闭合** ——
+缺的是装配 `IsCoprime (X^k − 1) P₁₄`（`k ≤ 13`），不是新数学（`coprime_of_not_dvd` 与
+`prod_cyclotomic_eq_X_pow_sub_one` 都在 372 现成）。③ `Φ_1 … Φ_12` 的识别未回头重做（`Φ_1 … Φ_10` 在 369、
+`Φ_11`／`Φ_12` 在 372），本批只补 `Φ_13`；要「`Φ_1 … Φ_13` 全识别」的整链判决，得跨三个模块引用，本批没做。
+④ 转录自洽性现有两条通道（Lean 的 `p14Q_map`、Python 的逐项比对），但**都对着 374 的 `p14Poly`**；
+与 `§286` 递推通道的对照仍未做。⑤ 余式只证非零，不证「最小」的结构意义；余系数大小（如
+`rem13 = 38079 X¹¹ + … + 18837`）不作任何主张。⑥ 全部在 `ℚ[X]` 上，`a` 的取值域仍是 ℝ，复域本体未出现。
+
+**仍未做。** `k ≤ 13` 的 `IsCoprime` 装配（＝命题 B（14））；`Φ_1 … Φ_13` 的整链识别判决；`p14Q` 与
+`§286` 递推通道的独立重算对照（该负债自 370 起，第 4 批）；`P_n(a)` 通项；`n ≥ 15` 外推的结构性判据；
+命题 A 的 `a` 幂冗余在 `n = 13/14` 复核（347 只到 `n = 12`）；`§286` 递推的 Lean 化；`Scratch198.lean`
+的去留裁决。本批不碰 `b` 的物理来源、`G2` 分级与族唯一性，无新裁决。
+
 #### 第 374 批后的读法（2026-10-23 之后第十五批，日期 2026-12-26）
 
 **本批关闭了什么。** `n = 14` 的**分子对象**成形：新建 `KoenigsFourteenth.lean`（360 行 / 13853 字符 /

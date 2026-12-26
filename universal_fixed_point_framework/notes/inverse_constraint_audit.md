@@ -27980,3 +27980,135 @@ Num_13 =  4 a¹⁰ b¹² P₁₃
 7. 下一步（按序）：① **375 = `Φ_13` 显式式 ＋ `cyclotomic 13 ℚ` 识别**（模板照 372 的 `phi11` 一路）；
    ② `p14Q : ℚ[X]`（68 项转录 ＋ `p14Q_map` 对钉 `p14Poly`）；③ 12 档（`d ≤ 12`）非整除证书 ＋ 第 13 档 `Φ_13`；
    ④ 装配到 `k ≤ 13` ＝ 命题 B（14）；⑤ 命题 A 的 `a` 幂冗余在 `n = 13/14` 复核；⑥ `§286` 递推 Lean 化。
+
+## §323 第 375 批：`P₁₄` 的 `Φ_d` 十三档排除 —— `KoenigsCyclotomicFourteenth`
+
+### §323.1 主结果表
+
+| 项 | 值 |
+| --- | --- |
+| 模块 | `src/MUFPFormalization/KoenigsCyclotomicFourteenth.lean`（1511 行 / 38086 字符 / 40668 字节 / 纯 LF 无 BOM） |
+| 声明 | 45 theorem ／ 29 `noncomputable def` ／ 0 sorry |
+| 模块构建 | `lake build MUFPFormalization.KoenigsCyclotomicFourteenth` → 3153 jobs，0 error / 0 warning |
+| 库根 | 503 → 504 imports（末两条 `KoenigsFourteenth`、`KoenigsCyclotomicFourteenth`）；全库 4249 jobs / 0 error / 10 warning（＝基线 10 条，新模块 0 贡献） |
+| 审计 | `MODULES=708 / CLOSURE=544 / ORPHANS=164 / MISSING_OLEAN=1 / SORRY_LINES=0` |
+| 声明量 | 8932 theorem（+45）/ 622 lemma（不变）/ 960 def（+0，`noncomputable def` 不计入 `def` 列） |
+| 功能提交 | `339bbf56` |
+
+**结论行**：`P₁₄` 在 `ℚ[X]` 上对 `Φ_1 … Φ_13` **全档不可整除**，`Φ_13` 首次被认定为 `cyclotomic 13 ℚ`。
+这是命题 B（14）的**第二步**（第一步是 374 的分子对象），不是命题 B（14）本身 —— 装配成
+`IsCoprime (X^k − 1) P₁₄`（`k ≤ 13`）留待 376。
+
+本批把原计划的 375（只做 `Φ_13` 显式式 ＋ 识别）与 376 的一半（`p14Q` ＋ 十三档证书）并成一批：
+理由是 `Φ_13` 的识别若不立刻拿来排除 `Φ_13 ∣ p14Q`，就只是一条孤立引理，没有验收面。
+
+### §323.2 五段结构
+
+| 段 | 内容 | 落点 |
+| --- | --- | --- |
+| ① | `p14P : ℝ[X]` ／ `p14Q : ℚ[X]`（68 项、常数 1、缺 `a^67`、首项 185725） | `p14Q_natDegree`（`compute_degree!`）＋ `p14Q_map`（`map_add`/`map_mul`/`map_pow` ＋ `norm_num`） |
+| ② | `Φ_13 = X¹² + X¹¹ + … + X + 1` | `phi13_natDegree = 12` ／ `phi13_dvd_pow`（余因子 `X − 1`）／ `phi13_eq_cyclotomic` |
+| ③ | 十三档除法证书 | `quot{d}_14` ／ `rem{d}_14` ／ `div_cert{d}_14`（`unfold … ; ring`）／ `rem{d}_14_natDegree` |
+| ④ | 十三档不可整除 | `not_dvd_phi{d}_14`（引擎 `not_dvd_of_eq_mul_add`，368 批） |
+| ⑤ | 打包 | `cyclotomicFourteenth_verdict`：16 项合取（13 ＋ 因子性 ＋ 识别 ＋ 次数） |
+
+`Φ_13` 识别的写法（照 372 的 `phi11`）：
+
+```
+theorem phi13_eq_cyclotomic : phi13 = cyclotomic 13 ℚ := by
+  rw [eq_cyclotomic_iff (by norm_num : (0 : ℕ) < 13)]
+  rw [show Nat.properDivisors 13 = {1} from by decide]
+  rw [Finset.prod_singleton]
+  rw [← phi1_eq_cyclotomic]
+  unfold phi1 phi13
+  ring
+```
+
+`13` 是素数 ⇒ `properDivisors 13 = {1}` ⇒ 只需 `Φ_13 · Φ_1 = X¹³ − 1`，与 `Φ_11` 同型；不需要 372 那套
+五档 `Finset.prod_insert` 链。
+
+### §323.3 十三档除法账（全部从 `.lean` 文本回读重算）
+
+| d | `deg Φ_d` | `deg 商` | `deg 余` | 余式项数 | 备注 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 67 | 0 | 1 | 余 `1556755200 = P₁₄(1)` |
+| 2 | 1 | 67 | 0 | 1 | 余 `2162160 = P₁₄(−1)` |
+| 3 | 2 | 66 | 1 | 2 | |
+| 4 | 2 | 66 | 1 | 2 | |
+| 5 | 4 | 64 | 3 | 4 | |
+| 6 | 2 | 66 | 1 | 2 | |
+| 7 | 6 | 62 | 5 | 6 | |
+| 8 | 4 | 64 | 3 | 4 | |
+| 9 | 6 | 62 | 5 | 6 | |
+| 10 | 4 | 64 | 3 | 4 | |
+| 11 | 10 | 58 | 9 | 10 | |
+| 12 | 4 | 64 | 3 | 4 | |
+| 13 | 12 | 56 | 11 | 12 | 本批新增档 |
+
+两条一眼可读的账：`deg 商 = 68 − deg Φ_d` 全档成立（首一除法的次数账，不是新事实，但对账用得上）；
+余式**全密**（项数 ＝ 次数 ＋ 1，无缺项），商式除 `d = 1`／`2` 的 68 项外也有缺项，缺项位置不作主张。
+余式全部整系数 —— 因 `Φ_d` 首一，`ℤ[X]` 内封闭。
+
+### §323.4 两条对钉
+
+1. **端点的独立通道**：`d = 1` 的余数是 `P₁₄` 模 `X − 1` 的余数 ⇒ 必等于 `P₁₄(1) = 1556755200`；
+   `d = 2` 模 `X + 1` ⇒ `P₁₄(−1) = 2162160`。两边在 374 批是**求值**得来的，本批是**除法余数**得来的，
+   两条代码路径互不知情而数值全等。这类对钉比任何一条单侧断言都硬。
+2. **`Φ_13` 的三重一致**：`phi13` 的 Lean 定义（几何和）＝ Möbius 公式独立构造的 `Φ_13`（项数 13，次数 12）；
+   `Φ_13 · (X − 1) = X¹³ − 1`；`properDivisors 13 = {1}` 使 `eq_cyclotomic_iff` 的判据退化成这一条乘法。
+
+### §323.5 证书与独立复核（先证伪，模式 8）
+
+**生成侧**（`gen375.py`，纯整数长除，无 sympy）：读 374 模块的 `p14Poly` 逐项系数（幂 1 写作 `7 * a`，
+解析器带 `(?:\s*\^\s*(\d+))?`，正是 §322.2 第 3 条自伤换来的写法）→ `Φ_d` 由 `X^d − 1 = ∏_{e|d} Φ_e`
+递归除得 → 逐档首一长除。写文本前三条断言全过：`Φ_d·商 + 余 = p14Q`、余非零、`deg 余 < deg Φ_d`；
+外加"商余整系数"抽查。
+
+**复核侧**（`v375_verify.py`，只读 `.lean` 文本 ＋ 重算，`TOTAL_BAD = 0`）：
+
+1. 45 theorem / 29 `noncomputable def` 名集与预期逐条相等；无 `sorry`；纯 LF（`CR` 0）；
+2. `p14Q` **从文本解析**（68 项 / 次数 68 / 常数 1 / 无 `a^67` / 首项 185725），并与 374 的 `p14Poly`
+   逐项比对 —— 68 项全等。这条是转录自洽性的**第二通道**（第一通道是 Lean 里的 `p14Q_map`）；
+3. `Φ_d` 改走 **Möbius 公式** `Φ_n = ∏_{e|n} (X^{n/e} − 1)^{μ(e)}`（分子/分母各乘一遍，`Fraction` 精确除），
+   与生成侧的递归路线不同源；并自检 `∏_{d|n} Φ_d = X^n − 1`（`n = 1 … 13` 十三档全过）；
+4. 十三档恒等式逐档重算（自写整数多项式乘加），`deg 余` 与 `rem{d}_14_natDegree` 声明值逐条对齐，
+   余非零、`deg 余 < deg Φ_d` 全过；
+5. 端点交叉（`rem1 = P(1)`、`rem2 = P(−1)`）＋ 跨批引用无缺失（`phi1 … phi10` 在 368、`phi11` 在 370、
+   `phi12` 在 371、`not_dvd_of_eq_mul_add` 在 368）＋ 判决覆盖 13 档。
+
+### §323.6 三处自伤（全在工具侧，不在数学侧）
+
+1. **缺 import 导致 `open` 报 unknown namespace**。首轮构建报
+   `unknown namespace 'MUFPF.KoenigsCyclotomicAssemble'` ＋ `Unknown identifier 'phi1_eq_cyclotomic'`
+   ＋ `phi13_eq_cyclotomic` 只剩 `⊢ phi13 * cyclotomic 1 ℚ = X ^ 13 - 1` 的 unsolved goal。
+   `KoenigsCyclotomicThirteenth` 并不转手 `KoenigsCyclotomicAssemble`（它只吃 `KoenigsCyclotomicTwelfth`），
+   所以「上一批 open 过」不等于「本批可见」。教训：`open` 的命名空间必须在**本模块自己的 import 列表**里
+   有直接或间接来源，看到 `unknown namespace` 第一反应是查 import 图，而不是查名字拼写。
+2. **`rem ≠ 0` 的两种写法不是冗余，是按次数分岔**。模板照抄 371 的 `unfold rem… ; norm_num`，
+   在 `d = 10, 11, 12, 13` 四档报 unsolved goals（这四档余式次数 3／9／3／11 > 0）。
+   371 里次数 0 的两档才用 `unfold; norm_num`，其余用的是
+   `ne_zero_of_natDegree_pos (by rw [rem…_natDegree]; norm_num)`。教训：抄模板要抄**分档逻辑**，
+   不是抄某一个分支。
+3. **生成器两次 `%` 参数错**：先少传 1 个占位（`div_cert` 模板 10 个 `%d` 传了 9 个），
+   再因为把 `hr_block` 用 `+` 拼进去，整个 append 从"单字面量"变成 BinOp，尾部 `%` 只作用于最后一个
+   字面量 → `not all arguments converted`。修法：改成单个 `.format()` 模板（`{n}` / `{hr}` 命名占位）。
+   教训：Python 里 `"a%d" % x + "b%d" % y` 与 `("a%d" + "b%d") % (x, y)` 不是一回事，隐式字面量拼接一旦
+   被 `+` 打断就不再是拼接。
+
+### §323.7 诚实边界与下一步
+
+1. 命题 B（14）**未闭合**：还缺装配。`k ≤ 13` 的因子分解含 `Φ_d`（`d ∣ k`），十三档非整除 ＋ 十三档识别
+   已齐，`coprime_of_not_dvd`（372）与 `prod_cyclotomic_eq_X_pow_sub_one` 引擎现成，故 376 是**装配批次**，
+   不是新数学。
+2. `Φ_1 … Φ_12` 的识别**没有回头重做**：`Φ_1 … Φ_10` 在 369、`Φ_11`／`Φ_12` 在 372，本批只补 `Φ_13`。
+   若哪天要一次给「`Φ_1 … Φ_13` 全部 = `cyclotomic d ℚ`」的整链判决，需要跨三个模块引用，本批没做。
+3. 转录自洽性现在有两条通道（Lean 的 `p14Q_map`、Python 的逐项比对），但**都对着 374 的 `p14Poly`**；
+   与 `§286` 递推通道（`s_n` 递推独立算 `P_n`）的对照仍未做 —— 这条负债自 370 起挂着，第 4 批了。
+4. 除法证书只证余非零，不证余「最小」的结构意义；余系数大小无结构含义（如 `rem13` 的
+   `38079 X¹¹ + … + 18837` 不解释）。
+5. 全部在 `ℚ[X]` 上，`a` 的取值域仍是 ℝ，复域本体（`ℂ`、单位根、`a = ζ`）未出现 —— 命题 B 的实域版
+   已在 373 闭合，复域版尚未开口。
+6. `Scratch198.lean` 去留仍待裁决（审计 `MISSING_OLEAN=1` 的唯一来源，未删）。
+7. 下一步（按序）：① **376 = 装配 `IsCoprime (X^k − 1) P₁₄`（`k ≤ 13`）＝ 命题 B（14）闭合**（模板 373）；
+   ② 命题 A 的 `a` 幂冗余在 `n = 13/14` 复核；③ `§286` 递推 Lean 化（清 3 条负债）；④ `n ≥ 15` 外推判据
+   （现仍只有 `n ≤ 14` 的数据族）。
