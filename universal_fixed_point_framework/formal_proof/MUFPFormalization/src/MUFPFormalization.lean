@@ -531,3 +531,4 @@ import MUFPFormalization.KoenigsCyclotomicFifteenth
 import MUFPFormalization.KoenigsCyclotomicAssembleFifteenth
 import MUFPFormalization.KoenigsSixteenth
 import MUFPFormalization.KoenigsCyclotomicSixteenth
+import MUFPFormalization.KoenigsCyclotomicAssembleSixteenth
